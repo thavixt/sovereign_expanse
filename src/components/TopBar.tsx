@@ -110,12 +110,12 @@ export default function TopBar() {
             ))}
           </div>
         )}
-        {/* {import.meta.env.DEV && (
+        {import.meta.env.DEV && (
           <label className="flex items-center gap-1.5 text-xs text-slate-400">
             <input type="checkbox" checked={revealMap} onChange={toggleRevealMap} />
             {t('dev.revealMap')}
           </label>
-        )} */}
+        )}
         <button
           type="button"
           onClick={() => setOptionsOpen(true)}
