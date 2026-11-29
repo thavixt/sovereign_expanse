@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SYSTEM_COUNT } from '../game/data/galaxy'
-import { EMPIRE_COLORS, MAX_RIVALS, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from '../game/data/empires'
+import { DEFAULT_EMPIRE_COLOR, EMPIRE_COLORS, MAX_RIVALS, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from '../game/data/empires'
 import { DIFFICULTIES, GALAXY_SIZES, type Difficulty, type GalaxySize } from '../game/types'
 import { cssColor } from '../i18n/message'
 import { loadSavedGame } from '../persistence'
@@ -23,7 +23,7 @@ export default function StartScreen() {
   const optionsOpen = useGameStore((s) => s.optionsOpen)
   const setOptionsOpen = useGameStore((s) => s.setOptionsOpen)
   const [empireName, setEmpireName] = useState('')
-  const [empireColor, setEmpireColor] = useState<number>(EMPIRE_COLORS[0])
+  const [empireColor, setEmpireColor] = useState<number>(DEFAULT_EMPIRE_COLOR)
   const [galaxySize, setGalaxySize] = useState<GalaxySize>('medium')
   const [rivals, setRivals] = useState(2)
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')

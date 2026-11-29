@@ -1,5 +1,6 @@
 // createGame(options): a new galaxy with the player and rival empires on their homeworlds.
 import {
+  DEFAULT_EMPIRE_COLOR,
   EMPIRE_COLORS,
   HOMEWORLD_BUILDINGS,
   HOMEWORLD_MIN_PLAIN,
@@ -91,7 +92,7 @@ export function normalizeOptions(options: GameOptions): GameOptions {
     ...options,
     rivals: Math.max(MIN_RIVALS, Math.min(MAX_RIVALS_BY_SIZE[options.galaxySize], Math.round(options.rivals))),
     empireName: options.empireName.trim(),
-    empireColor: (EMPIRE_COLORS as readonly number[]).includes(options.empireColor) ? options.empireColor : EMPIRE_COLORS[0],
+    empireColor: (EMPIRE_COLORS as readonly number[]).includes(options.empireColor) ? options.empireColor : DEFAULT_EMPIRE_COLOR,
   }
 }
 

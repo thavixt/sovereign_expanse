@@ -1,19 +1,23 @@
 import type { BuildingType, GalaxySize, ShipType } from '../types'
 
 /** Empire colours to choose from (0xRRGGBB); rivals take the ones the player didn't. There must be at least MAX_RIVALS + 1 (a test checks it). */
+/** Ordered by hue, so the picker reads as a colour wheel. */
 export const EMPIRE_COLORS = [
-  0x38bdf8, // sky
   0xf87171, // red
-  0x4ade80, // green
-  0xfacc15, // yellow
-  0xc084fc, // purple
   0xfb923c, // orange
-  0xf472b6, // pink
-  0x2dd4bf, // teal
-  0xa3e635, // lime
-  0x818cf8, // indigo
   0xd4a373, // tan
+  0xfacc15, // yellow
+  0xa3e635, // lime
+  0x4ade80, // green
+  0x2dd4bf, // teal
+  0x38bdf8, // sky
+  0x818cf8, // indigo
+  0xc084fc, // purple
+  0xf472b6, // pink
 ] as const
+
+/** The player's colour unless they pick another. */
+export const DEFAULT_EMPIRE_COLOR: number = 0x38bdf8
 
 export const MIN_RIVALS = 1
 export const MAX_RIVALS = 10
