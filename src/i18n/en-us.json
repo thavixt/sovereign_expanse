@@ -57,7 +57,8 @@
     "perDayTitle": "{{name}}: {{value}} per day",
     "menuHint": "Save and return to the main menu",
     "results": "Results",
-    "gameOver": "Game over"
+    "gameOver": "Game over",
+    "options": "Options"
   },
   "star": {
     "yellow": "Yellow star",
@@ -467,5 +468,11 @@
     "locked": "Needs {{tech}}",
     "topBarNone": "No project",
     "close": "Close"
+  },
+  "options": {
+    "title": "Options",
+    "close": "Close",
+    "autoMerge": "Merge fleets that meet",
+    "autoMergeHint": "When one of your fleets arrives where another of yours is stopped, they join into one fleet. Fleets you split up stay split."
   }
 }

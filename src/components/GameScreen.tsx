@@ -10,6 +10,7 @@ import EventLog from './EventLog'
 import FleetPanel from './FleetPanel'
 import GalaxyCanvas from './GalaxyCanvas'
 import Notice from './Notice'
+import OptionsDialog from './OptionsDialog'
 import PlanetView from './PlanetView'
 import SystemPanel from './SystemPanel'
 import TopBar from './TopBar'
@@ -27,6 +28,7 @@ export default function GameScreen() {
   const openReportId = useGameStore((s) => s.openReportId)
   const endScreenOpen = useGameStore((s) => s.endScreenOpen)
   const researchOpen = useGameStore((s) => s.researchOpen)
+  const optionsOpen = useGameStore((s) => s.optionsOpen)
 
   useEffect(() => startGameLoop(), [])
   useEffect(() => saveWhenLeaving(() => useGameStore.getState().game), [])
@@ -47,7 +49,8 @@ export default function GameScreen() {
       } else if (e.key === 'r' || e.key === 'R') {
         store.setResearchOpen(!store.researchOpen)
       } else if (e.key === 'Escape') {
-        if (store.researchOpen) store.setResearchOpen(false)
+        if (store.optionsOpen) store.setOptionsOpen(false)
+        else if (store.researchOpen) store.setResearchOpen(false)
         else if (store.openReportId !== null) store.openReport(null)
         else if (store.selectedPlanetId) store.openPlanet(null)
         else if (store.selectedFleetId) store.selectFleet(null)
@@ -78,6 +81,7 @@ export default function GameScreen() {
       {selectedPlanetId && <PlanetView key={selectedPlanetId} planetId={selectedPlanetId} />}
       {openReportId !== null && <BattleReportView key={openReportId} reportId={openReportId} />}
       {researchOpen && <ResearchPanel />}
+      {optionsOpen && <OptionsDialog />}
       <Notice />
       {endScreenOpen && <EndScreen />}
     </div>

@@ -179,6 +179,13 @@ research (the tech tree, its effects and the research panel), and the computer r
   - **Tests:** rule tests use the AI-free `step` / `stepMany` from
     `__tests__/helpers.ts`, so rivals don't interfere. `ai.test.ts` covers the AI itself
     and the bot simulations (AI vs AI, every state checked with a save round trip).
+- **Options** (⚙ in the top bar, `OptionsDialog`): player settings in `src/settings.ts`,
+  kept in localStorage (`sovereign-expanse.settings`, via `persistence.ts`), not in the
+  saved game. Unknown or invalid stored values fall back to the defaults.
+  - **Merge fleets that meet** (default on): when one of the player's fleets arrives at a
+    system where another of theirs is stopped, the store merges them with ordinary
+    `mergeFleets` commands (`arrivalMerges` in `game/autoMerge.ts`). Only arrivals count,
+    so a fleet split on purpose stays split. The selection follows the merged fleet.
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
 
@@ -327,7 +334,8 @@ inline in logic.
 
 - A **fleet** is a group of ships at one system or moving along a lane; it moves at the
   speed of its slowest ship. Orders: move (A\* over hyperlanes), colonise planet, invade
-  planet, merge, split. Fleets never merge automatically.
+  planet, merge, split. Fleets merge on their own only with the "Merge fleets that meet"
+  option (see Options).
 - Colonising needs a Colony Ship at a system with no hostile fleets; the new colony
   starts with population 1 and no buildings.
 
@@ -481,6 +489,7 @@ src/
     research.ts            // projects: setResearch, daily points (addResearch), researchBlocker
     modifiers.ts           // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
     visibility.ts          // fog of war
+    autoMerge.ts           // arrivalMerges: merge orders for fleets that meet (an option)
     victory.ts             // checkVictory (elimination, outcome), empireSummary for the end screen
     ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts,
                            // economy.ts (research, buildings, ships), fleets.ts (scouts, colonists,
@@ -492,10 +501,11 @@ src/
   components/              // React UI: GameScreen, TopBar, SystemPanel, FleetPanel, PlanetView
                            // (SurfaceGrid, BuildPalette, ShipyardPanel; CompactQueue for both queues),
                            // EventLog,
-                           // BattleReportView, EndScreen, Notice, StartScreen, ContinueCard,
+                           // BattleReportView, EndScreen, Notice, OptionsDialog, StartScreen, ContinueCard,
                            // icons.ts, ui/, rules/ (How to play), research/ (ResearchPanel, TechCard)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
-  persistence.ts           // localStorage: load / save / clear, autosave timing, saveWhenLeaving
+  persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
+  settings.ts              // the player's options: Settings, defaults, parseSettings
   debug.ts
 public/                    // icon.svg: app icon source (PWA icons are generated from it)
 ```

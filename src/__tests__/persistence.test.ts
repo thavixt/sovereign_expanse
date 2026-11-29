@@ -3,7 +3,8 @@ import { TICKS_PER_DAY } from '../game/data/time'
 import { newGame } from '../game/__tests__/helpers'
 import { stepMany } from '../game/step'
 import type { GameState } from '../game/types'
-import { AUTOSAVE_DAYS, clearSavedGame, isAutosaveDue, loadSavedGame, saveGame, saveWhenLeaving } from '../persistence'
+import { AUTOSAVE_DAYS, clearSavedGame, isAutosaveDue, loadSavedGame, loadSettings, saveGame, saveSettings, saveWhenLeaving } from '../persistence'
+import { DEFAULT_SETTINGS } from '../settings'
 import { useGameStore } from '../store/gameStore'
 
 const KEY = 'sovereign-expanse.savedGame'
@@ -158,5 +159,20 @@ describe('game store saving', () => {
     useGameStore.getState().quitToMenu()
     expect(loadSavedGame()).toBeNull()
     expect(useGameStore.getState().endScreenOpen).toBe(false)
+  })
+})
+
+describe('options', () => {
+  it('are saved and loaded, with defaults for anything missing or invalid', () => {
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
+    saveSettings({ ...DEFAULT_SETTINGS, autoMergeFleets: false })
+    expect(loadSettings().autoMergeFleets).toBe(false)
+    storage.setItem('sovereign-expanse.settings', '{"autoMergeFleets":"yes"}')
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
+    storage.setItem('sovereign-expanse.settings', 'not json')
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
+    vi.stubGlobal('localStorage', broken)
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
+    expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow()
   })
 })

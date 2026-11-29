@@ -6,6 +6,7 @@ import { gameLog } from './game/logger'
 import { deserializeGame, SAVE_VERSION, serializeGame } from './game/save'
 import { dayOf } from './game/step'
 import type { GameState } from './game/types'
+import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings'
 
 const KEY = 'sovereign-expanse.savedGame'
 
@@ -51,6 +52,25 @@ export function saveGame(state: GameState, reason?: string): boolean {
   } catch (e) {
     gameLog('warn', 'Could not save game (storage unavailable or full); continuing in memory', e)
     return false
+  }
+}
+
+const SETTINGS_KEY = 'sovereign-expanse.settings'
+
+/** The player's options; the defaults if none are stored or storage is unavailable. */
+export function loadSettings(): Settings {
+  try {
+    return parseSettings(localStorage.getItem(SETTINGS_KEY))
+  } catch {
+    return { ...DEFAULT_SETTINGS }
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  } catch (e) {
+    gameLog('warn', 'Could not save options (storage unavailable or full)', e)
   }
 }
 

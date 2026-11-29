@@ -5,7 +5,9 @@ import { applyCommand, validateCommand } from '../game/commands'
 import { describeMessage, gameLog } from '../game/logger'
 import { createGame } from '../game/setup'
 import { stepMany } from '../game/step'
-import { isAutosaveDue, saveGame } from '../persistence'
+import { isAutosaveDue, loadSettings, saveGame, saveSettings } from '../persistence'
+import { arrivalMerges } from '../game/autoMerge'
+import type { Settings } from '../settings'
 import type { Command, FleetId, GameMessage, GameOptions, GameSpeed, GameState, PlanetId, SystemId } from '../game/types'
 
 export interface GameStore {
@@ -33,6 +35,10 @@ export interface GameStore {
   endScreenOpen: boolean
   /** The research panel is open. */
   researchOpen: boolean
+  /** The Options dialog is open. */
+  optionsOpen: boolean
+  /** The player's options (see settings.ts). */
+  settings: Settings
 
   /** Starts a new game (and saves it, replacing any saved game). */
   newGame: (options: GameOptions) => void
@@ -59,6 +65,9 @@ export interface GameStore {
   toggleEventLog: () => void
   setEndScreenOpen: (open: boolean) => void
   setResearchOpen: (open: boolean) => void
+  setOptionsOpen: (open: boolean) => void
+  /** Changes some options and keeps them (in the browser, not in the game). */
+  updateSettings: (change: Partial<Settings>) => void
 }
 
 /** Events that pause the game for the player (settings to turn each off come later). */
@@ -101,6 +110,7 @@ function openGame(game: GameState): Partial<GameStore> {
     logSeenId: latestPlayerLogId(game),
     endScreenOpen: game.outcome !== null,
     researchOpen: false,
+    optionsOpen: false,
   }
 }
 
@@ -119,6 +129,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   logSeenId: -1,
   endScreenOpen: false,
   researchOpen: false,
+  optionsOpen: false,
+  settings: loadSettings(),
 
   newGame: (options) => {
     const game = createGame(options)
@@ -147,6 +159,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       openReportId: null,
       endScreenOpen: false,
       researchOpen: false,
+      optionsOpen: false,
     })
   },
 
@@ -158,9 +171,17 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   advance: (ticks) => {
-    const { game, selectedFleetId } = get()
+    const { game, settings } = get()
+    let { selectedFleetId } = get()
     if (!game || ticks <= 0) return
-    const next = stepMany(game, ticks)
+    let next = stepMany(game, ticks)
+    // Option: the player's fleets that meet merge (ordinary merge orders, as if clicked).
+    if (settings.autoMergeFleets) {
+      for (const merge of arrivalMerges(game, next, next.playerId)) {
+        next = applyCommand(next, merge)
+        if (merge.type === 'mergeFleets' && selectedFleetId === merge.otherFleetId) selectedFleetId = merge.fleetId
+      }
+    }
     if (isAutosaveDue(game, next)) saveGame(next, 'autosave')
     const pause = shouldAutoPause(game, next)
     // A selected fleet can disappear (colony ship used up, destroyed in battle).
@@ -168,7 +189,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       game: next,
       ...(pause ? { speed: 0 } : {}),
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
-      ...(selectedFleetId && !next.fleets[selectedFleetId] ? { selectedFleetId: null } : {}),
+      selectedFleetId: selectedFleetId && next.fleets[selectedFleetId] ? selectedFleetId : null,
     })
   },
 
@@ -210,4 +231,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   setEndScreenOpen: (open) => set({ endScreenOpen: open }),
 
   setResearchOpen: (open) => set({ researchOpen: open }),
+
+  setOptionsOpen: (open) => set({ optionsOpen: open }),
+
+  updateSettings: (change) => {
+    const settings = { ...get().settings, ...change }
+    saveSettings(settings)
+    set({ settings })
+  },
 }))

@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useGameStore } from '../store/gameStore'
+import Toggle from './ui/Toggle'
+
+/** One option: its name and explanation, and its control on the right. */
+function OptionRow({ id, title, hint, children }: { id: string; title: string; hint: string; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p id={id} className="text-sm font-medium text-slate-100">
+          {title}
+        </p>
+        <p className="text-xs text-slate-400">{hint}</p>
+      </div>
+      {children}
+    </li>
+  )
+}
+
+/** The in-game Options dialog. Changes apply at once and are kept in the browser. */
+export default function OptionsDialog() {
+  const { t } = useTranslation()
+  const settings = useGameStore((s) => s.settings)
+  const { setOptionsOpen, updateSettings } = useGameStore.getState()
+  const close = () => setOptionsOpen(false)
+
+  return (
+    <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-4" onClick={close}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="options-title"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-200 shadow-2xl"
+      >
+        <header className="mb-2 flex items-center gap-3">
+          <h2 id="options-title" className="flex-1 text-xl font-semibold">
+            {t('options.title')}
+          </h2>
+          <button type="button" onClick={close} aria-label={t('options.close')} className="text-slate-500 hover:text-white">
+            ✕
+          </button>
+        </header>
+        <ul className="divide-y divide-slate-800">
+          <OptionRow id="opt-merge" title={t('options.autoMerge')} hint={t('options.autoMergeHint')}>
+            <Toggle checked={settings.autoMergeFleets} onChange={(v) => updateSettings({ autoMergeFleets: v })} label={t('options.autoMerge')} />
+          </OptionRow>
+        </ul>
+      </div>
+    </div>
+  )
+}

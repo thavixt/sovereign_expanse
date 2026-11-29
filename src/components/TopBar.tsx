@@ -17,7 +17,7 @@ export default function TopBar() {
   const tick = useGameStore((s) => s.game?.tick ?? 0)
   const speed = useGameStore((s) => s.speed)
   const revealMap = useGameStore((s) => s.revealMap)
-  const { setSpeed, togglePause, focusSystem, quitToMenu, toggleRevealMap, setEndScreenOpen, setResearchOpen } = useGameStore.getState()
+  const { setSpeed, togglePause, focusSystem, quitToMenu, toggleRevealMap, setEndScreenOpen, setResearchOpen, setOptionsOpen } = useGameStore.getState()
   const game = useGameStore((s) => s.game)
   if (!player || !game) return null
   const report = empireReport(game, player.id)
@@ -112,6 +112,15 @@ export default function TopBar() {
             {t('dev.revealMap')}
           </label>
         )}
+        <button
+          type="button"
+          onClick={() => setOptionsOpen(true)}
+          title={t('topBar.options')}
+          aria-label={t('topBar.options')}
+          className={`${button} text-slate-400 hover:text-white`}
+        >
+          <span aria-hidden="true">⚙</span>
+        </button>
         <button type="button" onClick={quitToMenu} title={t('topBar.menuHint')} className={`${button} text-slate-400 hover:text-white`}>
           {t('topBar.menu')}
         </button>
