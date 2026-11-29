@@ -184,7 +184,7 @@ export default function TacticalBattleView({ systemId }: { systemId: SystemId })
 
   return (
     <div className="pointer-events-auto fixed inset-0 z-30 flex flex-col bg-slate-950 text-slate-200" role="dialog" aria-modal="true" aria-labelledby="battle-title">
-      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/90 px-4 py-2">
+      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/35 px-4 py-2">
         <h2 id="battle-title" className="text-lg font-semibold text-red-300">
           ⚔ {t('tactical.title', { system: game.systems[systemId].name })}
         </h2>
@@ -239,7 +239,7 @@ export default function TacticalBattleView({ systemId }: { systemId: SystemId })
           </button>
         </div>
       </header>
-      <p className="bg-slate-900/60 px-4 py-1 text-xs text-slate-400">{t('tactical.hint')}</p>
+      <p className="bg-slate-900/40 px-4 py-1 text-xs text-slate-400">{t('tactical.hint')}</p>
       <div className="relative min-h-0 flex-1">
         <canvas ref={canvasRef} className="block h-full w-full touch-none" />
         {ended && (

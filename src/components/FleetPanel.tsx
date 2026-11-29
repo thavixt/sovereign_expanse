@@ -67,7 +67,7 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
   const action = 'rounded-md border border-slate-600 px-2.5 py-1 text-sm text-slate-200 hover:border-sky-400 hover:text-white disabled:opacity-40'
 
   return (
-    <aside className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/90 text-slate-200 shadow-xl backdrop-blur">
+    <aside className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/35 text-slate-200 shadow-xl backdrop-blur">
       <header className="flex items-start gap-3 border-b border-slate-700/70 p-4">
         <span className="mt-1.5 size-3 shrink-0 rotate-45 rounded-sm" style={{ backgroundColor: cssColor(owner.color) }} />
         <div className="min-w-0 flex-1">

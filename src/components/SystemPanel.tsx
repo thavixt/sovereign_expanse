@@ -26,7 +26,7 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
   const fleets = fleetsAt(game, systemId).filter((f) => f.owner === game.playerId || knowledge === 'visible')
 
   return (
-    <aside className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/90 text-slate-200 shadow-xl backdrop-blur">
+    <aside className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/30 text-slate-200 shadow-xl backdrop-blur">
       <header className="flex items-start gap-3 border-b border-slate-700/70 p-4">
         <span
           className="mt-1 size-4 shrink-0 rounded-full shadow-[0_0_12px_currentColor]"

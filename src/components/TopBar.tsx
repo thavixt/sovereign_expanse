@@ -26,7 +26,7 @@ export default function TopBar() {
   const button = 'rounded-md px-2.5 py-1 text-sm transition'
 
   return (
-    <div className="pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/85 px-3 py-2 sm:px-4 text-slate-200 backdrop-blur">
+    <div className="pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/35 px-3 py-2 sm:px-4 text-slate-200 backdrop-blur">
       <button
         type="button"
         onClick={() => focusSystem(player.homeSystemId)}
@@ -110,12 +110,12 @@ export default function TopBar() {
             ))}
           </div>
         )}
-        {import.meta.env.DEV && (
+        {/* {import.meta.env.DEV && (
           <label className="flex items-center gap-1.5 text-xs text-slate-400">
             <input type="checkbox" checked={revealMap} onChange={toggleRevealMap} />
             {t('dev.revealMap')}
           </label>
-        )}
+        )} */}
         <button
           type="button"
           onClick={() => setOptionsOpen(true)}

@@ -45,7 +45,7 @@ export default function StartScreen() {
       <StarfieldBackground />
       {/* The blue glow from the top, over the stars. */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgb(12_74_110/0.75)_0%,transparent_60%)]" />
-      <form onSubmit={start} className="relative w-full max-w-md space-y-5 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-7 shadow-2xl backdrop-blur">
+      <form onSubmit={start} className="relative w-full max-w-md space-y-5 rounded-2xl border border-slate-700/70 bg-slate-900/30 p-7 shadow-2xl backdrop-blur">
         <header className="text-center">
           <h1 className="text-3xl font-bold tracking-wide text-sky-300">{t('app.title')}</h1>
           <p className="mt-1 text-sm text-slate-400">{t('app.tagline')}</p>

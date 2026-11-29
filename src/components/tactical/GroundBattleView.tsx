@@ -190,7 +190,7 @@ export default function GroundBattleView({ invasion }: { invasion: PendingInvasi
 
   return (
     <div className="pointer-events-auto fixed inset-0 z-30 flex flex-col bg-slate-950 text-slate-200" role="dialog" aria-modal="true" aria-labelledby="ground-title">
-      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/90 px-4 py-2">
+      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/30 px-4 py-2">
         <h2 id="ground-title" className="text-lg font-semibold text-amber-300">
           🪖 {t('ground.title', { planet: planetName(game, planet) })}
         </h2>
@@ -243,7 +243,7 @@ export default function GroundBattleView({ invasion }: { invasion: PendingInvasi
           )}
         </div>
       </header>
-      <p className="bg-slate-900/60 px-4 py-1 text-xs text-slate-400">{t(playerSide === 'invaders' ? 'ground.hintInvader' : 'ground.hintDefender')}</p>
+      <p className="bg-slate-900/40 px-4 py-1 text-xs text-slate-400">{t(playerSide === 'invaders' ? 'ground.hintInvader' : 'ground.hintDefender')}</p>
       <div className="relative min-h-0 flex-1">
         <canvas ref={canvasRef} className="block h-full w-full touch-none" />
         {ended && outcomeKey && (

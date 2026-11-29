@@ -25,7 +25,7 @@ export default function Notice() {
         type="button"
         onClick={dismiss}
         title={t('notice.dismiss')}
-        className="pointer-events-auto rounded-lg border border-red-400/50 bg-slate-900/95 px-4 py-2 text-sm text-red-200 shadow-xl"
+        className="pointer-events-auto rounded-lg border border-red-400/50 bg-slate-900/35 px-4 py-2 text-sm text-red-200 shadow-xl"
       >
         {formatMessage(t, notice.message, game)}
       </button>
