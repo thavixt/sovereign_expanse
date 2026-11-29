@@ -1,0 +1,268 @@
+// The game's data model. Plain data only: everything here must survive JSON round-trips,
+// because the whole GameState is the save file.
+
+declare const brand: unique symbol
+type Brand<T, B extends string> = T & { readonly [brand]: B }
+
+export type SystemId = Brand<string, 'SystemId'>
+export type PlanetId = Brand<string, 'PlanetId'>
+export type EmpireId = Brand<string, 'EmpireId'>
+export type FleetId = Brand<string, 'FleetId'>
+export type ShipId = Brand<string, 'ShipId'>
+
+export const GALAXY_SIZES = ['tiny', 'small', 'medium', 'large', 'galactic'] as const
+export type GalaxySize = (typeof GALAXY_SIZES)[number]
+
+export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const
+export type Difficulty = (typeof DIFFICULTIES)[number]
+
+export const STAR_TYPES = ['yellow', 'orange', 'red', 'white', 'blue'] as const
+export type StarType = (typeof STAR_TYPES)[number]
+
+export const PLANET_TYPES = ['terran', 'ocean', 'desert', 'ice', 'barren', 'gas'] as const
+export type PlanetType = (typeof PLANET_TYPES)[number]
+
+export const PLANET_SIZES = ['small', 'medium', 'large'] as const
+export type PlanetSize = (typeof PLANET_SIZES)[number]
+
+export const TERRAINS = ['plain', 'ore', 'rough'] as const
+export type Terrain = (typeof TERRAINS)[number]
+
+export const BUILDING_TYPES = ['habitatDome', 'mine', 'tradeHub', 'researchLab', 'shipyard', 'defenseBattery'] as const
+export type BuildingType = (typeof BUILDING_TYPES)[number]
+
+export const SHIP_TYPES = ['scout', 'colonyShip', 'frigate', 'cruiser', 'troopTransport'] as const
+export type ShipType = (typeof SHIP_TYPES)[number]
+
+export const TECH_IDS = [
+  'efficientMining',
+  'orbitalTrade',
+  'arcologyDesign',
+  'automatedLabs',
+  'hardenedHulls',
+  'targetingComputers',
+  'cruiserDesign',
+  'planetaryShields',
+  'improvedDrives',
+  'longRangeSensors',
+  'frontierMedicine',
+  'xenoterraforming',
+] as const
+export type TechId = (typeof TECH_IDS)[number]
+
+/** Generated empire names are "<name> <title>"; the title is translated in the UI. */
+export const EMPIRE_TITLES = ['concord', 'directorate', 'union', 'dominion', 'compact', 'league'] as const
+export type EmpireTitle = (typeof EMPIRE_TITLES)[number]
+
+/** Game speed: 0 is paused; otherwise a multiplier of 10 ticks per second. */
+export type GameSpeed = 0 | 1 | 2 | 4
+
+export interface Tile {
+  terrain: Terrain
+  building: BuildingType | null
+  /** Tick the building was completed (staffing order: the newest go unstaffed first). */
+  builtAt: number
+}
+
+/** A building waiting for (or under) construction. Its cost was paid when it was queued. */
+export interface ConstructionOrder {
+  tile: number
+  building: BuildingType
+  daysLeft: number
+}
+
+/** A ship waiting for (or under) construction at the colony's Shipyard. Paid when queued. */
+export interface ShipOrder {
+  ship: ShipType
+  daysLeft: number
+}
+
+export interface Colony {
+  owner: EmpireId
+  /** Fractional; shown as millions. Each whole unit can staff one building. */
+  population: number
+  /** Head first; only the head makes progress. */
+  construction: ConstructionOrder[]
+  shipQueue: ShipOrder[]
+  /** Current planetary defense (max: BASE_DEFENSE + staffed Defense Batteries). At 0 with an enemy fleet present, the colony is besieged. */
+  defense: number
+}
+
+export interface Planet {
+  id: PlanetId
+  systemId: SystemId
+  /** Orbit index from the star, 0-based; the UI shows it as a roman numeral. */
+  orbit: number
+  type: PlanetType
+  size: PlanetSize
+  /** Row-major, `side × side` (see PLANET_SIZE_SIDE). Empty for gas giants. */
+  surface: Tile[]
+  colony: Colony | null
+}
+
+export interface StarSystem {
+  id: SystemId
+  name: string
+  /** Galaxy coordinates (map units; ~100 between neighbouring stars). */
+  x: number
+  y: number
+  star: StarType
+  planetIds: PlanetId[]
+  /** Systems connected by a hyperlane, sorted by id. */
+  neighbours: SystemId[]
+}
+
+export type Lane = readonly [SystemId, SystemId]
+
+export interface Ship {
+  id: ShipId
+  type: ShipType
+  hull: number
+}
+
+/**
+ * A group of ships. Docked at `systemId` when `path` is empty; otherwise travelling from
+ * `systemId` towards `path[0]`, `progress` (0–1) of the way along that lane.
+ */
+export interface Fleet {
+  id: FleetId
+  owner: EmpireId
+  ships: Ship[]
+  systemId: SystemId
+  /** Systems still to reach, next first; the last one is the destination. */
+  path: SystemId[]
+  progress: number
+}
+
+/** What an empire knows of a system. Systems it has never seen are absent ("unknown"). */
+export type Knowledge = 'explored' | 'visible'
+
+export interface Empire {
+  id: EmpireId
+  name: string
+  /** null for the player's own typed name. */
+  title: EmpireTitle | null
+  /** 0xRRGGBB */
+  color: number
+  isPlayer: boolean
+  homeSystemId: SystemId
+  credits: number
+  alloys: number
+  techs: TechId[]
+  /** The tech its Research Labs are working on, or null (research points are then lost). */
+  researching: TechId | null
+  /** Points already put into unfinished techs (kept when switching projects). */
+  researchProgress: Partial<Record<TechId, number>>
+  /** Credits were negative at the last daily update: production is cut back. */
+  bankrupt: boolean
+  shipsBuilt: number
+  shipsLost: number
+  /** Tick it lost its last colony (it is out of the game), or null. */
+  eliminatedAt: number | null
+  knowledge: Record<SystemId, Knowledge>
+}
+
+export interface GameOptions {
+  seed: string
+  galaxySize: GalaxySize
+  /** Number of computer rivals, 1–3. */
+  rivals: number
+  difficulty: Difficulty
+  empireName: string
+  /** 0xRRGGBB, one of EMPIRE_COLORS. */
+  empireColor: number
+}
+
+/** A translatable message from the simulation: an i18n key plus its parameters. */
+export interface GameMessage {
+  key: string
+  params?: Record<string, string | number>
+}
+
+export interface LogEntry {
+  id: number
+  tick: number
+  /** The empire this entry is for. */
+  empireId: EmpireId
+  message: GameMessage
+  /** Where it happened, so the UI can centre the map on it. */
+  systemId?: SystemId
+}
+
+export type ShipCounts = Partial<Record<ShipType, number>>
+
+export type BattleOutcome = 'victory' | 'defeat' | 'draw'
+
+/** One empire's part in a battle. */
+export interface BattleSide {
+  empireId: EmpireId
+  /** Ships that took part (including ones that arrived later), by type. */
+  ships: ShipCounts
+  lost: ShipCounts
+  /** Its colonies in the system. */
+  planetIds: PlanetId[]
+  /** Planetary defense its colonies lost. */
+  defenseLost: number
+}
+
+/** A battle in progress: one per system, fought once a day until no side can hurt another. */
+export interface Battle {
+  systemId: SystemId
+  startTick: number
+  rounds: number
+  sides: BattleSide[]
+  /** Every ship already counted in `sides[].ships`. */
+  shipIds: ShipId[]
+}
+
+export interface BattleReport extends Battle {
+  id: number
+  endTick: number
+  /** Outcome per empire, in `sides` order. */
+  outcomes: BattleOutcome[]
+}
+
+export interface GameState {
+  options: GameOptions
+  /** Current state of the seeded RNG (see rng.ts). */
+  rng: number
+  /** 1 tick = 0.1 game day. */
+  tick: number
+  /** Next number for generated ids (fleets, ships, log entries). */
+  nextId: number
+  systems: Record<SystemId, StarSystem>
+  planets: Record<PlanetId, Planet>
+  lanes: Lane[]
+  empires: Record<EmpireId, Empire>
+  fleets: Record<FleetId, Fleet>
+  /** Turn order for AI decisions and display: the player first. */
+  empireOrder: EmpireId[]
+  playerId: EmpireId
+  /** Newest last, capped at LOG_LIMIT entries. */
+  log: LogEntry[]
+  /** Battles in progress, by system. */
+  battles: Record<SystemId, Battle>
+  /** Finished battles, newest last, capped at BATTLE_REPORT_LIMIT. */
+  battleReports: BattleReport[]
+  /** Set when the game ends; from then on the state no longer changes. */
+  outcome: { result: GameResult; tick: number } | null
+}
+
+export type GameResult = 'victory' | 'defeat'
+
+/** Player and AI orders. Always validated (commands.ts) before they change the state. */
+export type Command =
+  | { type: 'build'; empireId: EmpireId; planetId: PlanetId; tile: number; building: BuildingType }
+  | { type: 'cancelConstruction'; empireId: EmpireId; planetId: PlanetId; index: number }
+  | { type: 'demolish'; empireId: EmpireId; planetId: PlanetId; tile: number }
+  | { type: 'buildShip'; empireId: EmpireId; planetId: PlanetId; ship: ShipType }
+  | { type: 'cancelShip'; empireId: EmpireId; planetId: PlanetId; index: number }
+  | { type: 'moveFleet'; empireId: EmpireId; fleetId: FleetId; to: SystemId }
+  | { type: 'stopFleet'; empireId: EmpireId; fleetId: FleetId }
+  | { type: 'colonise'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
+  | { type: 'invade'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
+  | { type: 'setResearch'; empireId: EmpireId; tech: TechId | null }
+  | { type: 'splitFleet'; empireId: EmpireId; fleetId: FleetId; shipIds: ShipId[] }
+  | { type: 'mergeFleets'; empireId: EmpireId; fleetId: FleetId; otherFleetId: FleetId }
+
+export type CommandType = Command['type']

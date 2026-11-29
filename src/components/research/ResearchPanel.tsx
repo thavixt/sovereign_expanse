@@ -1,0 +1,102 @@
+import { useTranslation } from 'react-i18next'
+import { TECH_BRANCHES, TECH_TREE, TECHS } from '../../game/data/techs'
+import { empireReport } from '../../game/economy'
+import { hasTech } from '../../game/modifiers'
+import { researchBlocker, researchDaysLeft, researchProgress } from '../../game/research'
+import type { TechId } from '../../game/types'
+import { useGameStore } from '../../store/gameStore'
+import { RESEARCH_ICON } from '../icons'
+import TechCard, { type TechStatus } from './TechCard'
+
+/** The tech tree: the current project and its progress, then the three branches. */
+export default function ResearchPanel() {
+  const { t } = useTranslation()
+  const game = useGameStore((s) => s.game)
+  const { setResearchOpen, issue } = useGameStore.getState()
+  if (!game) return null
+
+  const empire = game.empires[game.playerId]
+  const perDay = empireReport(game, empire.id).research
+  const current = empire.researching
+  const daysLeft = researchDaysLeft(empire, perDay)
+  const editable = !game.outcome
+  const close = () => setResearchOpen(false)
+  const choose = (tech: TechId | null) => issue({ type: 'setResearch', empireId: empire.id, tech })
+
+  const statusOf = (tech: TechId): TechStatus =>
+    hasTech(empire, tech) ? 'researched' : tech === current ? 'researching' : researchBlocker(empire, tech) ? 'locked' : 'available'
+
+  return (
+    <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-slate-950/70 p-0 sm:p-4" onClick={close}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="research-title"
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-full w-full flex-col overflow-hidden border-slate-700 bg-slate-900 text-slate-200 shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:max-w-5xl sm:rounded-2xl sm:border"
+      >
+        <header className="flex items-start gap-3 border-b border-slate-700/70 px-5 py-4">
+          <div className="flex-1">
+            <h2 id="research-title" className="text-xl font-semibold">
+              <span className="text-violet-300">{RESEARCH_ICON}</span> {t('research.title')}
+            </h2>
+            <p className="text-sm text-slate-400">{t('research.perDay', { value: Math.round(perDay * 10) / 10 })}</p>
+          </div>
+          <button type="button" onClick={close} aria-label={t('research.close')} className="text-slate-500 hover:text-white">
+            ✕
+          </button>
+        </header>
+
+        <section className="border-b border-slate-700/70 px-5 py-3" aria-label={t('research.current')}>
+          <h3 className="mb-1 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('research.current')}</h3>
+          {current ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="font-semibold text-sky-200">{t(`tech.${current}`)}</span>
+              <div className="h-2 min-w-40 flex-1 rounded-full bg-slate-950">
+                <div
+                  className="h-full rounded-full bg-sky-400"
+                  style={{ width: `${Math.min(1, researchProgress(empire, current) / TECHS[current].cost) * 100}%` }}
+                />
+              </div>
+              <span className="text-sm text-slate-400 tabular-nums">
+                {t('research.progress', { points: Math.floor(researchProgress(empire, current)), cost: TECHS[current].cost })}
+                {' · '}
+                {daysLeft !== null ? t('research.daysLeft', { count: daysLeft }) : t('research.stalled')}
+              </span>
+            </div>
+          ) : (
+            <p className={`text-sm ${perDay > 0 ? 'text-amber-300' : 'text-slate-400'}`}>
+              {t('research.none')}. {perDay > 0 ? t('research.noneWarning') : t('research.noLabs')}
+            </p>
+          )}
+        </section>
+
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 md:grid-cols-3">
+          {TECH_BRANCHES.map((branch) => (
+            <section key={branch} aria-labelledby={`branch-${branch}`}>
+              <h3 id={`branch-${branch}`} className="mb-2 text-sm font-semibold text-violet-300">
+                {t(`researchBranch.${branch}`)}
+              </h3>
+              <ol className="space-y-2">
+                {TECH_TREE[branch].map((tech) => {
+                  const status = statusOf(tech)
+                  return (
+                    <li key={tech}>
+                      <TechCard
+                        tech={tech}
+                        status={status}
+                        progress={researchProgress(empire, tech)}
+                        onResearch={editable ? () => choose(tech) : undefined}
+                        onStop={editable ? () => choose(null) : undefined}
+                      />
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

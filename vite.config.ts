@@ -1,0 +1,70 @@
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel'
+import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite'
+import mkcert from 'vite-plugin-mkcert'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    tailwindcss(),
+    // Local HTTPS for `npm run dev` / `npm run preview` (not used by `npm run build`).
+    // First run downloads mkcert and installs its local CA into your trust store.
+    mkcert(),
+    VitePWA({
+      // New versions install in the background and apply on the next load.
+      registerType: 'autoUpdate',
+      // Icons (favicon, apple-touch, 192/512, maskable) are generated from this image
+      // at build time, added to the manifest, and linked in index.html.
+      pwaAssets: {
+        image: 'public/icon.svg',
+        preset: 'minimal-2023',
+      },
+      manifest: {
+        name: 'Sovereign Expanse',
+        short_name: 'Sovereign',
+        description: 'A real-time-with-pause space strategy game.',
+        lang: 'en',
+        display: 'fullscreen',
+        orientation: "landscape",
+        start_url: '/',
+        theme_color: '#020617', // slate-950, matches the page background
+        background_color: '#020617',
+      },
+      workbox: {
+        // Precache everything so the installed app works fully offline.
+        // (No `webmanifest` here: the plugin adds the manifest itself, and a duplicate
+        // entry makes Workbox's precache fail silently.)
+        globPatterns: ['**/*.{js,css,html,png,ico,svg}'],
+        // PixiJS makes the vendor file larger than Workbox's 2 MiB default.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+      },
+    }),
+  ],
+  build: {
+    // PixiJS alone is ~600 kB minified; the vendor file is expected to be large.
+    chunkSizeWarningLimit: 1200,
+    rolldownOptions: {
+      output: {
+        // Two files for the app itself: "vendor" (React, PixiJS, i18next, …) and "app"
+        // (our code). Libraries change rarely, so after an update browsers and the
+        // service worker usually only fetch the smaller app file again.
+        entryFileNames: 'assets/app-[hash].js',
+        codeSplitting: {
+          groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/ }],
+        },
+      },
+    },
+  },
+  server: {
+    port: 8240,
+    host: true,
+    open: true,
+  },
+  preview: {
+    port: 8240,
+  },
+})

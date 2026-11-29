@@ -1,0 +1,186 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { COLONISABLE } from '../game/data/planets'
+import { maxHull } from '../game/modifiers'
+import { fleetSpeed } from '../game/movement'
+import { defendingTroops, invasionTroops } from '../game/combat'
+import { fleetsAt, isBesieged, isDocked } from '../game/state'
+import { SHIP_TYPES, type FleetId, type ShipCounts, type ShipType } from '../game/types'
+import { knowledgeOf } from '../game/visibility'
+import { cssColor, empireName, fleetLabel, planetName } from '../i18n/message'
+import { useGameStore } from '../store/gameStore'
+import { SHIP_ICON } from './icons'
+
+export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
+  const { t } = useTranslation()
+  const game = useGameStore((s) => s.game)
+  const revealMap = useGameStore((s) => s.revealMap)
+  const { selectFleet, issue } = useGameStore.getState()
+  /** How many ships of each type to split off. */
+  const [splitCounts, setSplitCounts] = useState<ShipCounts>({})
+  const fleet = game?.fleets[fleetId]
+  if (!game || !fleet) return null
+
+  const owner = game.empires[fleet.owner]
+  const mine = fleet.owner === game.playerId
+  const empireId = game.playerId
+  const docked = isDocked(fleet)
+  const systemName = (id: (typeof fleet)['systemId']) =>
+    revealMap || knowledgeOf(game.empires[game.playerId], id) !== 'unknown' ? game.systems[id].name : t('fleet.uncharted')
+  const destination = fleet.path[fleet.path.length - 1]
+  const speed = fleetSpeed(fleet, owner)
+  const etaDays = docked ? 0 : Math.ceil((fleet.path.length - fleet.progress) / speed)
+
+  // Ships grouped by type, in the usual type order.
+  const groups = SHIP_TYPES.map((type) => ({ type, ships: fleet.ships.filter((s) => s.type === type) })).filter((g) => g.ships.length > 0)
+  const canSplit = mine && fleet.ships.length > 1
+  // Splitting takes the most damaged ships of each type first (e.g. to send them home for repairs).
+  const splitIds = groups.flatMap(({ type, ships }) =>
+    [...ships]
+      .sort((a, b) => a.hull / maxHull(a.type, owner) - b.hull / maxHull(b.type, owner))
+      .slice(0, Math.min(splitCounts[type] ?? 0, ships.length))
+      .map((s) => s.id),
+  )
+  const changeSplit = (type: ShipType, delta: number, max: number) =>
+    setSplitCounts({ ...splitCounts, [type]: Math.max(0, Math.min(max, (splitCounts[type] ?? 0) + delta)) })
+
+  const others = mine && docked ? fleetsAt(game, fleet.systemId).filter((f) => f.owner === empireId && f.id !== fleet.id) : []
+  const colonyTargets =
+    mine && docked && fleet.ships.some((s) => s.type === 'colonyShip')
+      ? game.systems[fleet.systemId].planetIds.map((id) => game.planets[id]).filter((p) => COLONISABLE[p.type] && !p.colony)
+      : []
+
+  const troops = invasionTroops(fleet)
+  const invasionTargets =
+    mine && docked && troops > 0
+      ? game.systems[fleet.systemId].planetIds.map((id) => game.planets[id]).filter((p) => p.colony && p.colony.owner !== empireId && isBesieged(game, p))
+      : []
+
+  const action = 'rounded-md border border-slate-600 px-2.5 py-1 text-sm text-slate-200 hover:border-sky-400 hover:text-white disabled:opacity-40'
+
+  return (
+    <aside className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/90 text-slate-200 shadow-xl backdrop-blur">
+      <header className="flex items-start gap-3 border-b border-slate-700/70 p-4">
+        <span className="mt-1.5 size-3 shrink-0 rotate-45 rounded-sm" style={{ backgroundColor: cssColor(owner.color) }} />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg font-semibold">{fleetLabel(t, fleet)}</h2>
+          <p className="text-xs text-slate-400">
+            {!mine && `${empireName(t, owner)} · `}
+            {docked
+              ? t('fleet.docked', { system: systemName(fleet.systemId) })
+              : `${t('fleet.moving', { system: systemName(destination) })}, ${t('fleet.eta', { count: etaDays })}`}
+            {' · '}
+            {t('fleet.speed', { speed })}
+          </p>
+        </div>
+        <button type="button" onClick={() => selectFleet(null)} aria-label={t('fleet.close')} className="text-slate-500 hover:text-white">
+          ✕
+        </button>
+      </header>
+
+      <div className="space-y-3 p-3">
+        <ul className="max-h-48 space-y-0.5 overflow-y-auto">
+          {groups.map(({ type, ships }) => {
+            const hull = ships.reduce((sum, s) => sum + s.hull, 0)
+            const fullHull = ships.length * maxHull(type, owner)
+            const name = t(`ship.${type}`)
+            const splitting = Math.min(splitCounts[type] ?? 0, ships.length)
+            return (
+              <li key={type} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-slate-800/70">
+                <span aria-hidden="true">{SHIP_ICON[type]}</span>
+                <span className="flex-1">{t('fleet.shipCount', { ship: name, count: ships.length })}</span>
+                <span className={`text-xs tabular-nums ${hull < fullHull - 1e-9 ? 'text-amber-300' : 'text-slate-400'}`}>
+                  {t('fleet.hull', { hull: Math.ceil(hull), max: Math.round(fullHull) })}
+                </span>
+                {canSplit && (
+                  <span className="flex items-center rounded-md bg-slate-950/60" title={t('fleet.splitCount', { ship: name })}>
+                    <button
+                      type="button"
+                      disabled={!docked || splitting === 0}
+                      onClick={() => changeSplit(type, -1, ships.length)}
+                      aria-label={t('fleet.splitLess', { ship: name })}
+                      className="px-1.5 text-slate-400 enabled:hover:text-white disabled:opacity-30"
+                    >
+                      −
+                    </button>
+                    <span className={`w-4 text-center text-xs tabular-nums ${splitting > 0 ? 'text-sky-300' : 'text-slate-500'}`}>{splitting}</span>
+                    <button
+                      type="button"
+                      disabled={!docked || splitting === ships.length}
+                      onClick={() => changeSplit(type, 1, ships.length)}
+                      aria-label={t('fleet.splitMore', { ship: name })}
+                      className="px-1.5 text-slate-400 enabled:hover:text-white disabled:opacity-30"
+                    >
+                      +
+                    </button>
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+
+        {mine && (
+          <>
+            <p className="text-xs text-slate-400">{t('fleet.moveHint')}</p>
+            <div className="flex flex-wrap gap-2">
+              {!docked && (
+                <button type="button" className={action} onClick={() => issue({ type: 'stopFleet', empireId, fleetId })}>
+                  {t('fleet.stop')}
+                </button>
+              )}
+              {canSplit && (
+                <button
+                  type="button"
+                  className={action}
+                  disabled={!docked || splitIds.length === 0 || splitIds.length === fleet.ships.length}
+                  onClick={() => {
+                    if (issue({ type: 'splitFleet', empireId, fleetId, shipIds: splitIds })) setSplitCounts({})
+                  }}
+                >
+                  {splitIds.length > 0 ? t('fleet.splitN', { count: splitIds.length }) : t('fleet.split')}
+                </button>
+              )}
+              {others.map((other) => (
+                <button
+                  key={other.id}
+                  type="button"
+                  className={action}
+                  onClick={() => issue({ type: 'mergeFleets', empireId, fleetId, otherFleetId: other.id })}
+                >
+                  {t('fleet.mergeWith', { fleet: fleetLabel(t, other) })}
+                </button>
+              ))}
+              {colonyTargets.map((planet) => (
+                <button
+                  key={planet.id}
+                  type="button"
+                  className={`${action} border-emerald-600/70 text-emerald-200 hover:border-emerald-400`}
+                  onClick={() => issue({ type: 'colonise', empireId, fleetId, planetId: planet.id })}
+                >
+                  {t('fleet.colonise', { planet: `${planetName(game, planet)} (${t(`planetType.${planet.type}`)})` })}
+                </button>
+              ))}
+              {invasionTargets.map((planet) => {
+                const defenders = Math.floor(defendingTroops(planet))
+                return (
+                  <button
+                    key={planet.id}
+                    type="button"
+                    className={`${action} border-red-600/70 text-red-200 hover:border-red-400`}
+                    onClick={() => issue({ type: 'invade', empireId, fleetId, planetId: planet.id })}
+                  >
+                    {t('fleet.invade', { planet: planetName(game, planet) })}
+                    <span className={`block text-xs ${troops > defendingTroops(planet) ? 'text-emerald-300' : 'text-red-300'}`}>
+                      {t('fleet.invadeOdds', { troops, defenders })}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </aside>
+  )
+}

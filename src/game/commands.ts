@@ -1,0 +1,239 @@
+// Player and AI orders. validateCommand explains why an order can't be carried out;
+// applyCommand carries it out, or returns the state unchanged if it is invalid.
+import { invade } from './combat'
+import { BUILDINGS } from './data/buildings'
+import { BASE_DEFENSE } from './data/combat'
+import { TECHS } from './data/techs'
+import { modifiersOf } from './modifiers'
+import { researchBlocker } from './research'
+import { COLONISABLE } from './data/planets'
+import { SHIPS } from './data/ships'
+import { routeTo } from './movement'
+import { addFleet, hostileArmedFleetAt, isBesieged, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
+import type { Colony, Command, Empire, Fleet, GameMessage, GameState, Planet } from './types'
+import { checkVictory } from './victory'
+import { updateVisibility } from './visibility'
+
+const err = (code: string, params?: GameMessage['params']): GameMessage => ({ key: `error.${code}`, ...(params ? { params } : {}) })
+
+function ownColony(state: GameState, cmd: { empireId: Empire['id']; planetId: Planet['id'] }): Planet | GameMessage {
+  const planet = state.planets[cmd.planetId]
+  if (!planet) return err('notFound')
+  if (planet.colony?.owner !== cmd.empireId) return err('notYourColony')
+  return planet
+}
+
+function ownFleet(state: GameState, cmd: { empireId: Empire['id']; fleetId: Fleet['id'] }): Fleet | GameMessage {
+  const fleet = state.fleets[cmd.fleetId]
+  if (!fleet) return err('notFound')
+  if (fleet.owner !== cmd.empireId) return err('notYourFleet')
+  return fleet
+}
+
+const isMessage = (x: object): x is GameMessage => 'key' in x
+
+function canAfford(empire: Empire, cost: { credits: number; alloys: number }): GameMessage | null {
+  if (empire.credits < cost.credits) return err('notEnoughCredits', { cost: cost.credits })
+  if (empire.alloys < cost.alloys) return err('notEnoughAlloys', { cost: cost.alloys })
+  return null
+}
+
+const pay = (state: GameState, empire: Empire, cost: { credits: number; alloys: number }, sign = 1): GameState => ({
+  ...state,
+  empires: {
+    ...state.empires,
+    [empire.id]: { ...empire, credits: empire.credits - sign * cost.credits, alloys: empire.alloys - sign * cost.alloys },
+  },
+})
+
+const withColony = (state: GameState, planet: Planet, colony: Colony) => withPlanet(state, { ...planet, colony })
+
+export function validateCommand(state: GameState, cmd: Command): GameMessage | null {
+  const empire = state.empires[cmd.empireId]
+  if (!empire) return err('notFound')
+  if (state.outcome) return err('gameOver')
+  if (empire.eliminatedAt !== null) return err('eliminated')
+  switch (cmd.type) {
+    case 'build': {
+      const planet = ownColony(state, cmd)
+      if (isMessage(planet)) return planet
+      const tile = planet.surface[cmd.tile]
+      if (!tile) return err('notFound')
+      if (tile.terrain === 'rough') return err('roughTerrain')
+      if (tile.building) return err('tileOccupied')
+      const queue = planet.colony!.construction
+      if (queue.some((o) => o.tile === cmd.tile)) return err('tileQueued')
+      const def = BUILDINGS[cmd.building]
+      const count =
+        planet.surface.filter((t) => t.building === cmd.building).length + queue.filter((o) => o.building === cmd.building).length
+      if (count >= def.maxPerColony) return err('maxPerColony', { building: cmd.building })
+      return canAfford(empire, def)
+    }
+    case 'cancelConstruction': {
+      const planet = ownColony(state, cmd)
+      if (isMessage(planet)) return planet
+      return planet.colony!.construction[cmd.index] ? null : err('notFound')
+    }
+    case 'demolish': {
+      const planet = ownColony(state, cmd)
+      if (isMessage(planet)) return planet
+      return planet.surface[cmd.tile]?.building ? null : err('noBuilding')
+    }
+    case 'buildShip': {
+      const planet = ownColony(state, cmd)
+      if (isMessage(planet)) return planet
+      if (!planet.surface.some((t) => t.building === 'shipyard')) return err('noShipyard')
+      const def = SHIPS[cmd.ship]
+      if (def.requires && !empire.techs.includes(def.requires)) return err('needsTech', { tech: def.requires })
+      return canAfford(empire, def)
+    }
+    case 'cancelShip': {
+      const planet = ownColony(state, cmd)
+      if (isMessage(planet)) return planet
+      return planet.colony!.shipQueue[cmd.index] ? null : err('notFound')
+    }
+    case 'moveFleet': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      if (!state.systems[cmd.to]) return err('notFound')
+      if (isDocked(fleet) && fleet.systemId === cmd.to) return err('alreadyThere')
+      return routeTo(state, fleet, cmd.to) ? null : err('noRoute')
+    }
+    case 'stopFleet': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      return isDocked(fleet) ? err('notMoving') : null
+    }
+    case 'colonise': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      const planet = state.planets[cmd.planetId]
+      if (!planet) return err('notFound')
+      if (!isDocked(fleet) || fleet.systemId !== planet.systemId) return err('notInSystem')
+      if (!fleet.ships.some((s) => s.type === 'colonyShip')) return err('noColonyShip')
+      if (!COLONISABLE[planet.type]) return err('notColonisable')
+      if (planet.colony) return err('alreadyColonised')
+      if (hostileArmedFleetAt(state, planet.systemId, cmd.empireId)) return err('hostilesPresent')
+      return null
+    }
+    case 'setResearch': {
+      if (cmd.tech === null) return null
+      const blocker = researchBlocker(empire, cmd.tech)
+      return blocker ? err(blocker, blocker === 'techLocked' ? { tech: TECHS[cmd.tech].requires! } : { tech: cmd.tech }) : null
+    }
+    case 'invade': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      const planet = state.planets[cmd.planetId]
+      if (!planet) return err('notFound')
+      if (!isDocked(fleet) || fleet.systemId !== planet.systemId) return err('notInSystem')
+      if (!fleet.ships.some((s) => s.type === 'troopTransport')) return err('noTroopTransports')
+      if (!planet.colony || planet.colony.owner === cmd.empireId) return err('notEnemyColony')
+      if (!isBesieged(state, planet)) return err('notBesieged')
+      return null
+    }
+    case 'splitFleet': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      if (!isDocked(fleet)) return err('fleetMoving')
+      const ids = new Set(cmd.shipIds)
+      const moving = fleet.ships.filter((s) => ids.has(s.id)).length
+      if (moving === 0 || moving !== ids.size || moving === fleet.ships.length) return err('invalidSplit')
+      return null
+    }
+    case 'mergeFleets': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      const other = ownFleet(state, { empireId: cmd.empireId, fleetId: cmd.otherFleetId })
+      if (isMessage(other)) return other
+      if (fleet.id === other.id) return err('invalidMerge')
+      if (!isDocked(fleet) || !isDocked(other) || fleet.systemId !== other.systemId) return err('notTogether')
+      return null
+    }
+  }
+}
+
+function apply(state: GameState, cmd: Command): GameState {
+  const empire = state.empires[cmd.empireId]
+  switch (cmd.type) {
+    case 'build': {
+      const planet = state.planets[cmd.planetId]
+      const def = BUILDINGS[cmd.building]
+      const colony = planet.colony!
+      const order = { tile: cmd.tile, building: cmd.building, daysLeft: def.days }
+      return withColony(pay(state, empire, def), planet, { ...colony, construction: [...colony.construction, order] })
+    }
+    case 'cancelConstruction': {
+      const planet = state.planets[cmd.planetId]
+      const colony = planet.colony!
+      const order = colony.construction[cmd.index]
+      const construction = colony.construction.filter((_, i) => i !== cmd.index)
+      return withColony(pay(state, empire, BUILDINGS[order.building], -1), planet, { ...colony, construction })
+    }
+    case 'demolish': {
+      const planet = state.planets[cmd.planetId]
+      const surface = planet.surface.map((t, i) => (i === cmd.tile ? { ...t, building: null, builtAt: 0 } : t))
+      return withPlanet(state, { ...planet, surface })
+    }
+    case 'buildShip': {
+      const planet = state.planets[cmd.planetId]
+      const colony = planet.colony!
+      const def = SHIPS[cmd.ship]
+      return withColony(pay(state, empire, def), planet, { ...colony, shipQueue: [...colony.shipQueue, { ship: cmd.ship, daysLeft: def.days }] })
+    }
+    case 'cancelShip': {
+      const planet = state.planets[cmd.planetId]
+      const colony = planet.colony!
+      const order = colony.shipQueue[cmd.index]
+      const shipQueue = colony.shipQueue.filter((_, i) => i !== cmd.index)
+      return withColony(pay(state, empire, SHIPS[order.ship], -1), planet, { ...colony, shipQueue })
+    }
+    case 'moveFleet': {
+      const fleet = state.fleets[cmd.fleetId]
+      return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)! })
+    }
+    case 'stopFleet': {
+      // Finish the current lane, then stop.
+      const fleet = state.fleets[cmd.fleetId]
+      return withFleet(state, fleet.progress > 0 ? { ...fleet, path: [fleet.path[0]] } : { ...fleet, path: [] })
+    }
+    case 'colonise': {
+      const fleet = state.fleets[cmd.fleetId]
+      const planet = state.planets[cmd.planetId]
+      const index = fleet.ships.findIndex((s) => s.type === 'colonyShip')
+      const ships = fleet.ships.filter((_, i) => i !== index)
+      let s = ships.length > 0 ? withFleet(state, { ...fleet, ships }) : withoutFleet(state, fleet.id)
+      const colony: Colony = {
+        owner: cmd.empireId,
+        population: modifiersOf(empire).colonyStartPopulation,
+        construction: [],
+        shipQueue: [],
+        defense: BASE_DEFENSE,
+      }
+      s = withPlanet(s, { ...planet, colony })
+      return logEvent(s, cmd.empireId, { key: 'log.colonyFounded', params: { planet: planet.id } }, planet.systemId)
+    }
+    case 'invade':
+      return invade(state, cmd.fleetId, cmd.planetId)
+    case 'setResearch':
+      return { ...state, empires: { ...state.empires, [empire.id]: { ...empire, researching: cmd.tech } } }
+    case 'splitFleet': {
+      const fleet = state.fleets[cmd.fleetId]
+      const ids = new Set(cmd.shipIds)
+      const s = withFleet(state, { ...fleet, ships: fleet.ships.filter((sh) => !ids.has(sh.id)) })
+      return addFleet(s, fleet.owner, fleet.systemId, fleet.ships.filter((sh) => ids.has(sh.id)))[1]
+    }
+    case 'mergeFleets': {
+      const fleet = state.fleets[cmd.fleetId]
+      const other = state.fleets[cmd.otherFleetId]
+      return withoutFleet(withFleet(state, { ...fleet, ships: [...fleet.ships, ...other.ships] }), other.id)
+    }
+  }
+}
+
+/** Carries out a valid command; an invalid one leaves the state unchanged. */
+export function applyCommand(state: GameState, cmd: Command): GameState {
+  if (validateCommand(state, cmd)) return state
+  // An invasion can take a rival's last colony (or a colony can be the player's last).
+  return checkVictory(updateVisibility(apply(state, cmd)))
+}

@@ -1,0 +1,213 @@
+// The app store: the game in progress, the game speed and UI-only state (selection, open
+// panels, camera requests, notices). UI-only state is never saved.
+import { create } from 'zustand'
+import { applyCommand, validateCommand } from '../game/commands'
+import { describeMessage, gameLog } from '../game/logger'
+import { createGame } from '../game/setup'
+import { stepMany } from '../game/step'
+import { isAutosaveDue, saveGame } from '../persistence'
+import type { Command, FleetId, GameMessage, GameOptions, GameSpeed, GameState, PlanetId, SystemId } from '../game/types'
+
+export interface GameStore {
+  game: GameState | null
+  speed: GameSpeed
+  /** The speed Space resumes to. */
+  resumeSpeed: Exclude<GameSpeed, 0>
+  selectedSystemId: SystemId | null
+  selectedFleetId: FleetId | null
+  /** The planet whose surface view is open. */
+  selectedPlanetId: PlanetId | null
+  /** Dev only: draw the whole galaxy, ignoring fog of war. */
+  revealMap: boolean
+  /** Asks the map to centre on a system; `nonce` makes repeated requests distinct. */
+  focusRequest: { systemId: SystemId; nonce: number } | null
+  /** A rejected command's reason, shown briefly. */
+  notice: { message: GameMessage; nonce: number } | null
+  /** The battle report shown in a dialog (BattleReport.id), or null. */
+  openReportId: number | null
+  /** Whether the event log is expanded (it starts collapsed on narrow screens). */
+  eventLogOpen: boolean
+  /** Id of the newest log entry the player has seen; newer ones count as unread while the log is collapsed. */
+  logSeenId: number
+  /** The victory / defeat screen is showing (it opens when the game ends; "View the galaxy" hides it). */
+  endScreenOpen: boolean
+  /** The research panel is open. */
+  researchOpen: boolean
+
+  /** Starts a new game (and saves it, replacing any saved game). */
+  newGame: (options: GameOptions) => void
+  /** Resumes a game loaded from storage (paused). */
+  continueGame: (game: GameState) => void
+  /** Saves the game and returns to the start screen. */
+  quitToMenu: () => void
+  setSpeed: (speed: GameSpeed) => void
+  togglePause: () => void
+  /** Runs `ticks` simulation steps (called by the game loop). */
+  advance: (ticks: number) => void
+  /**
+   * Validates and applies a player command. Commands are applied between frames, so always
+   * at a tick boundary. Returns false (and shows the reason) if it was rejected.
+   */
+  issue: (command: Command) => boolean
+  selectSystem: (id: SystemId | null) => void
+  selectFleet: (id: FleetId | null) => void
+  openPlanet: (id: PlanetId | null) => void
+  focusSystem: (id: SystemId) => void
+  toggleRevealMap: () => void
+  dismissNotice: () => void
+  openReport: (id: number | null) => void
+  toggleEventLog: () => void
+  setEndScreenOpen: (open: boolean) => void
+  setResearchOpen: (open: boolean) => void
+}
+
+/** Events that pause the game for the player (settings to turn each off come later). */
+const AUTO_PAUSE_EVENTS = new Set(['log.battleStarted', 'log.colonyBesieged', 'log.colonyLost', 'log.techResearched'])
+
+/** True if the player got an auto-pause event between `before` and `after`. */
+function shouldAutoPause(before: GameState, after: GameState): boolean {
+  const lastSeen = before.log.at(-1)?.id ?? -1
+  return after.log.some((e) => e.id > lastSeen && e.empireId === after.playerId && AUTO_PAUSE_EVENTS.has(e.message.key))
+}
+
+/** Id of the player's newest log entry (-1 if none). */
+function latestPlayerLogId(game: GameState | null): number {
+  if (!game) return -1
+  for (let i = game.log.length - 1; i >= 0; i--) if (game.log[i].empireId === game.playerId) return game.log[i].id
+  return -1
+}
+
+const gameJustEnded = (before: GameState, after: GameState) => before.outcome === null && after.outcome !== null
+
+/** When the game ends: stop, drop the save (a finished game isn't kept), show the end screen. */
+function endGame(game: GameState): Partial<GameStore> {
+  gameLog('info', `Game over: ${game.outcome!.result} on tick ${game.outcome!.tick}`)
+  saveGame(game, 'game over')
+  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false }
+}
+
+/** Store state for showing `game` from the start: paused, home system selected and centred. */
+function openGame(game: GameState): Partial<GameStore> {
+  const home = game.empires[game.playerId].homeSystemId
+  return {
+    game,
+    speed: 0,
+    selectedSystemId: home,
+    selectedFleetId: null,
+    selectedPlanetId: null,
+    focusRequest: { systemId: home, nonce: Date.now() },
+    notice: null,
+    openReportId: null,
+    logSeenId: latestPlayerLogId(game),
+    endScreenOpen: game.outcome !== null,
+    researchOpen: false,
+  }
+}
+
+export const useGameStore = create<GameStore>()((set, get) => ({
+  game: null,
+  speed: 0,
+  resumeSpeed: 1,
+  selectedSystemId: null,
+  selectedFleetId: null,
+  selectedPlanetId: null,
+  revealMap: false,
+  focusRequest: null,
+  notice: null,
+  openReportId: null,
+  eventLogOpen: false,
+  logSeenId: -1,
+  endScreenOpen: false,
+  researchOpen: false,
+
+  newGame: (options) => {
+    const game = createGame(options)
+    gameLog('info', `New game, seed "${game.options.seed}"`, game.options)
+    // Replaces any earlier saved game right away, so "Continue" always means this one.
+    saveGame(game, 'new game')
+    set(openGame(game))
+  },
+
+  continueGame: (game) => {
+    gameLog('info', `Continuing saved game, seed "${game.options.seed}"`)
+    set(openGame(game))
+  },
+
+  quitToMenu: () => {
+    const { game } = get()
+    if (game) saveGame(game, 'quit to menu')
+    set({
+      game: null,
+      speed: 0,
+      selectedSystemId: null,
+      selectedFleetId: null,
+      selectedPlanetId: null,
+      focusRequest: null,
+      notice: null,
+      openReportId: null,
+      endScreenOpen: false,
+      researchOpen: false,
+    })
+  },
+
+  setSpeed: (speed) => set(speed === 0 ? { speed } : { speed, resumeSpeed: speed }),
+
+  togglePause: () => {
+    const { speed, resumeSpeed } = get()
+    set({ speed: speed === 0 ? resumeSpeed : 0 })
+  },
+
+  advance: (ticks) => {
+    const { game, selectedFleetId } = get()
+    if (!game || ticks <= 0) return
+    const next = stepMany(game, ticks)
+    if (isAutosaveDue(game, next)) saveGame(next, 'autosave')
+    const pause = shouldAutoPause(game, next)
+    // A selected fleet can disappear (colony ship used up, destroyed in battle).
+    set({
+      game: next,
+      ...(pause ? { speed: 0 } : {}),
+      ...(gameJustEnded(game, next) ? endGame(next) : {}),
+      ...(selectedFleetId && !next.fleets[selectedFleetId] ? { selectedFleetId: null } : {}),
+    })
+  },
+
+  issue: (command) => {
+    const { game, selectedFleetId } = get()
+    if (!game) return false
+    const error = validateCommand(game, command)
+    if (error) {
+      gameLog('debug', `Rejected ${command.type}: ${describeMessage(error)}`, command)
+      set({ notice: { message: error, nonce: (get().notice?.nonce ?? 0) + 1 } })
+      return false
+    }
+    const next = applyCommand(game, command)
+    set({
+      game: next,
+      ...(gameJustEnded(game, next) ? endGame(next) : {}),
+      ...(selectedFleetId && !next.fleets[selectedFleetId] ? { selectedFleetId: null } : {}),
+    })
+    return true
+  },
+
+  selectSystem: (id) => set({ selectedSystemId: id, selectedFleetId: null, selectedPlanetId: null }),
+
+  selectFleet: (id) => set({ selectedFleetId: id }),
+
+  openPlanet: (id) => set({ selectedPlanetId: id }),
+
+  focusSystem: (id) => set({ focusRequest: { systemId: id, nonce: (get().focusRequest?.nonce ?? 0) + 1 } }),
+
+  toggleRevealMap: () => set({ revealMap: !get().revealMap }),
+
+  dismissNotice: () => set({ notice: null }),
+
+  openReport: (id) => set({ openReportId: id }),
+
+  // Opening or closing the log marks everything in it as seen.
+  toggleEventLog: () => set({ eventLogOpen: !get().eventLogOpen, logSeenId: latestPlayerLogId(get().game) }),
+
+  setEndScreenOpen: (open) => set({ endScreenOpen: open }),
+
+  setResearchOpen: (open) => set({ researchOpen: open }),
+}))

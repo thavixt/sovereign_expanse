@@ -1,0 +1,64 @@
+import { Application } from 'pixi.js'
+import { useEffect, useRef } from 'react'
+import { GalaxyRenderer } from '../render/galaxyRenderer'
+import { attachMapInput } from '../render/input'
+import { useGameStore } from '../store/gameStore'
+
+/**
+ * Hosts the Pixi galaxy map. The Application is created once; every frame the renderer
+ * reads the store with getState() (no React subscription), so the map never re-renders React.
+ */
+export default function GalaxyCanvas() {
+  const hostRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const host = hostRef.current!
+    const app = new Application()
+    let disposed = false
+    let ready = false
+    let cleanup = () => {}
+
+    void app
+      .init({ resizeTo: host, antialias: true, background: 0x020617, resolution: window.devicePixelRatio, autoDensity: true })
+      .then(() => {
+        ready = true
+        // React Strict Mode unmounts before an async init finishes: tear down here instead.
+        if (disposed) {
+          app.destroy({ removeView: true }, { children: true })
+          return
+        }
+        app.canvas.classList.add('block', 'touch-none')
+        host.appendChild(app.canvas)
+        const renderer = new GalaxyRenderer(app)
+        const detach = attachMapInput(app.canvas, renderer, {
+          onSelect: (target) => {
+            const store = useGameStore.getState()
+            if ('fleetId' in target) store.selectFleet(target.fleetId)
+            else store.selectSystem(target.systemId)
+          },
+          onCommand: (systemId) => {
+            const { game, selectedFleetId, issue } = useGameStore.getState()
+            const fleet = game && selectedFleetId ? game.fleets[selectedFleetId] : null
+            if (game && fleet?.owner === game.playerId) {
+              issue({ type: 'moveFleet', empireId: game.playerId, fleetId: fleet.id, to: systemId })
+            }
+          },
+        })
+        const onTick = () => renderer.update(useGameStore.getState(), app.ticker.deltaMS)
+        app.ticker.add(onTick)
+        cleanup = () => {
+          app.ticker.remove(onTick)
+          detach()
+          renderer.destroy()
+          app.destroy({ removeView: true }, { children: true })
+        }
+      })
+
+    return () => {
+      disposed = true
+      if (ready) cleanup()
+    }
+  }, [])
+
+  return <div ref={hostRef} className="absolute inset-0 overflow-hidden" />
+}

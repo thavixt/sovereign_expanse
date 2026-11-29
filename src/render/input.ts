@@ -1,0 +1,136 @@
+// Map input: drag to pan, wheel or pinch to zoom, click to select, right-click to order the
+// selected fleet, and WASD (held) to move the camera.
+import type { FleetId, SystemId } from '../game/types'
+import type { GalaxyRenderer, PanDirection } from './galaxyRenderer'
+
+/** Camera keys, by physical position (KeyboardEvent.code), so non-QWERTY layouts get the same block. */
+const PAN_KEYS: Record<string, PanDirection> = { KeyW: 'up', KeyA: 'left', KeyS: 'down', KeyD: 'right' }
+
+const isTyping = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
+
+/** A press that moves less than this (screen px) is a click, not a drag. */
+const CLICK_SLOP = 5
+
+export interface MapInputHandlers {
+  /** Left click: a fleet marker if one is under the pointer, else a system or empty space. */
+  onSelect: (target: { fleetId: FleetId } | { systemId: SystemId | null }) => void
+  /** Right click on a system. */
+  onCommand: (systemId: SystemId) => void
+}
+
+/** Attaches the listeners; returns a function that removes them. */
+export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRenderer, handlers: MapInputHandlers): () => void {
+  const pointers = new Map<number, { x: number; y: number }>()
+  let dragged = false
+  let pressStart = { x: 0, y: 0 }
+  let pinchDistance = 0
+
+  const local = (e: PointerEvent | WheelEvent) => {
+    const rect = canvas.getBoundingClientRect()
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+  }
+  const pinch = () => {
+    const [a, b] = [...pointers.values()]
+    return { distance: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
+  }
+
+  const onPointerDown = (e: PointerEvent) => {
+    canvas.setPointerCapture(e.pointerId)
+    const p = local(e)
+    pointers.set(e.pointerId, p)
+    if (pointers.size === 1) {
+      dragged = false
+      pressStart = p
+    } else if (pointers.size === 2) {
+      dragged = true // a pinch is never a click
+      pinchDistance = pinch().distance
+    }
+  }
+
+  const onPointerMove = (e: PointerEvent) => {
+    const p = local(e)
+    const prev = pointers.get(e.pointerId)
+    if (!prev) {
+      const hovered = renderer.systemAt(p.x, p.y)
+      renderer.hoveredSystemId = hovered
+      canvas.style.cursor = hovered || renderer.fleetAt(p.x, p.y) ? 'pointer' : 'default'
+      return
+    }
+    pointers.set(e.pointerId, p)
+    if (pointers.size === 2) {
+      const { distance, mid } = pinch()
+      if (pinchDistance > 0) renderer.camera.zoomAt(mid.x, mid.y, distance / pinchDistance)
+      pinchDistance = distance
+      renderer.camera.panBy((p.x - prev.x) / 2, (p.y - prev.y) / 2)
+      return
+    }
+    if (!dragged && Math.hypot(p.x - pressStart.x, p.y - pressStart.y) > CLICK_SLOP) dragged = true
+    if (dragged) {
+      canvas.style.cursor = 'grabbing'
+      renderer.camera.panBy(p.x - prev.x, p.y - prev.y)
+    }
+  }
+
+  const onPointerUp = (e: PointerEvent) => {
+    if (!pointers.delete(e.pointerId)) return
+    if (pointers.size > 0) return
+    canvas.style.cursor = 'default'
+    if (dragged) return
+    const p = local(e)
+    if (e.button === 0) {
+      const fleetId = renderer.fleetAt(p.x, p.y)
+      handlers.onSelect(fleetId ? { fleetId } : { systemId: renderer.systemAt(p.x, p.y) })
+    } else if (e.button === 2) {
+      const systemId = renderer.systemAt(p.x, p.y)
+      if (systemId) handlers.onCommand(systemId)
+    }
+  }
+
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault()
+    const p = local(e)
+    renderer.camera.zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015))
+  }
+
+  const onPointerLeave = () => {
+    renderer.hoveredSystemId = null
+  }
+  const onContextMenu = (e: Event) => e.preventDefault()
+
+  canvas.addEventListener('pointerdown', onPointerDown)
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerup', onPointerUp)
+  canvas.addEventListener('pointercancel', onPointerUp)
+  canvas.addEventListener('pointerleave', onPointerLeave)
+  canvas.addEventListener('wheel', onWheel, { passive: false })
+  canvas.addEventListener('contextmenu', onContextMenu)
+
+  // Held keys pan the camera every frame (see GalaxyRenderer.panWithKeys).
+  const onKeyDown = (e: KeyboardEvent) => {
+    const direction = PAN_KEYS[e.code]
+    if (!direction || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+    renderer.heldPan.add(direction)
+  }
+  const onKeyUp = (e: KeyboardEvent) => {
+    const direction = PAN_KEYS[e.code]
+    if (direction) renderer.heldPan.delete(direction)
+  }
+  // Key-up events are lost when the window loses focus: stop rather than keep scrolling.
+  const releaseAll = () => renderer.heldPan.clear()
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('blur', releaseAll)
+  return () => {
+    canvas.removeEventListener('pointerdown', onPointerDown)
+    canvas.removeEventListener('pointermove', onPointerMove)
+    canvas.removeEventListener('pointerup', onPointerUp)
+    canvas.removeEventListener('pointercancel', onPointerUp)
+    canvas.removeEventListener('pointerleave', onPointerLeave)
+    canvas.removeEventListener('wheel', onWheel)
+    canvas.removeEventListener('contextmenu', onContextMenu)
+    window.removeEventListener('keydown', onKeyDown)
+    window.removeEventListener('keyup', onKeyUp)
+    window.removeEventListener('blur', releaseAll)
+    releaseAll()
+  }
+}

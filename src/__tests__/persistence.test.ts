@@ -1,0 +1,162 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TICKS_PER_DAY } from '../game/data/time'
+import { newGame } from '../game/__tests__/helpers'
+import { stepMany } from '../game/step'
+import type { GameState } from '../game/types'
+import { AUTOSAVE_DAYS, clearSavedGame, isAutosaveDue, loadSavedGame, saveGame, saveWhenLeaving } from '../persistence'
+import { useGameStore } from '../store/gameStore'
+
+const KEY = 'sovereign-expanse.savedGame'
+
+/** A minimal in-memory Storage. */
+function memoryStorage() {
+  const data = new Map<string, string>()
+  return {
+    data,
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+  }
+}
+
+const broken = {
+  getItem: () => {
+    throw new Error('SecurityError')
+  },
+  setItem: () => {
+    throw new Error('QuotaExceededError')
+  },
+  removeItem: () => {
+    throw new Error('SecurityError')
+  },
+}
+
+let storage: ReturnType<typeof memoryStorage>
+beforeEach(() => {
+  storage = memoryStorage()
+  vi.stubGlobal('localStorage', storage)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('persistence', () => {
+  it('saves, loads and clears a game', () => {
+    const game = stepMany(newGame(), 25)
+    expect(loadSavedGame()).toBeNull()
+    expect(saveGame(game)).toBe(true)
+    expect(loadSavedGame()).toEqual(game)
+    clearSavedGame()
+    expect(loadSavedGame()).toBeNull()
+  })
+
+  it('drops the save instead of keeping a finished game', () => {
+    const game = newGame()
+    saveGame(game)
+    expect(saveGame({ ...game, outcome: { result: 'victory', tick: 0 } })).toBe(true)
+    expect(loadSavedGame()).toBeNull()
+  })
+
+  it('ignores a damaged save', () => {
+    storage.setItem(KEY, '{"version":1,"state":{"tick":"soon"}}')
+    expect(loadSavedGame()).toBeNull()
+  })
+
+  it('keeps working when storage is unavailable or full', () => {
+    vi.stubGlobal('localStorage', broken)
+    expect(saveGame(newGame())).toBe(false)
+    expect(loadSavedGame()).toBeNull()
+    expect(() => clearSavedGame()).not.toThrow()
+  })
+
+  it('saves the current game when the app is hidden, the window blurs or the page unloads', () => {
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+    const win = new EventTarget()
+    vi.stubGlobal('document', doc)
+    vi.stubGlobal('window', win)
+    let current: GameState | null = newGame()
+    const stop = saveWhenLeaving(() => current)
+
+    doc.dispatchEvent(new Event('visibilitychange')) // became visible: nothing to do
+    expect(storage.data.has(KEY)).toBe(false)
+    doc.visibilityState = 'hidden'
+    doc.dispatchEvent(new Event('visibilitychange'))
+    expect(loadSavedGame()).toEqual(current)
+
+    for (const type of ['blur', 'pagehide']) {
+      storage.data.clear()
+      current = stepMany(current!, 5) // the latest state is saved, not the first one
+      win.dispatchEvent(new Event(type))
+      expect(loadSavedGame(), type).toEqual(current)
+    }
+
+    storage.data.clear()
+    current = null // no game in progress: nothing to save
+    win.dispatchEvent(new Event('blur'))
+    expect(storage.data.has(KEY)).toBe(false)
+
+    stop()
+    current = newGame()
+    win.dispatchEvent(new Event('blur'))
+    expect(storage.data.has(KEY)).toBe(false)
+  })
+
+  it(`is due for an autosave every ${AUTOSAVE_DAYS} game days`, () => {
+    const s = newGame()
+    const interval = AUTOSAVE_DAYS * TICKS_PER_DAY
+    expect(isAutosaveDue(s, { ...s, tick: interval - 1 })).toBe(false)
+    expect(isAutosaveDue(s, { ...s, tick: interval })).toBe(true)
+    expect(isAutosaveDue({ ...s, tick: interval }, { ...s, tick: interval + 5 })).toBe(false)
+    expect(isAutosaveDue({ ...s, tick: interval - 3 }, { ...s, tick: 3 * interval })).toBe(true)
+  })
+})
+
+describe('game store saving', () => {
+  const options = { seed: 'store', galaxySize: 'small', rivals: 1, difficulty: 'normal', empireName: 'Savers', empireColor: 0x38bdf8 } as const
+
+  it('saves a new game at once, autosaves, saves on quitting, and continues a loaded game', () => {
+    const store = useGameStore.getState()
+    store.newGame(options)
+    expect(loadSavedGame()).toEqual(useGameStore.getState().game)
+
+    const interval = AUTOSAVE_DAYS * TICKS_PER_DAY
+    useGameStore.getState().advance(interval - 1)
+    expect(loadSavedGame()!.tick).toBe(0)
+    useGameStore.getState().advance(1)
+    expect(loadSavedGame()!.tick).toBe(interval)
+
+    useGameStore.getState().advance(7)
+    const beforeQuit = useGameStore.getState().game
+    useGameStore.getState().quitToMenu()
+    expect(useGameStore.getState().game).toBeNull()
+    const saved = loadSavedGame()!
+    expect(saved).toEqual(beforeQuit)
+
+    useGameStore.getState().continueGame(saved)
+    const s = useGameStore.getState()
+    expect(s.game).toBe(saved)
+    expect(s.speed).toBe(0)
+    expect(s.selectedSystemId).toBe(saved.empires[saved.playerId].homeSystemId)
+  })
+
+  it('stops, shows the end screen and drops the save when the game ends', () => {
+    useGameStore.getState().newGame({ ...options, rivals: 1 })
+    const game = useGameStore.getState().game!
+    // Take the rival's last colony away, then let one tick pass at speed 2.
+    const rival = game.empireOrder[1]
+    const planets = Object.fromEntries(
+      Object.entries(game.planets).map(([id, p]) => [id, p.colony?.owner === rival ? { ...p, colony: null } : p]),
+    )
+    useGameStore.setState({ game: { ...game, planets }, speed: 2 })
+    useGameStore.getState().advance(1)
+    const s = useGameStore.getState()
+    expect(s.game!.outcome?.result).toBe('victory')
+    expect(s.speed).toBe(0)
+    expect(s.endScreenOpen).toBe(true)
+    expect(loadSavedGame()).toBeNull()
+
+    s.setEndScreenOpen(false)
+    expect(useGameStore.getState().endScreenOpen).toBe(false)
+    useGameStore.getState().quitToMenu()
+    expect(loadSavedGame()).toBeNull()
+    expect(useGameStore.getState().endScreenOpen).toBe(false)
+  })
+})

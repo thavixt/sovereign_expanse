@@ -1,0 +1,92 @@
+// Browser storage for the game in progress. The only code that touches storage. Every call
+// is guarded: storage can be unavailable (private mode, blocked site data) or full, and the
+// game must keep working without it.
+import { TICKS_PER_DAY } from './game/data/time'
+import { gameLog } from './game/logger'
+import { deserializeGame, SAVE_VERSION, serializeGame } from './game/save'
+import { dayOf } from './game/step'
+import type { GameState } from './game/types'
+
+const KEY = 'sovereign-expanse.savedGame'
+
+/** The game is saved every this many game days (and whenever the page may stop). */
+export const AUTOSAVE_DAYS = 10
+
+/** True if a step from `before` to `after` crossed an autosave point. */
+export const isAutosaveDue = (before: GameState, after: GameState): boolean => {
+  const interval = AUTOSAVE_DAYS * TICKS_PER_DAY
+  return Math.floor(after.tick / interval) > Math.floor(before.tick / interval)
+}
+
+const summary = (s: GameState) => `day ${dayOf(s.tick)}, seed "${s.options.seed}", ${s.options.galaxySize} galaxy`
+
+/** The saved game, or null if there is none, it is outdated or invalid, or storage is unavailable. */
+export function loadSavedGame(): GameState | null {
+  try {
+    const text = localStorage.getItem(KEY)
+    const state = deserializeGame(text)
+    if (state) gameLog('info', `Loaded saved game (${summary(state)})`)
+    else if (text) gameLog('warn', `Ignored saved game: outdated or invalid (expects save version ${SAVE_VERSION})`)
+    return state
+  } catch (e) {
+    gameLog('warn', 'Could not read saved game (storage unavailable)', e)
+    return null
+  }
+}
+
+/**
+ * `reason` only labels the debug log line (e.g. "autosave"). Returns false if it failed.
+ * A finished game is not kept: saving one clears the save, so "Continue" never offers it.
+ */
+export function saveGame(state: GameState, reason?: string): boolean {
+  if (state.outcome) {
+    clearSavedGame()
+    return true
+  }
+  try {
+    const text = serializeGame(state)
+    localStorage.setItem(KEY, text)
+    gameLog('info', `Saved game${reason ? ` (${reason})` : ''}: ${summary(state)}, ${(text.length / 1024).toFixed(0)} KB`)
+    return true
+  } catch (e) {
+    gameLog('warn', 'Could not save game (storage unavailable or full); continuing in memory', e)
+    return false
+  }
+}
+
+export function clearSavedGame(): void {
+  try {
+    localStorage.removeItem(KEY)
+    gameLog('info', 'Cleared saved game')
+  } catch {
+    // nothing to clear
+  }
+}
+
+/**
+ * Saves the current game whenever the app may be about to stop running: the window loses
+ * focus (desktop), the page is hidden (switching apps or tabs, locking a tablet) or
+ * unloaded. `visibilitychange` → hidden is the last event a mobile browser reliably gets
+ * before it may freeze or kill the page; `pagehide` covers closing and the back/forward
+ * cache. localStorage writes are synchronous, so the save completes inside the handler.
+ * `current` returns the game at that moment (null: nothing to save). Returns a cleanup.
+ */
+export function saveWhenLeaving(current: () => GameState | null): () => void {
+  const save = (reason: string) => {
+    const game = current()
+    if (game) saveGame(game, reason)
+  }
+  const onHidden = () => {
+    if (document.visibilityState === 'hidden') save('app hidden')
+  }
+  const onBlur = () => save('window lost focus')
+  const onPageHide = () => save('page hidden')
+  document.addEventListener('visibilitychange', onHidden)
+  window.addEventListener('blur', onBlur)
+  window.addEventListener('pagehide', onPageHide)
+  return () => {
+    document.removeEventListener('visibilitychange', onHidden)
+    window.removeEventListener('blur', onBlur)
+    window.removeEventListener('pagehide', onPageHide)
+  }
+}

@@ -1,0 +1,373 @@
+// Draws the galaxy map with PixiJS. `update` runs every frame with the current store state
+// and only redraws the layers whose inputs changed (compared by reference).
+import { Application, Container, Graphics, Rectangle, Text, TextStyle, TilingSprite, type Texture } from 'pixi.js'
+import { STAR_COLORS } from '../game/data/galaxy'
+import { fleetSpeed } from '../game/movement'
+import { TICKS_PER_DAY } from '../game/data/time'
+import { Rng } from '../game/rng'
+import type { Empire, EmpireId, Fleet, FleetId, GameState, Planet, PlanetId, StarSystem, SystemId } from '../game/types'
+import { knowledgeOf, type SystemKnowledge } from '../game/visibility'
+import type { GameStore } from '../store/gameStore'
+import { tickFraction } from '../loop'
+import { Camera } from './camera'
+
+const LANE_COLOR = 0x64748b
+const UNKNOWN_STAR_COLOR = 0x475569
+const SELECTION_COLOR = 0x7dd3fc
+const BATTLE_COLOR = 0xf87171
+const LABEL_VISIBLE = 0xe2e8f0
+const LABEL_EXPLORED = 0x94a3b8
+/** Clicks within this many screen px of a star select it. */
+const HIT_RADIUS = 20
+/** Fleet marker size (map units at zoom 1; scaled like the stars). Spacing, offset and click area follow it. */
+const FLEET_SIZE = 15
+/** Clicks within this many screen px of a fleet marker select it (fleets win over stars). */
+const FLEET_HIT_RADIUS = FLEET_SIZE * 1.4
+/** Zoom when a game starts, centred on the homeworld. */
+const START_ZOOM = 0.8
+/** Keyboard panning speed, in screen px per second (the same at every zoom). */
+const KEY_PAN_SPEED = 700
+
+export type PanDirection = 'up' | 'down' | 'left' | 'right'
+
+interface SystemView {
+  container: Container
+  body: Graphics
+  label: Text
+  /** What the body and label were last drawn for. */
+  drawn: { knowledge: SystemKnowledge; owner: number | null } | null
+}
+
+const labelStyle = new TextStyle({
+  fontFamily: 'system-ui, "Segoe UI", sans-serif',
+  fontSize: 12,
+  fontWeight: '500',
+  fill: 0xffffff,
+  dropShadow: { color: 0x000000, alpha: 0.9, blur: 3, distance: 0 },
+})
+
+/** Owner of each system: the empire of its first colony. */
+function systemOwners(planets: Record<PlanetId, Planet>): Map<SystemId, EmpireId> {
+  const owners = new Map<SystemId, EmpireId>()
+  for (const p of Object.values(planets)) if (p.colony && !owners.has(p.systemId)) owners.set(p.systemId, p.colony.owner)
+  return owners
+}
+
+export class GalaxyRenderer {
+  readonly camera = new Camera()
+  private readonly app: Application
+  private readonly starfield: TilingSprite
+  private readonly world = new Container()
+  private readonly lanes = new Graphics()
+  private readonly systemLayer = new Container()
+  private readonly selection = new Graphics()
+  private readonly fleetPaths = new Graphics()
+  private readonly fleetLayer = new Graphics()
+  /** Screen positions of the fleets drawn last frame, for hit testing. */
+  private fleetMarkers: { id: FleetId; x: number; y: number }[] = []
+  private views = new Map<SystemId, SystemView>()
+  private time = 0
+  hoveredSystemId: SystemId | null = null
+  /** Camera directions held down on the keyboard (see input.ts), e.g. "up". */
+  readonly heldPan = new Set<PanDirection>()
+
+  // Inputs of the last redraw, compared by reference.
+  private systems: Record<SystemId, StarSystem> | null = null
+  private planets: Record<PlanetId, Planet> | null = null
+  private player: Empire | null = null
+  private knowledgeRef: Empire['knowledge'] | null = null
+  private reveal = false
+  private zoom = 0
+  private owners = new Map<SystemId, EmpireId>()
+  private focusNonce = -1
+
+  constructor(app: Application) {
+    this.app = app
+    this.starfield = new TilingSprite({ texture: this.makeStarfieldTexture(), width: 1, height: 1 })
+    app.stage.addChild(this.starfield, this.world)
+    this.world.addChild(this.lanes, this.fleetPaths, this.selection, this.systemLayer, this.fleetLayer)
+  }
+
+  /** Called every frame. */
+  update(store: GameStore, deltaMs: number): void {
+    this.time += deltaMs
+    const cam = this.camera
+    cam.width = this.app.screen.width
+    cam.height = this.app.screen.height
+    const game = store.game
+    if (!game) return
+
+    if (game.systems !== this.systems) this.rebuild(game)
+    if (store.focusRequest && store.focusRequest.nonce !== this.focusNonce) {
+      this.focusNonce = store.focusRequest.nonce
+      const s = game.systems[store.focusRequest.systemId]
+      if (s) cam.target = { x: s.x, y: s.y }
+    }
+    cam.glide(deltaMs)
+    this.panWithKeys(deltaMs)
+
+    this.world.scale.set(cam.zoom)
+    this.world.position.set(cam.width / 2 - cam.x * cam.zoom, cam.height / 2 - cam.y * cam.zoom)
+    this.starfield.width = cam.width
+    this.starfield.height = cam.height
+    this.starfield.tilePosition.set(-cam.x * cam.zoom * 0.15, -cam.y * cam.zoom * 0.15)
+
+    const player = game.empires[game.playerId]
+    const zoomChanged = cam.zoom !== this.zoom
+    const knowledgeChanged = player.knowledge !== this.knowledgeRef || store.revealMap !== this.reveal || game.planets !== this.planets
+    if (game.planets !== this.planets) this.owners = systemOwners(game.planets)
+    if (knowledgeChanged || zoomChanged) {
+      this.player = player
+      this.knowledgeRef = player.knowledge
+      this.reveal = store.revealMap
+      this.planets = game.planets
+      this.zoom = cam.zoom
+      this.drawLanes(game)
+      this.drawSystems(game, zoomChanged)
+    }
+    this.player = player
+    this.drawSelection(game, store.selectedSystemId)
+    this.drawFleets(game, store.selectedFleetId, store.speed > 0 ? tickFraction() : 0)
+  }
+
+  /** Moves the camera while direction keys are held (W = up, so the view scrolls up). */
+  private panWithKeys(deltaMs: number): void {
+    if (this.heldPan.size === 0) return
+    const has = (d: PanDirection) => (this.heldPan.has(d) ? 1 : 0)
+    const dx = has('right') - has('left')
+    const dy = has('down') - has('up')
+    if (dx === 0 && dy === 0) return
+    // Same speed diagonally as straight.
+    const step = (KEY_PAN_SPEED * Math.min(deltaMs, 100)) / 1000 / Math.hypot(dx, dy)
+    // panBy takes a drag delta: dragging the map left moves the view right.
+    this.camera.panBy(-dx * step, -dy * step)
+  }
+
+  /** The system under a screen point, if any. */
+  systemAt(sx: number, sy: number): SystemId | null {
+    if (!this.systems) return null
+    let best: SystemId | null = null
+    let bestDist = HIT_RADIUS
+    for (const s of Object.values(this.systems)) {
+      const p = this.camera.worldToScreen(s.x, s.y)
+      const d = Math.hypot(p.x - sx, p.y - sy)
+      if (d < bestDist) [best, bestDist] = [s.id, d]
+    }
+    return best
+  }
+
+  /** The fleet marker under a screen point, if any. */
+  fleetAt(sx: number, sy: number): FleetId | null {
+    let best: FleetId | null = null
+    let bestDist = FLEET_HIT_RADIUS
+    for (const m of this.fleetMarkers) {
+      const d = Math.hypot(m.x - sx, m.y - sy)
+      if (d < bestDist) [best, bestDist] = [m.id, d]
+    }
+    return best
+  }
+
+  /** Fleets the player can see: their own, and others in or next to a visible system. */
+  private fleetVisible(game: GameState, fleet: Fleet): boolean {
+    if (fleet.owner === game.playerId) return true
+    if (this.knowledge(fleet.systemId) === 'visible') return true
+    return fleet.path.length > 0 && this.knowledge(fleet.path[0]) === 'visible'
+  }
+
+  /**
+   * Fleet markers (chevrons in the owner's colour) and the routes of the player's moving
+   * fleets. Redrawn every frame: fleets move, and positions are interpolated between ticks.
+   */
+  private drawFleets(game: GameState, selectedId: FleetId | null, fraction: number): void {
+    const paths = this.fleetPaths.clear()
+    const g = this.fleetLayer.clear()
+    const scale = this.bodyScale
+    const zoom = this.camera.zoom
+    const markers: { id: FleetId; x: number; y: number }[] = []
+    const dockedCount = new Map<SystemId, number>()
+    const dockedIndex = new Map<SystemId, number>()
+    const fleets = Object.values(game.fleets).filter((f) => this.fleetVisible(game, f))
+    for (const f of fleets) if (f.path.length === 0) dockedCount.set(f.systemId, (dockedCount.get(f.systemId) ?? 0) + 1)
+
+    for (const fleet of fleets) {
+      const from = game.systems[fleet.systemId]
+      let x: number
+      let y: number
+      let angle = -Math.PI / 2 // docked: pointing up
+      if (fleet.path.length === 0) {
+        // Docked fleets sit in a row above their star.
+        const n = dockedCount.get(fleet.systemId)!
+        const i = dockedIndex.get(fleet.systemId) ?? 0
+        dockedIndex.set(fleet.systemId, i + 1)
+        x = from.x + (i - (n - 1) / 2) * FLEET_SIZE * 1.9 * scale
+        y = from.y - (17 + FLEET_SIZE * 1.4) * scale
+      } else {
+        const to = game.systems[fleet.path[0]]
+        const t = Math.min(1, fleet.progress + (fraction * fleetSpeed(fleet, game.empires[fleet.owner])) / TICKS_PER_DAY)
+        x = from.x + (to.x - from.x) * t
+        y = from.y + (to.y - from.y) * t
+        angle = Math.atan2(to.y - from.y, to.x - from.x)
+        if (fleet.owner === game.playerId) {
+          // The route ahead: dashes along each remaining lane.
+          let [px, py] = [x, y]
+          for (const id of fleet.path) {
+            const s = game.systems[id]
+            this.dashedLine(paths, px, py, s.x, s.y, fleet.id === selectedId ? 0.85 : 0.35, game.empires[fleet.owner].color)
+              ;[px, py] = [s.x, s.y]
+          }
+        }
+      }
+      const color = game.empires[fleet.owner].color
+      const size = FLEET_SIZE * scale
+      const point = (a: number, r: number) => [x + Math.cos(angle + a) * r, y + Math.sin(angle + a) * r]
+      g.poly([...point(0, size), ...point(2.5, size * 0.85), ...point(Math.PI, size * 0.25), ...point(-2.5, size * 0.85)])
+        .fill({ color })
+        .stroke({ width: 1.2 / zoom, color: 0x020617, alpha: 0.9 })
+      if (fleet.id === selectedId) {
+        const pulse = 0.7 + 0.3 * Math.sin(this.time / 250)
+        g.circle(x, y, size * 1.7).stroke({ width: 1.6 / zoom, color: 0xffffff, alpha: pulse })
+      }
+      const screen = this.camera.worldToScreen(x, y)
+      markers.push({ id: fleet.id, x: screen.x, y: screen.y })
+    }
+    this.fleetMarkers = markers
+  }
+
+  private dashedLine(g: Graphics, x1: number, y1: number, x2: number, y2: number, alpha: number, color: number): void {
+    const zoom = this.camera.zoom
+    const length = Math.hypot(x2 - x1, y2 - y1)
+    const dash = 6 / zoom
+    const gap = 5 / zoom
+    for (let d = 0; d < length; d += dash + gap) {
+      const a = d / length
+      const b = Math.min(1, (d + dash) / length)
+      g.moveTo(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a).lineTo(x1 + (x2 - x1) * b, y1 + (y2 - y1) * b)
+    }
+    g.stroke({ width: 1.6 / zoom, color, alpha })
+  }
+
+  destroy(): void {
+    this.starfield.texture.destroy(true)
+  }
+
+  private knowledge(id: SystemId): SystemKnowledge {
+    return this.reveal ? 'visible' : this.player ? knowledgeOf(this.player, id) : 'unknown'
+  }
+
+  /** Star and label size multiplier: stars shrink less than the map when zooming out. */
+  private get bodyScale(): number {
+    return 1 / Math.sqrt(this.camera.zoom)
+  }
+
+  /** New galaxy: one view per system, and reset the camera onto it. */
+  private rebuild(game: GameState): void {
+    for (const view of this.views.values()) view.container.destroy({ children: true })
+    this.views = new Map()
+    this.systems = game.systems
+    this.knowledgeRef = null // force a redraw
+    for (const s of Object.values(game.systems)) {
+      const container = new Container()
+      container.position.set(s.x, s.y)
+      const body = new Graphics()
+      const label = new Text({ text: s.name, style: labelStyle, anchor: { x: 0.5, y: 0 } })
+      container.addChild(body, label)
+      this.systemLayer.addChild(container)
+      this.views.set(s.id, { container, body, label, drawn: null })
+    }
+    const xs = Object.values(game.systems).map((s) => s.x)
+    const ys = Object.values(game.systems).map((s) => s.y)
+    this.camera.bounds = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
+    const home = game.systems[game.empires[game.playerId].homeSystemId]
+    this.camera.x = home.x
+    this.camera.y = home.y
+    this.camera.zoom = START_ZOOM
+    this.camera.target = null
+  }
+
+  private drawLanes(game: GameState): void {
+    const g = this.lanes.clear()
+    const width = 1.5 / this.camera.zoom
+    for (const [a, b] of game.lanes) {
+      const ka = this.knowledge(a)
+      const kb = this.knowledge(b)
+      if (ka === 'unknown' && kb === 'unknown') continue
+      const alpha = ka === 'visible' || kb === 'visible' ? 0.6 : ka !== 'unknown' && kb !== 'unknown' ? 0.4 : 0.15
+      const [sa, sb] = [game.systems[a], game.systems[b]]
+      g.moveTo(sa.x, sa.y).lineTo(sb.x, sb.y).stroke({ width, color: LANE_COLOR, alpha })
+    }
+  }
+
+  private drawSystems(game: GameState, zoomChanged: boolean): void {
+    const scale = this.bodyScale
+    for (const s of Object.values(game.systems)) {
+      const view = this.views.get(s.id)!
+      const knowledge = this.knowledge(s.id)
+      const ownerId = knowledge === 'visible' ? this.owners.get(s.id) : undefined
+      const owner = ownerId ? game.empires[ownerId].color : null
+      if (view.drawn?.knowledge !== knowledge || view.drawn.owner !== owner) {
+        view.drawn = { knowledge, owner }
+        const g = view.body.clear()
+        if (knowledge === 'unknown') {
+          g.circle(0, 0, 2.5).fill({ color: UNKNOWN_STAR_COLOR, alpha: 0.9 })
+        } else {
+          const color = STAR_COLORS[s.star]
+          g.circle(0, 0, 18).fill({ color, alpha: 0.07 })
+          g.circle(0, 0, 10).fill({ color, alpha: 0.16 })
+          g.circle(0, 0, 5).fill({ color })
+          if (owner !== null) g.circle(0, 0, 12).stroke({ width: 2, color: owner, alpha: 0.95 })
+        }
+        view.label.visible = knowledge !== 'unknown'
+        view.label.tint = owner ?? (knowledge === 'visible' ? LABEL_VISIBLE : LABEL_EXPLORED)
+      }
+      if (zoomChanged || view.drawn === null) {
+        view.body.scale.set(scale)
+        view.label.scale.set(1 / this.camera.zoom)
+        view.label.position.set(0, 15 * scale)
+      }
+    }
+  }
+
+  private drawSelection(game: GameState, selected: SystemId | null): void {
+    const g = this.selection.clear()
+    const scale = this.bodyScale
+    const width = 1.5 / this.camera.zoom
+    // Battles the player can see (in sensor range) or is part of: a pulsing red ring with crossed blades.
+    for (const battle of Object.values(game.battles)) {
+      const involved = battle.sides.some((side) => side.empireId === game.playerId)
+      if (!involved && this.knowledge(battle.systemId) !== 'visible') continue
+      const b = game.systems[battle.systemId]
+      const pulse = 0.55 + 0.45 * Math.sin(this.time / 180)
+      const r = 23 * scale
+      g.circle(b.x, b.y, r).stroke({ width: width * 1.6, color: BATTLE_COLOR, alpha: pulse })
+      const d = 6 * scale
+      const [cx, cy] = [b.x + r * 0.75, b.y - r * 0.75]
+      g.moveTo(cx - d, cy - d).lineTo(cx + d, cy + d).moveTo(cx + d, cy - d).lineTo(cx - d, cy + d)
+      g.stroke({ width: width * 1.6, color: BATTLE_COLOR, alpha: 0.95 })
+    }
+    if (this.hoveredSystemId && this.hoveredSystemId !== selected) {
+      const h = game.systems[this.hoveredSystemId]
+      g.circle(h.x, h.y, 17 * scale).stroke({ width, color: SELECTION_COLOR, alpha: 0.35 })
+    }
+    if (selected) {
+      const s = game.systems[selected]
+      const pulse = 0.65 + 0.35 * Math.sin(this.time / 300)
+      g.circle(s.x, s.y, 18 * scale).stroke({ width: width * 1.4, color: SELECTION_COLOR, alpha: pulse })
+    }
+  }
+
+  /** A tile of faint background stars (fixed seed, so it looks the same every game). */
+  private makeStarfieldTexture(): Texture {
+    const size = 512
+    const rng = new Rng(20261129)
+    const g = new Graphics()
+    g.rect(0, 0, size, size).fill({ color: 0x020617 })
+    for (let i = 0; i < 260; i++) {
+      const r = rng.chance(0.08) ? rng.range(0.9, 1.4) : rng.range(0.35, 0.8)
+      const color = rng.pick([0xffffff, 0xcbd5e1, 0xbfdbfe, 0xfde68a])
+      g.circle(rng.range(0, size), rng.range(0, size), r).fill({ color, alpha: rng.range(0.25, 0.8) })
+    }
+    const texture = this.app.renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, size, size) })
+    g.destroy()
+    return texture
+  }
+}

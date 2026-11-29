@@ -1,0 +1,182 @@
+// Save-game format: versioned JSON of the whole GameState. Pure: storage lives in
+// src/persistence.ts. Loading validates the structure and every id reference, so a damaged
+// or outdated save is ignored rather than crashing the game later.
+import { MAX_RIVALS_BY_SIZE, MIN_RIVALS } from './data/empires'
+import { PLANET_SIZE_SIDE } from './data/planets'
+import {
+  BUILDING_TYPES,
+  DIFFICULTIES,
+  EMPIRE_TITLES,
+  GALAXY_SIZES,
+  PLANET_SIZES,
+  PLANET_TYPES,
+  SHIP_TYPES,
+  STAR_TYPES,
+  TECH_IDS,
+  TERRAINS,
+  type GameState,
+} from './types'
+
+const OUTCOMES = ['victory', 'defeat', 'draw'] as const
+
+/** Bump whenever GameState's shape changes; saves with another version are ignored. */
+export const SAVE_VERSION = 4 // 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research
+
+export function serializeGame(state: GameState): string {
+  return JSON.stringify({ version: SAVE_VERSION, state })
+}
+
+/** Parses a saved game; null for missing, outdated or malformed data. */
+export function deserializeGame(text: string | null): GameState | null {
+  if (!text) return null
+  try {
+    const data: unknown = JSON.parse(text)
+    if (!isObject(data) || data.version !== SAVE_VERSION) return null
+    return isGameState(data.state) ? data.state : null
+  } catch {
+    return null
+  }
+}
+
+type Obj = Record<string, unknown>
+const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0
+const isString = (v: unknown): v is string => typeof v === 'string'
+const isOneOf = (values: readonly string[]) => (v: unknown) => typeof v === 'string' && values.includes(v)
+const isArrayOf = (v: unknown, check: (x: unknown) => boolean): v is unknown[] => Array.isArray(v) && v.every(check)
+/** A record whose values pass `check` and whose keys match each value's `id`. */
+const isRecordOf = (v: unknown, check: (x: Obj) => boolean): v is Record<string, Obj> =>
+  isObject(v) && Object.entries(v).every(([key, value]) => isObject(value) && value.id === key && check(value))
+
+function isGameState(s: unknown): s is GameState {
+  if (!isObject(s)) return false
+  const { options, systems, planets, empires, fleets } = s
+  if (!isRecordOf(systems, () => true) || !isRecordOf(planets, () => true) || !isRecordOf(empires, () => true)) return false
+  if (!isRecordOf(fleets, () => true)) return false
+
+  const isSystemId = (v: unknown) => isString(v) && v in systems
+  const isPlanetId = (v: unknown) => isString(v) && v in planets
+  const isEmpireId = (v: unknown) => isString(v) && v in empires
+
+  const validOptions =
+    isObject(options) &&
+    isString(options.seed) &&
+    isOneOf(GALAXY_SIZES)(options.galaxySize) &&
+    Number.isInteger(options.rivals) &&
+    (options.rivals as number) >= MIN_RIVALS &&
+    (options.rivals as number) <= MAX_RIVALS_BY_SIZE[options.galaxySize as keyof typeof MAX_RIVALS_BY_SIZE] &&
+    isOneOf(DIFFICULTIES)(options.difficulty) &&
+    isString(options.empireName) &&
+    isCount(options.empireColor)
+
+  const validSystem = (sys: Obj) =>
+    isString(sys.name) &&
+    isNumber(sys.x) &&
+    isNumber(sys.y) &&
+    isOneOf(STAR_TYPES)(sys.star) &&
+    isArrayOf(sys.planetIds, (id) => isPlanetId(id) && (planets[id as string] as Obj).systemId === sys.id) &&
+    isArrayOf(sys.neighbours, isSystemId)
+
+  const validTile = (t: unknown) =>
+    isObject(t) && isOneOf(TERRAINS)(t.terrain) && (t.building === null || isOneOf(BUILDING_TYPES)(t.building)) && isCount(t.builtAt)
+
+  const validPlanet = (p: Obj) => {
+    if (!isSystemId(p.systemId) || !isCount(p.orbit) || !isOneOf(PLANET_TYPES)(p.type) || !isOneOf(PLANET_SIZES)(p.size)) return false
+    const side = PLANET_SIZE_SIDE[p.size as keyof typeof PLANET_SIZE_SIDE]
+    const tiles = p.type === 'gas' ? 0 : side * side
+    if (!isArrayOf(p.surface, validTile) || p.surface.length !== tiles) return false
+    if (p.colony === null) return true
+    const c = p.colony
+    return (
+      isObject(c) &&
+      isEmpireId(c.owner) &&
+      isNumber(c.population) &&
+      isNumber(c.defense) &&
+      c.defense >= 0 &&
+      c.population >= 0 &&
+      isArrayOf(
+        c.construction,
+        (o) => isObject(o) && isCount(o.tile) && o.tile < tiles && isOneOf(BUILDING_TYPES)(o.building) && isCount(o.daysLeft) && o.daysLeft > 0,
+      ) &&
+      isArrayOf(c.shipQueue, (o) => isObject(o) && isOneOf(SHIP_TYPES)(o.ship) && isCount(o.daysLeft) && o.daysLeft > 0)
+    )
+  }
+
+  const validEmpire = (e: Obj) =>
+    isString(e.name) &&
+    (e.title === null || isOneOf(EMPIRE_TITLES)(e.title)) &&
+    isCount(e.color) &&
+    typeof e.isPlayer === 'boolean' &&
+    isSystemId(e.homeSystemId) &&
+    isNumber(e.credits) &&
+    isNumber(e.alloys) &&
+    isArrayOf(e.techs, isOneOf(TECH_IDS)) &&
+    (e.researching === null || (isOneOf(TECH_IDS)(e.researching) && !(e.techs as unknown[]).includes(e.researching))) &&
+    isObject(e.researchProgress) &&
+    Object.entries(e.researchProgress).every(([tech, points]) => isOneOf(TECH_IDS)(tech) && isNumber(points) && points >= 0) &&
+    typeof e.bankrupt === 'boolean' &&
+    isCount(e.shipsBuilt) &&
+    isCount(e.shipsLost) &&
+    (e.eliminatedAt === null || isCount(e.eliminatedAt)) &&
+    isObject(e.knowledge) &&
+    Object.entries(e.knowledge).every(([id, k]) => isSystemId(id) && (k === 'explored' || k === 'visible'))
+
+  const validFleet = (f: Obj) =>
+    isEmpireId(f.owner) &&
+    isArrayOf(f.ships, (sh) => isObject(sh) && isString(sh.id) && isOneOf(SHIP_TYPES)(sh.type) && isNumber(sh.hull)) &&
+    (f.ships as unknown[]).length > 0 &&
+    isSystemId(f.systemId) &&
+    isArrayOf(f.path, isSystemId) &&
+    isNumber(f.progress) &&
+    f.progress >= 0 &&
+    f.progress < 1
+
+  const isShipCounts = (v: unknown) => isObject(v) && Object.entries(v).every(([type, n]) => SHIP_TYPES.includes(type as never) && isCount(n))
+  const validBattle = (b: Obj) =>
+    isSystemId(b.systemId) &&
+    isCount(b.startTick) &&
+    isCount(b.rounds) &&
+    isArrayOf(b.shipIds, isString) &&
+    isArrayOf(
+      b.sides,
+      (side) =>
+        isObject(side) &&
+        isEmpireId(side.empireId) &&
+        isShipCounts(side.ships) &&
+        isShipCounts(side.lost) &&
+        isArrayOf(side.planetIds, isPlanetId) &&
+        isNumber(side.defenseLost),
+    )
+
+  const validLogEntry = (e: unknown) =>
+    isObject(e) &&
+    isCount(e.id) &&
+    isCount(e.tick) &&
+    isEmpireId(e.empireId) &&
+    isObject(e.message) &&
+    isString(e.message.key) &&
+    (e.message.params === undefined || isObject(e.message.params)) &&
+    (e.systemId === undefined || isSystemId(e.systemId))
+
+  return (
+    validOptions &&
+    isCount(s.rng) &&
+    isCount(s.tick) &&
+    isCount(s.nextId) &&
+    Object.values(systems).every(validSystem) &&
+    Object.values(planets).every(validPlanet) &&
+    isArrayOf(s.lanes, (l) => Array.isArray(l) && l.length === 2 && isSystemId(l[0]) && isSystemId(l[1])) &&
+    Object.values(empires).every(validEmpire) &&
+    Object.values(fleets).every(validFleet) &&
+    isArrayOf(s.empireOrder, isEmpireId) &&
+    new Set(s.empireOrder).size === Object.keys(empires).length &&
+    (s.empireOrder as unknown[]).length === Object.keys(empires).length &&
+    isEmpireId(s.playerId) &&
+    isArrayOf(s.log, validLogEntry) &&
+    (s.outcome === null || (isObject(s.outcome) && (s.outcome.result === 'victory' || s.outcome.result === 'defeat') && isCount(s.outcome.tick))) &&
+    isObject(s.battles) &&
+    Object.entries(s.battles).every(([id, b]) => isObject(b) && b.systemId === id && validBattle(b)) &&
+    isArrayOf(s.battleReports, (r) => isObject(r) && validBattle(r) && isCount(r.id) && isCount(r.endTick) && isArrayOf(r.outcomes, isOneOf(OUTCOMES)) && (r.outcomes as unknown[]).length === (r.sides as unknown[]).length)
+  )
+}

@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { SYSTEM_COUNT } from '../game/data/galaxy'
+import { EMPIRE_COLORS, MAX_RIVALS, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from '../game/data/empires'
+import { DIFFICULTIES, GALAXY_SIZES, type Difficulty, type GalaxySize } from '../game/types'
+import { cssColor } from '../i18n/message'
+import { loadSavedGame } from '../persistence'
+import { useGameStore } from '../store/gameStore'
+import ContinueCard from './ContinueCard'
+import RulesModal from './rules/RulesModal'
+import SegmentedControl from './ui/SegmentedControl'
+
+// The UI may use Math.random(); the simulation only sees the resulting seed string.
+const randomSeed = () => Math.floor(Math.random() * 36 ** 6).toString(36).padStart(6, '0')
+
+const RIVAL_COUNTS = Array.from({ length: MAX_RIVALS - MIN_RIVALS + 1 }, (_, i) => MIN_RIVALS + i)
+
+export default function StartScreen() {
+  const { t } = useTranslation()
+  const newGame = useGameStore((s) => s.newGame)
+  const [empireName, setEmpireName] = useState('')
+  const [empireColor, setEmpireColor] = useState<number>(EMPIRE_COLORS[0])
+  const [galaxySize, setGalaxySize] = useState<GalaxySize>('medium')
+  const [rivals, setRivals] = useState(2)
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal')
+  const [seed, setSeed] = useState(randomSeed)
+  // Read once when the start screen opens (quitting to the menu saves first).
+  const [saved] = useState(loadSavedGame)
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const closeRules = () => setRulesOpen(false)
+
+  const start = (e: React.FormEvent) => {
+    e.preventDefault()
+    newGame({ seed: seed.trim() || randomSeed(), galaxySize, rivals, difficulty, empireName, empireColor })
+  }
+
+  const label = 'mb-1.5 block text-xs font-semibold tracking-wider text-slate-400 uppercase'
+
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-[radial-gradient(ellipse_at_top,#0c4a6e_0%,#020617_60%)] p-6 text-slate-100">
+      <form onSubmit={start} className="w-full max-w-md space-y-5 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-7 shadow-2xl backdrop-blur">
+        <header className="text-center">
+          <h1 className="text-3xl font-bold tracking-wide text-sky-300">{t('app.title')}</h1>
+          <p className="mt-1 text-sm text-slate-400">{t('app.tagline')}</p>
+          <button
+            type="button"
+            onClick={() => setRulesOpen(true)}
+            className="mt-3 rounded-full border border-sky-500/40 px-3 py-1 text-sm text-sky-300 hover:border-sky-400 hover:bg-sky-500/10"
+          >
+            📖 {t('rules.open')}
+          </button>
+        </header>
+
+        {saved && (
+          <>
+            <ContinueCard saved={saved} />
+            <h2 className="border-t border-slate-700/70 pt-4 text-sm font-semibold text-slate-300">{t('start.newGame')}</h2>
+          </>
+        )}
+
+        <div>
+          <label htmlFor="empire-name" className={label}>
+            {t('start.empireName')}
+          </label>
+          <input
+            id="empire-name"
+            value={empireName}
+            maxLength={32}
+            onChange={(e) => setEmpireName(e.target.value)}
+            placeholder={t('start.empireNamePlaceholder')}
+            className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <span className={label}>{t('start.color')}</span>
+          <div className="flex flex-wrap gap-2.5">
+            {EMPIRE_COLORS.map((color, i) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={t('start.colorOption', { index: i + 1 })}
+                aria-pressed={color === empireColor}
+                onClick={() => setEmpireColor(color)}
+                className={`size-8 rounded-full ring-offset-2 ring-offset-slate-900 transition ${color === empireColor ? 'ring-2 ring-white' : 'opacity-70 hover:opacity-100'}`}
+                style={{ backgroundColor: cssColor(color) }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <span className={label}>{t('start.galaxySize')}</span>
+          <SegmentedControl
+            value={galaxySize}
+            options={GALAXY_SIZES.map((size) => ({
+              value: size,
+              label: t(`galaxySize.${size}`),
+              hint: t('galaxySize.systems', { count: SYSTEM_COUNT[size] }),
+            }))}
+            onChange={(size) => {
+              setGalaxySize(size)
+              setRivals((n) => Math.min(n, MAX_RIVALS_BY_SIZE[size]))
+            }}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <span className={label}>{t('start.rivals')}</span>
+            <SegmentedControl
+              value={rivals}
+              options={RIVAL_COUNTS.map((n) => {
+                const tooMany = n > MAX_RIVALS_BY_SIZE[galaxySize]
+                return { value: n, label: String(n), disabled: tooMany, title: tooMany ? t('start.tooManyRivals') : undefined }
+              })}
+              onChange={setRivals}
+            />
+          </div>
+          <div>
+            <span className={label}>{t('start.difficulty')}</span>
+            <SegmentedControl
+              value={difficulty}
+              options={DIFFICULTIES.map((d) => ({ value: d, label: t(`difficulty.${d}`) }))}
+              onChange={setDifficulty}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="seed" className={label}>
+            {t('start.seed')}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="seed"
+              value={seed}
+              maxLength={40}
+              onChange={(e) => setSeed(e.target.value)}
+              className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setSeed(randomSeed())}
+              className="rounded-lg border border-slate-600 px-3 text-sm text-slate-300 hover:border-slate-400 hover:text-white"
+            >
+              {t('start.randomSeed')}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          className="w-full rounded-lg bg-sky-500 py-2.5 font-semibold text-slate-950 transition hover:bg-sky-400"
+        >
+          {t('start.begin')}
+        </button>
+      </form>
+      {rulesOpen && <RulesModal onClose={closeRules} />}
+    </div>
+  )
+}
