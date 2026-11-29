@@ -6,7 +6,7 @@ import { describeMessage, gameLog } from '../game/logger'
 import { createGame } from '../game/setup'
 import { stepMany } from '../game/step'
 import { isAutosaveDue, loadSettings, saveGame, saveSettings } from '../persistence'
-import { arrivalMerges } from '../game/autoMerge'
+import { arrivalMerges, newShipMerges } from '../game/autoMerge'
 import { hopDistances } from '../game/graph'
 import { coloniesOf, fleetsAt } from '../game/state'
 import type { Settings } from '../settings'
@@ -190,12 +190,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     // Time stands still while a 2D battle waits for the player.
     if (!game || ticks <= 0 || game.pendingBattles.length > 0) return
     let next = stepMany(game, ticks, undefined, settings.simulatedFleetBattles ? null : game.playerId)
-    // Option: the player's fleets that meet merge (ordinary merge orders, as if clicked).
-    if (settings.autoMergeFleets) {
-      for (const merge of arrivalMerges(game, next, next.playerId)) {
-        next = applyCommand(next, merge)
-        if (merge.type === 'mergeFleets' && selectedFleetId === merge.otherFleetId) selectedFleetId = merge.fleetId
-      }
+    // The player's new ships join the last fleet of theirs above the planet, and (an option)
+    // fleets that meet merge. Ordinary merge orders, as if clicked.
+    const merges = [
+      ...newShipMerges(game, next, next.playerId),
+      ...(settings.autoMergeFleets ? arrivalMerges(game, next, next.playerId) : []),
+    ]
+    for (const merge of merges) {
+      next = applyCommand(next, merge)
+      if (merge.type === 'mergeFleets' && selectedFleetId === merge.otherFleetId) selectedFleetId = merge.fleetId
     }
     if (isAutosaveDue(game, next, settings.autosaveDays)) saveGame(next, 'autosave')
     const pause = shouldAutoPause(game, next)

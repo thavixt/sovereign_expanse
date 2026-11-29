@@ -3,6 +3,27 @@
 // on purpose at a system stays split. Produces ordinary merge commands.
 import type { Command, EmpireId, FleetId, GameState } from './types'
 
+/**
+ * Merge orders for the empire's newly built ships (fleets that didn't exist in `before`):
+ * each joins the last of the empire's fleets stopped in its system, in the order the
+ * system panel lists them. With no such fleet, the new ship stays a fleet of its own.
+ */
+export function newShipMerges(before: GameState, after: GameState, empireId: EmpireId): Command[] {
+  const commands: Command[] = []
+  const mergedAway = new Set<FleetId>()
+  // Object order: the order fleets were created, which is how the system panel lists them.
+  const own = Object.values(after.fleets).filter((f) => f.owner === empireId && f.path.length === 0)
+  for (const fleet of own) {
+    if (before.fleets[fleet.id]) continue
+    const hosts = own.filter((f) => f.id !== fleet.id && !mergedAway.has(f.id) && f.systemId === fleet.systemId)
+    const host = hosts[hosts.length - 1]
+    if (!host) continue
+    commands.push({ type: 'mergeFleets', empireId, fleetId: host.id, otherFleetId: fleet.id })
+    mergedAway.add(fleet.id)
+  }
+  return commands
+}
+
 /** Merge orders for the empire's fleets that arrived somewhere between `before` and `after`. */
 export function arrivalMerges(before: GameState, after: GameState, empireId: EmpireId): Command[] {
   const commands: Command[] = []

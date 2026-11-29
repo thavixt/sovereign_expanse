@@ -55,7 +55,10 @@ research (the tech tree, its effects and the research panel), and the computer r
 - **Movement:** speed is in lanes per day, so routes minimise lane count. A redirected
   fleet first finishes its current lane, unless the order sends it back where it came
   from, in which case it turns around. "Stop" halts at the next system. A ship that
-  finishes building forms a new fleet of its own.
+  finishes building joins the last of its empire's fleets stopped above the planet (the
+  last in the system panel's list), or forms a new fleet if there is none. For the
+  player this is done by the store with `mergeFleets` orders (`newShipMerges` in
+  `game/autoMerge.ts`); the AI keeps its new ships separate, since it sorts its fleets by role.
 - **Fleet panel:** ships are grouped by type ("Frigate ×2", with the total hull of the
   group). Splitting uses a − n + counter per type and takes the most damaged ships of each
   type first, so damaged ships can be sent home for repairs. Fleets of one type are named

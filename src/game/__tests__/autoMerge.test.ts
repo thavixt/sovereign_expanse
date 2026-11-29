@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrivalMerges } from '../autoMerge'
+import { arrivalMerges, newShipMerges } from '../autoMerge'
 import { applyCommand } from '../commands'
 import type { FleetId, GameState, ShipId, SystemId } from '../types'
 import { edit, newGame, playerFleets, run, stepMany } from './helpers'
@@ -22,6 +22,42 @@ function meeting(): { s: GameState; scout: FleetId; there: SystemId } {
   s = run(s, { type: 'moveFleet', empireId: s.playerId, fleetId: scout.id, to: there })
   return { s, scout: scout.id, there }
 }
+
+describe('new ships joining a fleet', () => {
+  /** The homeworld with fleets `ids` stopped above it, and a scout ordered at its Shipyard. */
+  function yard(ids: string[]) {
+    let s = edit(newGame(), (d) => {
+      d.fleets = {}
+      const home = d.empires[d.playerId].homeSystemId
+      for (const id of ids) {
+        d.fleets[id as FleetId] = { id: id as FleetId, owner: d.playerId, ships: [{ id: `${id}-s` as ShipId, type: 'frigate', hull: 40 }], systemId: home, path: [], progress: 0 }
+      }
+    })
+    const planetId = Object.values(s.planets).find((p) => p.colony?.owner === s.playerId)!.id
+    s = run(s, { type: 'buildShip', empireId: s.playerId, planetId, ship: 'scout' })
+    return { before: s, after: stepMany(s, 50) }
+  }
+
+  it('join the last fleet in the list above their planet', () => {
+    const { before, after } = yard(['first', 'second', 'third'])
+    const built = Object.keys(after.fleets).find((id) => !before.fleets[id as FleetId])!
+    expect(newShipMerges(before, after, before.playerId)).toEqual([
+      { type: 'mergeFleets', empireId: before.playerId, fleetId: 'third', otherFleetId: built },
+    ])
+  })
+
+  it('stay a fleet of their own when no fleet is there', () => {
+    const { before, after } = yard([])
+    expect(Object.keys(after.fleets)).toHaveLength(1)
+    expect(newShipMerges(before, after, before.playerId)).toEqual([])
+  })
+
+  it('leave old fleets and other empires’ new ships alone', () => {
+    const { before, after } = yard(['first'])
+    expect(newShipMerges(after, after, after.playerId)).toEqual([])
+    expect(newShipMerges(before, after, after.empireOrder[1])).toEqual([])
+  })
+})
 
 describe('merging fleets that meet', () => {
   it('merges a fleet that arrives where another of the empire’s fleets is stopped', () => {
