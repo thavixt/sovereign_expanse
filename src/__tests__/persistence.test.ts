@@ -68,6 +68,30 @@ describe('persistence', () => {
     expect(() => clearSavedGame()).not.toThrow()
   })
 
+  it('with saving on focus loss turned off, still saves when the page closes', () => {
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'hidden' })
+    const win = new EventTarget()
+    vi.stubGlobal('document', doc)
+    vi.stubGlobal('window', win)
+    const game = newGame()
+    let onFocusLoss = false
+    const stop = saveWhenLeaving(
+      () => game,
+      () => onFocusLoss,
+    )
+    doc.dispatchEvent(new Event('visibilitychange'))
+    win.dispatchEvent(new Event('blur'))
+    expect(storage.data.has(KEY)).toBe(false)
+    win.dispatchEvent(new Event('pagehide'))
+    expect(loadSavedGame()).toEqual(game)
+    // The option is read at the moment: turned back on, focus loss saves again.
+    storage.data.clear()
+    onFocusLoss = true
+    win.dispatchEvent(new Event('blur'))
+    expect(storage.data.has(KEY)).toBe(true)
+    stop()
+  })
+
   it('saves the current game when the app is hidden, the window blurs or the page unloads', () => {
     const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
     const win = new EventTarget()

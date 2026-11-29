@@ -57,6 +57,9 @@ export default function OptionsDialog() {
               />
             </div>
           </OptionRow>
+          <OptionRow id="opt-focus" title={t('options.saveOnFocusLoss')} hint={t('options.saveOnFocusLossHint')}>
+            <Toggle checked={settings.saveOnFocusLoss} onChange={(v) => updateSettings({ saveOnFocusLoss: v })} label={t('options.saveOnFocusLoss')} />
+          </OptionRow>
         </ul>
       </div>
     </div>

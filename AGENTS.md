@@ -188,6 +188,9 @@ research (the tech tree, its effects and the research panel), and the computer r
     so a fleet split on purpose stays split. The selection follows the merged fleet.
   - **Save every** 10 / 25 / 100 game days (default 25): the autosave interval
     (`settings.autosaveDays`, used by `isAutosaveDue` in the store's `advance`).
+  - **Save when switching away** (default on): saving on window blur and on the page being
+    hidden (`settings.saveOnFocusLoss`, read by `saveWhenLeaving` at the moment it fires).
+    Closing or reloading the page (`pagehide`) always saves, whatever the option says.
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
 

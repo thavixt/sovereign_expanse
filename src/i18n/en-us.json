@@ -477,6 +477,8 @@
     "autosave": "Save every",
     "autosaveHint": "How often the game saves itself, in game days. It also saves when you return to the main menu.",
     "autosaveDays_one": "{{count}} day",
-    "autosaveDays_other": "{{count}}"
+    "autosaveDays_other": "{{count}}",
+    "saveOnFocusLoss": "Save when switching away",
+    "saveOnFocusLossHint": "Save the game when this window loses focus or the tab is hidden. Closing or reloading the page always saves."
   }
 }

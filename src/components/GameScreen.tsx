@@ -31,7 +31,14 @@ export default function GameScreen() {
   const optionsOpen = useGameStore((s) => s.optionsOpen)
 
   useEffect(() => startGameLoop(), [])
-  useEffect(() => saveWhenLeaving(() => useGameStore.getState().game), [])
+  useEffect(
+    () =>
+      saveWhenLeaving(
+        () => useGameStore.getState().game,
+        () => useGameStore.getState().settings.saveOnFocusLoss,
+      ),
+    [],
+  )
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

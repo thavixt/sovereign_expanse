@@ -10,11 +10,14 @@ export interface Settings {
   autoMergeFleets: boolean
   /** The game saves itself every this many game days. */
   autosaveDays: AutosaveDays
+  /** Save when the window loses focus or the page is hidden (closing the page always saves). */
+  saveOnFocusLoss: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   autoMergeFleets: true,
   autosaveDays: 25,
+  saveOnFocusLoss: true,
 }
 
 /** Settings from stored JSON: every valid field is kept, anything missing or wrong falls back to its default. */
@@ -26,6 +29,7 @@ export function parseSettings(text: string | null): Settings {
     if (typeof data !== 'object' || data === null) return settings
     const stored = data as Record<string, unknown>
     if (typeof stored.autoMergeFleets === 'boolean') settings.autoMergeFleets = stored.autoMergeFleets
+    if (typeof stored.saveOnFocusLoss === 'boolean') settings.saveOnFocusLoss = stored.saveOnFocusLoss
     if ((AUTOSAVE_INTERVALS as readonly unknown[]).includes(stored.autosaveDays)) settings.autosaveDays = stored.autosaveDays as AutosaveDays
   } catch {
     // unreadable: defaults

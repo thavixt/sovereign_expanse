@@ -86,17 +86,23 @@ export function clearSavedGame(): void {
  * unloaded. `visibilitychange` → hidden is the last event a mobile browser reliably gets
  * before it may freeze or kill the page; `pagehide` covers closing and the back/forward
  * cache. localStorage writes are synchronous, so the save completes inside the handler.
- * `current` returns the game at that moment (null: nothing to save). Returns a cleanup.
+ * `current` returns the game at that moment (null: nothing to save).
+ *
+ * `onFocusLoss` (an option, read at the moment) can turn off saving when the window loses
+ * focus or the page is hidden; closing or reloading the page (`pagehide`) always saves, so
+ * no progress is lost. Returns a cleanup.
  */
-export function saveWhenLeaving(current: () => GameState | null): () => void {
+export function saveWhenLeaving(current: () => GameState | null, onFocusLoss: () => boolean = () => true): () => void {
   const save = (reason: string) => {
     const game = current()
     if (game) saveGame(game, reason)
   }
   const onHidden = () => {
-    if (document.visibilityState === 'hidden') save('app hidden')
+    if (document.visibilityState === 'hidden' && onFocusLoss()) save('app hidden')
   }
-  const onBlur = () => save('window lost focus')
+  const onBlur = () => {
+    if (onFocusLoss()) save('window lost focus')
+  }
   const onPageHide = () => save('page hidden')
   document.addEventListener('visibilitychange', onHidden)
   window.addEventListener('blur', onBlur)
