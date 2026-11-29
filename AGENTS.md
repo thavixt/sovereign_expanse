@@ -574,7 +574,7 @@ src/
     __tests__/
   render/                  // Pixi: galaxyRenderer.ts (layers), camera.ts (pan/zoom), input.ts
   components/              // React UI: GameScreen, TopBar, SystemPanel, FleetPanel, PlanetView
-                           // (SurfaceGrid, BuildPalette, ShipyardPanel; CompactQueue for both queues),
+                           // (SurfaceGrid, BuildPalette, ShipyardPanel, ShipQueue; CompactQueue for both queues, under the grid),
                            // EventLog,
                            // BattleReportView, EndScreen, Notice, OptionsDialog, AtomicBombDialog, tactical/ (TacticalBattleView), StartScreen, ContinueCard,
                            // icons.ts, ui/, rules/ (How to play), research/ (ResearchPanel, TechCard)

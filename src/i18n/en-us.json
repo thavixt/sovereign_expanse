@@ -135,6 +135,7 @@
     "pickDemolish": "Click a building to demolish it (no refund).",
     "construction": "Construction",
     "shipyard": "Shipyard",
+    "shipQueue": "Ship queue",
     "queueEmpty": "Nothing queued.",
     "daysLeft_one": "{{count}} day left",
     "daysLeft_other": "{{count}} days left",

@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { SHIPS } from '../game/data/ships'
 import { SHIP_TYPES, type Empire, type Planet, type ShipType } from '../game/types'
 import { useGameStore } from '../store/gameStore'
-import CompactQueue from './CompactQueue'
 import { SHIP_ICON } from './icons'
 import Cost from './ui/Cost'
 import { shipsLeft } from '../game/superweapons'
@@ -49,7 +48,7 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
       <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.shipyard')}</h3>
       {!working && <p className="mb-2 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-200">{t('planet.shipyardIdle')}</p>}
       {editable && (
-        <ul className="mb-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
+        <ul className="mb-2 grid grid-cols-1 gap-1">
           {SHIP_TYPES.map((ship) => {
             const def = SHIPS[ship]
             const locked = def.requires !== null && !empire.techs.includes(def.requires)
@@ -87,26 +86,7 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
           })}
         </ul>
       )}
-      {repeat && (
-        <p className="mb-2 flex items-center gap-2 rounded-md bg-violet-500/10 px-2 py-1 text-xs text-violet-200">
-          <span className="flex-1">♾ {t('planet.repeating', { ship: t(`ship.${repeat}`) })}</span>
-          {editable && (
-            <button type="button" onClick={() => setRepeat(null)} className="rounded px-1.5 text-violet-300 hover:bg-violet-500/20 hover:text-white">
-              {t('planet.stopRepeating')}
-            </button>
-          )}
-        </p>
-      )}
-      {editable && <p className="mb-2 text-xs text-slate-500">{t('planet.shipButtonHint')}</p>}
-      <CompactQueue
-        items={queue.map((o) => ({
-          icon: SHIP_ICON[o.ship],
-          name: t(`ship.${o.ship}`),
-          daysLeft: o.daysLeft,
-          progress: 1 - o.daysLeft / SHIPS[o.ship].days,
-        }))}
-        onCancel={editable ? (index) => issue({ type: 'cancelShip', empireId: empire.id, planetId: planet.id, index }) : undefined}
-      />
+      {editable && <p className="text-xs text-slate-500">{t('planet.shipButtonHint')}</p>}
     </section>
   )
 }

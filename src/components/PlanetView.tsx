@@ -11,6 +11,7 @@ import { useGameStore } from '../store/gameStore'
 import BuildPalette, { type SurfaceTool } from './BuildPalette'
 import CompactQueue from './CompactQueue'
 import { ALLOYS_ICON, BUILDING_ICON, CREDITS_ICON, RESEARCH_ICON } from './icons'
+import ShipQueue from './ShipQueue'
 import ShipyardPanel from './ShipyardPanel'
 import SurfaceGrid from './SurfaceGrid'
 
@@ -79,6 +80,23 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
           <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="space-y-4">
               <SurfaceGrid planet={planet} working={report?.working ?? null} onTileClick={mine && tool ? onTileClick : undefined} />
+              {colony && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <section>
+                    <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.construction')}</h3>
+                    <CompactQueue
+                      items={colony.construction.map((o) => ({
+                        icon: BUILDING_ICON[o.building],
+                        name: t(`building.${o.building}`),
+                        daysLeft: o.daysLeft,
+                        progress: 1 - o.daysLeft / BUILDINGS[o.building].days,
+                      }))}
+                      onCancel={mine ? (index) => issue({ type: 'cancelConstruction', empireId: game.playerId, planetId, index }) : undefined}
+                    />
+                  </section>
+                  {shipyardTile >= 0 && <ShipQueue planet={planet} editable={mine} />}
+                </div>
+              )}
               {colony && report && owner && (
                 <div className="grid grid-cols-1 gap-x-6 gap-y-1 rounded-lg bg-slate-800/50 p-3 sm:grid-cols-2">
                   <div className={stat}>
@@ -128,18 +146,6 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
                 ) : (
                   <p className="text-sm text-slate-500">{t('planet.notYours')}</p>
                 )}
-                <section>
-                  <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.construction')}</h3>
-                  <CompactQueue
-                    items={colony.construction.map((o) => ({
-                      icon: BUILDING_ICON[o.building],
-                      name: t(`building.${o.building}`),
-                      daysLeft: o.daysLeft,
-                      progress: 1 - o.daysLeft / BUILDINGS[o.building].days,
-                    }))}
-                    onCancel={mine ? (index) => issue({ type: 'cancelConstruction', empireId: game.playerId, planetId, index }) : undefined}
-                  />
-                </section>
                 {shipyardTile >= 0 && report && (
                   <ShipyardPanel planet={planet} empire={owner} working={report.working[shipyardTile]} editable={mine} />
                 )}
