@@ -10,8 +10,8 @@ pause whenever you need to think.
 > **Status:** early development. You can explore with scouts, build on your colonies,
 > build ships and found new colonies, and the game is saved in the browser so you can
 > continue later. You can besiege and invade rival worlds, and win by taking every rival's
-> last colony, and research a tech tree of 12 technologies. The computer rivals' moves are
-> still to come.
+> last colony, and research a tech tree of 12 technologies. The computer rivals explore,
+> expand, build fleets and attack you once they find you and feel strong enough.
 > [AGENTS.md](AGENTS.md) describes the first version and how it will be built.
 
 ## The four X's

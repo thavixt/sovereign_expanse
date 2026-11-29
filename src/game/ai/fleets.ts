@@ -141,27 +141,28 @@ export function planMilitary(ctxIn: AiContext): GameState {
       continue
     }
 
+    // At the target with its defenses down and troops enough: invade now, before anything
+    // can call the fleet away.
+    const atTarget = seen !== null && target !== null && current.systemId === seen.systemId
+    if (atTarget) {
+      const planet = s.planets[target]
+      if (planet.colony && planet.colony.owner !== ctx.empire.id && isBesieged(s, planet) && invasionTroops(current) > defendingTroops(planet)) {
+        s = act(s, { type: 'invade', empireId: ctx.empire.id, fleetId: current.id, planetId: target })
+        continue
+      }
+    }
+
     // An enemy force in one of its own colony systems (a siege): go and break it if strong
-    // enough — before anything else, since a besieged Shipyard builds nothing.
-    // (Already there: carry on below, e.g. to invade an enemy colony in the same system.)
+    // enough, since a besieged Shipyard builds nothing. A fleet already there stays and fights.
     const siege = besiegedSystems(ctx).find((b) => strength >= AI_SIEGE_BREAK_RATIO * b.strength)
     if (siege && current.systemId !== siege.systemId) {
       s = move(s, current, siege.systemId)
       continue
     }
-    const holding = siege !== undefined
+    if (siege) continue
 
-    // At the target: invade once the defenses are down and the troops suffice.
-    if (seen && target && current.systemId === seen.systemId) {
-      const planet = s.planets[target]
-      if (planet.colony && planet.colony.owner !== ctx.empire.id && isBesieged(s, planet) && invasionTroops(current) > defendingTroops(planet)) {
-        s = act(s, { type: 'invade', empireId: ctx.empire.id, fleetId: current.id, planetId: target })
-      }
-      continue
-    }
-
-    // Holding a besieged system of its own: stay and fight.
-    if (holding) continue
+    // At the target without enough troops yet: keep up the siege until reinforcements arrive.
+    if (atTarget) continue
 
     // Defend a threatened colony if strong enough.
     const threatenedSystem = [...ctx.threatened]

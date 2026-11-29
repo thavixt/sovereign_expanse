@@ -26,6 +26,16 @@ describe('generateGalaxy', () => {
     expect(galaxyOf('alpha')).not.toEqual(galaxyOf('beta'))
   })
 
+  it('never places a star at -0 (JSON would save it as 0, so a loaded game would differ)', () => {
+    eachGalaxy((g, label) => {
+      for (const s of Object.values(g.systems)) {
+        expect(Object.is(s.x, -0) || Object.is(s.y, -0), `${label} ${s.id}`).toBe(false)
+      }
+    })
+    // bot-1 is a seed that used to put a star at x = -0.
+    expect(Object.values(galaxyOf('bot-1', 'small').systems).some((s) => Object.is(s.x, -0) || Object.is(s.y, -0))).toBe(false)
+  })
+
   it('keeps stars apart', () => {
     eachGalaxy((g, label) => {
       const systems = Object.values(g.systems)

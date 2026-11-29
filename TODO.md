@@ -9,7 +9,7 @@ game screen:
   - auto-save (every 10/25/100 in-game days, default 25)
   - auto-save on focus lost (default on)
   - simulated fleet battles (default on)
-  - TODO: implement 2d fleet combat with ships
+  - implement 2d fleet combat with ships
   - simulated planetary combat (default on)
     - TODO: implement 2d planatery combat with tanks
 

@@ -27,10 +27,9 @@ and continuing games, and these screens: start screen (with Continue), galaxy ma
 battle markers), top bar, system panel, fleet panel (including invading), planet view
 (build, demolish, cancel, shipbuilding, defense), the collapsible event log, the battle
 report dialog, a notice for rejected orders, victory / defeat with the end screen, and
-research (the tech tree, its effects and the research panel).
+research (the tech tree, its effects and the research panel), and the computer rivals (AI).
 
-**Not yet:** the AI (rivals' economies run, but they give no orders and do no research),
-auto-pause settings (auto-pause itself works; see below) and settings.
+**Not yet:** auto-pause settings (auto-pause itself works; see below) and settings.
 
 **Decisions made while building** (not spelled out in the plan below):
 
@@ -126,6 +125,60 @@ auto-pause settings (auto-pause itself works; see below) and settings.
 - **Screen layout:** the side panels (fleet, system) sit in the top-right corner and the
   event log in the bottom-left, so neither pushes the other aside. On narrow screens the
   panels stop above the collapsed log button, and the top bar wraps onto more rows.
+- **Computer rivals** (`src/game/ai/`, every number in `data/ai.ts`):
+  - **Timing:** `step` calls `runAi` at the end of each daily update. Every AI empire
+    `observe`s every day; every `AI_TURN_DAYS` (5) days, each on its own day of the cycle,
+    it runs `aiTurn`. That makes six decisions in order, each seeing the result of the one
+    before: research, construction, shipyards, scouts, colony ships, military. It acts only
+    through `applyCommand`.
+  - **No cheating:** what it knows of other empires is its memory (`GameState.ai`):
+    enemy colonies as last seen (owner, population, defense) and armed enemy forces seen
+    per system (forgotten after 30 days). Both are updated only from systems it can see.
+    It decides whether a planet is free only while it sees it (or by its memory).
+    Pathfinding uses the full lane map.
+  - **Economy:**
+    - It always has a research project (`AI_RESEARCH_ORDER`).
+    - It builds one building per colony at a time, in this priority: Defense Batteries when
+      an enemy is near; a Trade Hub when income is thin; a Research Lab per colony; Trade
+      Hub or Mine by whichever of credits and alloys is short (`AI_ALLOYS_PER_CREDIT`); a
+      second Shipyard at a big colony once it has 3+ colonies; Habitat Domes when full.
+    - It keeps reserves (`AI_CREDIT_RESERVE`, `AI_ALLOY_RESERVE`).
+  - **Shipyards:** each keeps 2 ships queued. The priority: warships if threatened,
+    Scouts (2, while space is uncharted), Troop Transports for the target (only once it
+    has `minAttackShips` warships to escort them), one Colony Ship at a time, then
+    warships up to `warships + warshipsPerColony × colonies`, as long as it can pay their
+    upkeep.
+  - **Fleets:**
+    - Scouts chart the nearest uncharted system. With nothing left to chart, they watch
+      known enemy colonies from a neighbouring system, out of reach of planetary guns.
+    - Colony ships settle the best known free planet (habitability × room, less for
+      distance), one ship per target.
+    - Military fleets merge when stopped together, then each decides in this order:
+      1. Retreat if outmatched (`AI_RETREAT_RATIO`).
+      2. Invade if at the target with its defenses down and troops enough.
+      3. Break a siege of one of its own colonies that can't hold out alone
+         (`AI_SIEGE_BREAK_RATIO`).
+      4. Hold a siege at the target until troops arrive.
+      5. Defend a threatened colony.
+      6. Attack from the capital.
+      7. Reinforce a siege in progress.
+      8. Otherwise wait at the capital.
+  - **Attacking:**
+    - Its target is the cheapest known enemy colony: defense strength, defenders and
+      distance, chosen from `firstAttackDay` on.
+    - It sails with `minAttackShips` warships, troops enough to outnumber the population
+      it last saw, and `attackRatio` × the estimated defense (the colony plus that empire's
+      forces seen nearby).
+    - Strength is √(total attack × total hull) (`ai/strength.ts`).
+  - **Difficulty** (`AI_AGGRESSION`): easy 2× / normal 1.5× / hard 1.2× strength needed,
+    a fleet size cap, and the first attack day (150 / 90 / 50). It's on top of the
+    production multiplier.
+  - **Tuning results:** against a passive player it attacks at around day 190–230 and wins
+    within a day. AI-vs-AI games run for 1,500 days without errors (the bot tests run 500),
+    but equal rivals often stalemate, since neither gets the strength edge it waits for.
+  - **Tests:** rule tests use the AI-free `step` / `stepMany` from
+    `__tests__/helpers.ts`, so rivals don't interfere. `ai.test.ts` covers the AI itself
+    and the bot simulations (AI vs AI, every state checked with a save round trip).
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
 
@@ -401,7 +454,7 @@ a later goal.
 
 ## Project structure
 
-Files not built yet: `ai/`.
+Every planned file now exists.
 
 ```
 src/
@@ -419,7 +472,7 @@ src/
     graph.ts               // hyperlane graph helpers (hop distances, systems in range)
     state.ts               // immutable-update helpers: withPlanet/withFleet, logEvent, ids, fleetsAt
     commands.ts            // validateCommand, applyCommand
-    step.ts                // step(state): movement, combat, daily economy
+    step.ts                // step(state): movement; daily combat, economy, AI (runAi)
     economy.ts             // colonyReport/empireReport, daily production, growth, queues, bankruptcy
     movement.ts            // fleet movement, pathfinding (A*)
     combat.ts              // dailyCombat (battles, reports, defense regen, repairs), invade
@@ -427,7 +480,9 @@ src/
     modifiers.ts           // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
     visibility.ts          // fog of war
     victory.ts             // checkVictory (elimination, outcome), empireSummary for the end screen
-    ai/                    // rule-based rival empires
+    ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts,
+                           // economy.ts (research, buildings, ships), fleets.ts (scouts, colonists,
+                           // military), strength.ts (combat strength estimates)
     save.ts                // versioned save format + validation
     logger.ts
     __tests__/

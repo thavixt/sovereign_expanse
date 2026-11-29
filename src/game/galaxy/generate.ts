@@ -37,7 +37,8 @@ export function placeStars(rng: Rng, count: number): Point[] {
     for (let attempt = 0; attempt < 500 && points.length < count; attempt++) {
       const r = Math.sqrt(rng.next())
       const angle = rng.next() * 2 * Math.PI
-      const p = { x: Math.round(rx * r * Math.cos(angle)), y: Math.round(ry * r * Math.sin(angle)) }
+      // `|| 0` turns -0 into 0, which JSON would do anyway (a save must load back identical).
+      const p = { x: Math.round(rx * r * Math.cos(angle)) || 0, y: Math.round(ry * r * Math.sin(angle)) || 0 }
       if (points.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= minDistance)) {
         points.push(p)
         attempt = 0

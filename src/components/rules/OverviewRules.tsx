@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { AI_AGGRESSION } from '../../game/data/ai'
 import { HOMEWORLD_POPULATION, START_ALLOYS, START_CREDITS } from '../../game/data/empires'
 import { AUTOSAVE_DAYS } from '../../persistence'
 import RulesSection from './RulesSection'
@@ -20,6 +21,15 @@ export default function OverviewRules() {
           <li>{t('rules.overview.flow3')}</li>
           <li>{t('rules.overview.flow4')}</li>
         </ol>
+      </RulesSection>
+      <RulesSection title={t('rules.overview.rivalsTitle')}>
+        <p>
+          {t('rules.overview.rivals', {
+            easy: AI_AGGRESSION.easy.firstAttackDay,
+            normal: AI_AGGRESSION.normal.firstAttackDay,
+            hard: AI_AGGRESSION.hard.firstAttackDay,
+          })}
+        </p>
       </RulesSection>
       <RulesSection title={t('rules.overview.timeTitle')}>
         <p>{t('rules.overview.time')}</p>
