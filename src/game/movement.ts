@@ -70,8 +70,10 @@ export function routeTo(state: GameState, fleet: Fleet, to: SystemId): Pick<Flee
 /** One tick of movement for every fleet. */
 export function moveFleets(state: GameState): GameState {
   let s = state
+  // Fleets fighting on a lane hold their position until the battle is over.
+  const engaged = new Set(state.laneBattles.flatMap((b) => b.lane.fleetIds))
   for (const fleet of Object.values(state.fleets)) {
-    if (fleet.path.length === 0) continue
+    if (fleet.path.length === 0 || engaged.has(fleet.id)) continue
     let { systemId, progress } = fleet
     const path = [...fleet.path]
     progress += fleetSpeed(fleet, state.empires[fleet.owner]) / TICKS_PER_DAY

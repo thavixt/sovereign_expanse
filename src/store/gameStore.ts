@@ -85,7 +85,7 @@ function retreatTarget(game: GameState, from: SystemId): SystemId | null {
 }
 
 /** Events that pause the game for the player (settings to turn each off come later). */
-const AUTO_PAUSE_EVENTS = new Set(['log.battleStarted', 'log.colonyBesieged', 'log.colonyLost', 'log.techResearched'])
+const AUTO_PAUSE_EVENTS = new Set(['log.battleStarted', 'log.laneBattleStarted', 'log.colonyBesieged', 'log.colonyLost', 'log.techResearched'])
 
 /** True if the player got an auto-pause event between `before` and `after`. */
 function shouldAutoPause(before: GameState, after: GameState): boolean {

@@ -3,7 +3,7 @@
 // day (every TICKS_PER_DAY-th tick), combat first so a colony besieged today produces
 // nothing today. A finished game (state.outcome set) no longer changes.
 import { runAi } from './ai'
-import { dailyCombat } from './combat'
+import { dailyCombat, engageOnLanes } from './combat'
 import { TICKS_PER_DAY } from './data/time'
 import { dailyEconomy } from './economy'
 import { moveFleets } from './movement'
@@ -23,7 +23,7 @@ export const dayOf = (tick: number) => Math.floor(tick / TICKS_PER_DAY) + 1
 export function step(state: GameState, aiControls?: (empire: Empire) => boolean, tacticalEmpire: EmpireId | null = null): GameState {
   if (state.outcome || state.pendingBattles.length > 0) return state
   let s: GameState = { ...state, tick: state.tick + 1 }
-  s = moveFleets(s)
+  s = engageOnLanes(state, moveFleets(s))
   if (s.tick % TICKS_PER_DAY === 0) {
     s = dailyCombat(s, tacticalEmpire)
     s = dailyEconomy(s)

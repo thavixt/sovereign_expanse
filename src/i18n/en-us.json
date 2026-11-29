@@ -213,7 +213,8 @@
     "unread_one": "{{count}} new event",
     "unread_other": "{{count}} new events",
     "empty": "Nothing has happened yet.",
-    "techResearched": "Research complete: {{tech}}."
+    "techResearched": "Research complete: {{tech}}.",
+    "laneBattleStarted": "Fleets clash in flight between {{system}} and {{other}}!"
   },
   "error": {
     "notFound": "That no longer exists.",
@@ -394,7 +395,7 @@
     },
     "combat": {
       "battlesTitle": "Battles",
-      "battles": "Every empire is at war with every other. Once a day, stopped fleets fight enemy fleets and enemy colonies in the same system. Each side deals its total attack (±{{spread}}%), split over the enemy’s ships and planetary defense by their hull. Ships at 0 hull are destroyed. Each battle ends with a report in the event log. In Options you can switch simulated fleet battles off and command battles between your ships and enemy ships yourself, in 2D.",
+      "battles": "Every empire is at war with every other. Once a day, stopped fleets fight enemy fleets and enemy colonies in the same system. Fleets that meet an enemy fleet on a hyperlane stop there and fight it out in flight (if either side is armed). Each side deals its total attack (±{{spread}}%), split over the enemy’s ships and planetary defense by their hull. Ships at 0 hull are destroyed. Each battle ends with a report in the event log. In Options you can switch simulated fleet battles off and command battles between your ships and enemy ships yourself, in 2D.",
       "defenseTitle": "Planetary defense",
       "defense": "Every colony has {{base}} defense, plus {{battery}} for each staffed Defense Battery, and shoots back at enemy ships. It recovers {{regen}} a day while no enemy fleet is in orbit.",
       "siegeTitle": "Sieges",

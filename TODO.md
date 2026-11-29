@@ -4,13 +4,6 @@ game screen:
   - simulated planetary combat (default on)
     - TODO: implement 2d planatery combat with tanks
 
-production / planets:
-
-
-fleet management:
-
-- fleet combat mid-flight on hyperlanes when intersecting
-
 research:
 
 - research ultimate weapon:

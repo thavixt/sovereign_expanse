@@ -217,6 +217,18 @@ export interface Battle {
   shipIds: ShipId[]
 }
 
+/** A battle on a hyperlane, between fleets that met in flight. Its `systemId` is the nearer end. */
+export interface LaneBattle extends Battle {
+  lane: {
+    /** The lane's two systems, in id order. */
+    systems: [SystemId, SystemId]
+    /** Where along the lane (0 at the first system, 1 at the second). */
+    at: number
+    /** The fleets fighting there (they don't move until it is over). */
+    fleetIds: FleetId[]
+  }
+}
+
 export interface BattleReport extends Battle {
   id: number
   endTick: number
@@ -255,6 +267,8 @@ export interface GameState {
    * are turned off). Time stands still until they are resolved ('resolveBattle').
    */
   pendingBattles: SystemId[]
+  /** Battles on hyperlanes, between fleets that met in flight. */
+  laneBattles: LaneBattle[]
 }
 
 export type GameResult = 'victory' | 'defeat'

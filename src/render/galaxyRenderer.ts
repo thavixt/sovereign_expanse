@@ -187,6 +187,8 @@ export class GalaxyRenderer {
     const dockedCount = new Map<SystemId, number>()
     const dockedIndex = new Map<SystemId, number>()
     const fleets = Object.values(game.fleets).filter((f) => this.fleetVisible(game, f))
+    // Fleets fighting on a lane stand still (no interpolation).
+    const engaged = new Set(game.laneBattles.flatMap((b) => b.lane.fleetIds))
     for (const f of fleets) if (f.path.length === 0) dockedCount.set(f.systemId, (dockedCount.get(f.systemId) ?? 0) + 1)
 
     for (const fleet of fleets) {
@@ -203,7 +205,8 @@ export class GalaxyRenderer {
         y = from.y - (17 + FLEET_SIZE * 1.4) * scale
       } else {
         const to = game.systems[fleet.path[0]]
-        const t = Math.min(1, fleet.progress + (fraction * fleetSpeed(fleet, game.empires[fleet.owner])) / TICKS_PER_DAY)
+        const ahead = engaged.has(fleet.id) ? 0 : (fraction * fleetSpeed(fleet, game.empires[fleet.owner])) / TICKS_PER_DAY
+        const t = Math.min(1, fleet.progress + ahead)
         x = from.x + (to.x - from.x) * t
         y = from.y + (to.y - from.y) * t
         angle = Math.atan2(to.y - from.y, to.x - from.x)
@@ -343,6 +346,17 @@ export class GalaxyRenderer {
       const [cx, cy] = [b.x + r * 0.75, b.y - r * 0.75]
       g.moveTo(cx - d, cy - d).lineTo(cx + d, cy + d).moveTo(cx + d, cy - d).lineTo(cx - d, cy + d)
       g.stroke({ width: width * 1.6, color: BATTLE_COLOR, alpha: 0.95 })
+    }
+    // Battles on hyperlanes: a smaller pulsing ring where the fleets met.
+    for (const battle of game.laneBattles) {
+      const [lo, hi] = battle.lane.systems
+      const involved = battle.sides.some((side) => side.empireId === game.playerId) || battle.lane.fleetIds.some((id) => game.fleets[id]?.owner === game.playerId)
+      if (!involved && this.knowledge(lo) !== 'visible' && this.knowledge(hi) !== 'visible') continue
+      const [a, b] = [game.systems[lo], game.systems[hi]]
+      const x = a.x + (b.x - a.x) * battle.lane.at
+      const y = a.y + (b.y - a.y) * battle.lane.at
+      const pulse = 0.55 + 0.45 * Math.sin(this.time / 180)
+      g.circle(x, y, 15 * scale).stroke({ width: width * 1.6, color: BATTLE_COLOR, alpha: pulse })
     }
     if (this.hoveredSystemId && this.hoveredSystemId !== selected) {
       const h = game.systems[this.hoveredSystemId]

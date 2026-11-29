@@ -21,6 +21,9 @@ import { enemyFleetAt, fleetsAt, isDocked, logEvent, withFleet, withoutFleet, wi
 import type {
   Battle,
   BattleOutcome,
+  BattleReport,
+  GameMessage,
+  LaneBattle,
   BattleSide,
   EmpireId,
   Fleet,
@@ -132,22 +135,25 @@ function armedEmpires(state: GameState, presence: Map<EmpireId, Presence>): Set<
   return armed
 }
 
-function endBattle(state: GameState, battle: Battle): GameState {
-  const armed = armedEmpires(state, presenceIn(state, battle.systemId))
+/**
+ * Records a finished battle: a report, and a log entry for every side. `presence` is who is
+ * left where it was fought (the one side still armed is the victor). The caller removes the
+ * battle from wherever it was kept.
+ */
+function endBattle(state: GameState, battle: Battle, presence: Map<EmpireId, Presence>): GameState {
+  const armed = armedEmpires(state, presence)
   const survivors = battle.sides.filter((s) => armed.has(s.empireId))
   const outcomes: BattleOutcome[] = battle.sides.map((side) => {
     if (survivors.length === 1) return armed.has(side.empireId) ? 'victory' : 'defeat'
     if (survivors.length === 0) return 'draw'
     return armed.has(side.empireId) ? 'draw' : 'defeat'
   })
-  const report = { ...battle, id: state.nextId, endTick: state.tick, outcomes }
-  const battles = { ...state.battles }
-  delete battles[battle.systemId]
+  const { systemId, startTick, rounds, sides, shipIds } = battle
+  const report: BattleReport = { systemId, startTick, rounds, sides, shipIds, id: state.nextId, endTick: state.tick, outcomes }
   const reports = [...state.battleReports, report]
   let s: GameState = {
     ...state,
     nextId: state.nextId + 1,
-    battles,
     battleReports: reports.length > BATTLE_REPORT_LIMIT ? reports.slice(-BATTLE_REPORT_LIMIT) : reports,
   }
   const key: Record<BattleOutcome, string> = { victory: 'log.battleWon', defeat: 'log.battleLost', draw: 'log.battleDraw' }
@@ -157,24 +163,34 @@ function endBattle(state: GameState, battle: Battle): GameState {
   return s
 }
 
-/** One day of battle in a system: every volley at once, then losses are applied. */
-function fightRound(state: GameState, systemId: SystemId, rng: Rng): GameState {
-  const presence = presenceIn(state, systemId)
-  const volleys = volleysIn(state, presence)
-  let battle = state.battles[systemId]
+/** Where a battle round is fought: who is there now, and who is there after the round. */
+interface Arena {
+  presence: Map<EmpireId, Presence>
+  refresh: (state: GameState) => Map<EmpireId, Presence>
+  /** Logged to every empire that joins the battle. */
+  startMessage: GameMessage
+  /** Log entries point here (and the report is filed under it). */
+  systemId: SystemId
+}
 
-  if (volleys.length === 0) return battle ? endBattle(state, battle) : state
+/**
+ * One day of battle: every volley at once, then losses are applied. Returns the battle as
+ * it stands (null if nobody could fight and there was no battle), and whether it is over.
+ */
+function battleRound(
+  state: GameState,
+  arena: Arena,
+  existing: Battle | undefined,
+  rng: Rng,
+): { state: GameState; battle: Battle | null; over: boolean } {
+  const { presence, systemId } = arena
+  const volleys = volleysIn(state, presence)
+  if (volleys.length === 0) return { state, battle: existing ?? null, over: true }
 
   let s = state
-  if (!battle) {
-    battle = { systemId, startTick: state.tick, rounds: 0, sides: [], shipIds: [] }
-    for (const empireId of presence.keys()) s = logEvent(s, empireId, { key: 'log.battleStarted', params: { system: systemId } }, systemId)
-  } else {
-    for (const empireId of presence.keys()) {
-      if (!battle.sides.some((side) => side.empireId === empireId)) {
-        s = logEvent(s, empireId, { key: 'log.battleStarted', params: { system: systemId } }, systemId)
-      }
-    }
+  let battle: Battle = existing ?? { systemId, startTick: state.tick, rounds: 0, sides: [], shipIds: [] }
+  for (const empireId of presence.keys()) {
+    if (!battle.sides.some((side) => side.empireId === empireId)) s = logEvent(s, empireId, arena.startMessage, systemId)
   }
   battle = joinBattle(battle, presence)
 
@@ -234,9 +250,148 @@ function fightRound(state: GameState, systemId: SystemId, rng: Rng): GameState {
   }
 
   battle = { ...battle, sides, rounds: battle.rounds + 1 }
-  s = { ...s, battles: { ...s.battles, [systemId]: battle } }
   // Over as soon as nobody can hurt anybody any more (e.g. one side was destroyed).
-  return volleysIn(s, presenceIn(s, systemId)).length === 0 ? endBattle(s, battle) : s
+  return { state: s, battle, over: volleysIn(s, arena.refresh(s)).length === 0 }
+}
+
+const withoutSystemBattle = (state: GameState, systemId: SystemId): GameState => {
+  const battles = { ...state.battles }
+  delete battles[systemId]
+  return { ...state, battles }
+}
+
+/** One day of battle in a system. */
+function fightRound(state: GameState, systemId: SystemId, rng: Rng): GameState {
+  const arena: Arena = {
+    presence: presenceIn(state, systemId),
+    refresh: (s) => presenceIn(s, systemId),
+    startMessage: { key: 'log.battleStarted', params: { system: systemId } },
+    systemId,
+  }
+  const { state: s, battle, over } = battleRound(state, arena, state.battles[systemId], rng)
+  if (!battle) return s
+  if (over) return endBattle(withoutSystemBattle(s, systemId), battle, presenceIn(s, systemId))
+  return { ...s, battles: { ...s.battles, [systemId]: battle } }
+}
+
+// ---------------------------------------------------------------- battles on hyperlanes
+
+/** Fleets closer than this (share of a lane) count as meeting. */
+const MEET_DISTANCE = 0.02
+
+/** A moving fleet's lane (its two systems in id order) and where along it it is (0 at the first). */
+function lanePosition(fleet: Fleet): { systems: [SystemId, SystemId]; key: string; at: number } | null {
+  if (fleet.path.length === 0) return null
+  const a = fleet.systemId
+  const b = fleet.path[0]
+  const [lo, hi] = a < b ? [a, b] : [b, a]
+  return { systems: [lo, hi], key: `${lo}|${hi}`, at: a === lo ? fleet.progress : 1 - fleet.progress }
+}
+
+/** The fleet placed at `at` along its lane (0 at the lane's first system). */
+const placedAt = (fleet: Fleet, lo: SystemId, at: number): Fleet => ({ ...fleet, progress: fleet.systemId === lo ? at : 1 - at })
+
+/** Who is in a lane battle: its fleets that still exist, per empire. */
+function lanePresence(state: GameState, battle: LaneBattle): Map<EmpireId, Presence> {
+  const found = new Map<EmpireId, Presence>()
+  for (const id of battle.lane.fleetIds) {
+    const fleet = state.fleets[id]
+    if (!fleet) continue
+    if (!found.has(fleet.owner)) found.set(fleet.owner, { fleets: [], colonies: [] })
+    found.get(fleet.owner)!.fleets.push(fleet)
+  }
+  const order = state.empireOrder
+  return new Map([...found].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)))
+}
+
+/** Fleets that are fighting on a lane (they don't move until the battle is over). */
+export const engagedFleets = (state: GameState): Set<FleetId> => new Set(state.laneBattles.flatMap((b) => b.lane.fleetIds))
+
+/**
+ * After movement (`before` → `after`): hostile fleets that met on a hyperlane — passed each
+ * other, or came within MEET_DISTANCE — stop there and start a battle, or join the one
+ * already going on at that point. Only if one of them is armed; unarmed fleets pass by.
+ */
+export function engageOnLanes(before: GameState, after: GameState): GameState {
+  let s = after
+  const engaged = engagedFleets(s)
+  const moving = Object.values(s.fleets)
+    .filter((fleet) => fleet.path.length > 0)
+    .map((fleet) => ({ id: fleet.id, was: before.fleets[fleet.id] ? lanePosition(before.fleets[fleet.id]) : null }))
+    .sort((a, b) => a.id.localeCompare(b.id))
+
+  for (let i = 0; i < moving.length; i++) {
+    for (let j = i + 1; j < moving.length; j++) {
+      const a = s.fleets[moving[i].id]
+      const b = s.fleets[moving[j].id]
+      if (!a || !b || a.owner === b.owner) continue
+      const pa = lanePosition(a)!
+      const pb = lanePosition(b)!
+      if (pa.key !== pb.key) continue
+      if (fleetsAttack(s, [a]) === 0 && fleetsAttack(s, [b]) === 0) continue
+      const battleOf = (id: FleetId) => s.laneBattles.findIndex((lb) => lb.lane.fleetIds.includes(id))
+      const ia = battleOf(a.id)
+      const ib = battleOf(b.id)
+      if (ia >= 0 && ia === ib) continue
+      // Met: passed each other this tick (their order along the lane flipped), or are close.
+      const wasA = engaged.has(a.id) ? pa : moving[i].was
+      const wasB = engaged.has(b.id) ? pb : moving[j].was
+      const crossed =
+        wasA !== null && wasB !== null && wasA.key === pa.key && wasB.key === pb.key && Math.sign(wasA.at - wasB.at) !== Math.sign(pa.at - pb.at)
+      if (!crossed && Math.abs(pa.at - pb.at) > MEET_DISTANCE) continue
+
+      if (ia >= 0 || ib >= 0) {
+        // Join the battle already going on there.
+        const index = ia >= 0 ? ia : ib
+        const joining = ia >= 0 ? b : a
+        const battle = s.laneBattles[index]
+        const laneBattles = [...s.laneBattles]
+        laneBattles[index] = { ...battle, lane: { ...battle.lane, fleetIds: [...battle.lane.fleetIds, joining.id] } }
+        s = withFleet({ ...s, laneBattles }, placedAt(joining, battle.lane.systems[0], battle.lane.at))
+      } else {
+        const at = (pa.at + pb.at) / 2
+        const [lo, hi] = pa.systems
+        const battle: LaneBattle = {
+          systemId: at <= 0.5 ? lo : hi,
+          startTick: s.tick,
+          rounds: 0,
+          sides: [],
+          shipIds: [],
+          lane: { systems: [lo, hi], at, fleetIds: [a.id, b.id] },
+        }
+        s = withFleet(withFleet({ ...s, laneBattles: [...s.laneBattles, battle] }, placedAt(a, lo, at)), placedAt(b, lo, at))
+      }
+      engaged.add(a.id)
+      engaged.add(b.id)
+    }
+  }
+  return s
+}
+
+/** One day of every battle on the hyperlanes; finished ones release their fleets. */
+function fightLaneBattles(state: GameState, rng: Rng): GameState {
+  let s = state
+  for (const original of state.laneBattles) {
+    const index = s.laneBattles.indexOf(original)
+    const [lo, hi] = original.lane.systems
+    const arena: Arena = {
+      presence: lanePresence(s, original),
+      refresh: (next) => lanePresence(next, original),
+      startMessage: { key: 'log.laneBattleStarted', params: { system: lo, other: hi } },
+      systemId: original.systemId,
+    }
+    const { state: next, battle, over } = battleRound(s, arena, original.rounds > 0 ? original : undefined, rng)
+    const laneBattles = [...next.laneBattles]
+    if (over || !battle) {
+      laneBattles.splice(index, 1)
+      s = { ...next, laneBattles }
+      if (battle) s = endBattle(s, battle, lanePresence(next, original))
+    } else {
+      laneBattles[index] = { ...battle, lane: original.lane }
+      s = { ...next, laneBattles }
+    }
+  }
+  return s
 }
 
 /** Defense regeneration (no enemy fleet in the system) and the cap after losing batteries. */
@@ -291,6 +446,7 @@ export function dailyCombat(state: GameState, tacticalEmpire: EmpireId | null = 
     }
     s = fightRound(s, systemId, rng)
   }
+  s = fightLaneBattles(s, rng)
   for (const systemId of pending) {
     for (const empireId of presenceIn(s, systemId).keys()) {
       s = logEvent(s, empireId, { key: 'log.battleStarted', params: { system: systemId } }, systemId)
@@ -347,8 +503,8 @@ export function resolveShipBattle(state: GameState, systemId: SystemId, hulls: R
     }
   }
   battle = { ...battle, sides, rounds: battle.rounds + 1 }
-  s = { ...s, battles: { ...s.battles, [systemId]: battle }, pendingBattles: s.pendingBattles.filter((id) => id !== systemId) }
-  return endBattle(s, battle)
+  s = withoutSystemBattle({ ...s, pendingBattles: s.pendingBattles.filter((id) => id !== systemId) }, systemId)
+  return endBattle(s, battle, presenceIn(s, systemId))
 }
 
 /** Troops a fleet would land (every Troop Transport). */

@@ -20,7 +20,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 7 // 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 8 // 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -188,6 +188,17 @@ function isGameState(s: unknown): s is GameState {
     isArrayOf(s.log, validLogEntry) &&
     (s.outcome === null || (isObject(s.outcome) && (s.outcome.result === 'victory' || s.outcome.result === 'defeat') && isCount(s.outcome.tick))) &&
     isArrayOf(s.pendingBattles, isSystemId) &&
+    isArrayOf(
+      s.laneBattles,
+      (b) =>
+        isObject(b) &&
+        validBattle(b) &&
+        isObject(b.lane) &&
+        isArrayOf(b.lane.systems, isSystemId) &&
+        (b.lane.systems as unknown[]).length === 2 &&
+        isNumber(b.lane.at) &&
+        isArrayOf(b.lane.fleetIds, isString),
+    ) &&
     isObject(s.ai) &&
     Object.entries(s.ai).every(([id, m]) => isEmpireId(id) && validAiMemory(m)) &&
     isObject(s.battles) &&

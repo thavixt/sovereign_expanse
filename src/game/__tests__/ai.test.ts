@@ -80,8 +80,10 @@ describe('bot simulation (every empire computer-controlled)', () => {
     ['bot-4', 'medium', 2, 'normal'],
   ] as const)('%s (%s, %i rivals, %s) runs 500 days of AI vs AI without errors', (seed, galaxySize, rivals, difficulty) => {
     let s = createGame(options({ seed, galaxySize, rivals, difficulty }))
+    const mostColonies = new Map<EmpireId, number>()
     for (let day = 0; day < 500 && !s.outcome; day += 50) {
       s = stepMany(s, 50 * DAY, everyone)
+      for (const id of s.empireOrder) mostColonies.set(id, Math.max(mostColonies.get(id) ?? 0, coloniesOf(s, id).length))
       // The state stays valid (the save check covers every field and reference).
       expect(deserializeGame(serializeGame(s))).toEqual(s)
       for (const id of s.empireOrder) {
@@ -89,10 +91,8 @@ describe('bot simulation (every empire computer-controlled)', () => {
         expect(Number.isFinite(s.empires[id].alloys)).toBe(true)
       }
     }
-    // Everyone developed, and the empires fought.
-    for (const id of s.empireOrder) {
-      if (s.empires[id].eliminatedAt === null) expect(coloniesOf(s, id).length, id).toBeGreaterThanOrEqual(2)
-    }
+    // Everyone developed (wars may take colonies away again later), and the empires fought.
+    for (const id of s.empireOrder) expect(mostColonies.get(id), id).toBeGreaterThanOrEqual(2)
     expect(s.battleReports.length).toBeGreaterThan(0)
   })
 })

@@ -72,6 +72,16 @@ research (the tech tree, its effects and the research panel), and the computer r
 - **Combat timing:** battles are fought once per game day, at the daily update, before the
   economy (`dailyCombat` in `combat.ts`). Only docked fleets fight; fleets passing through
   a system are not intercepted.
+- **Battles on hyperlanes** (`engageOnLanes` after every tick's movement, fought in
+  `dailyCombat`): two fleets of different empires on the same lane meet when their order
+  along it flips during a tick (head-on or overtaking) or they come within 0.02 of a lane,
+  provided one of them is armed. Both stop at the meeting point and a `LaneBattle` starts
+  (`GameState.laneBattles`, with the lane, the point and the fleets); later fleets
+  reaching it join in. Engaged fleets don't move. It is fought a round a day like an
+  in-system battle (same `battleRound`), but with ships only. When over, the report is filed
+  under the nearer system and the survivors carry on along their routes. Always
+  simulated (even with 2D battles on); `log.laneBattleStarted` auto-pauses. The map
+  shows a pulsing ring at the spot.
 - **Who shoots whom:** ships fire at enemy ships and at enemy colonies that still have
   defense. Colonies fire at enemy ships only, with `PLANET_ATTACK_PER_DEFENSE` (0.2) ×
   their current defense, so two colonies in one system never fight each other. Unarmed
@@ -112,7 +122,7 @@ research (the tech tree, its effects and the research panel), and the computer r
     palette's effects, habitability in the planet view, the fleet panel's hull. The How to
     play rules show the base numbers, plus a Research tab listing the tree.
 - **Auto-pause:** the store pauses when the player gets a `log.battleStarted`,
-  `log.colonyBesieged`, `log.colonyLost` or `log.techResearched` entry
+  `log.colonyBesieged`, `log.colonyLost`, `log.techResearched` or `log.laneBattleStarted` entry
   (`AUTO_PAUSE_EVENTS`). Settings to turn them off are still to come.
 - **Victory and defeat** (`victory.ts`, checked after every tick and every command):
   - An empire with no colonies left gets `eliminatedAt` (its tick). Everyone gets a
