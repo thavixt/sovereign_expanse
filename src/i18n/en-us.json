@@ -18,7 +18,8 @@
     "continue": "Continue",
     "savedSummary_one": "Day {{day}} · {{size}} galaxy · {{count}} colony",
     "savedSummary_other": "Day {{day}} · {{size}} galaxy · {{count}} colonies",
-    "tooManyRivals": "Too many rivals for a galaxy this size"
+    "tooManyRivals": "Too many rivals for a galaxy this size",
+    "options": "Options"
   },
   "galaxySize": {
     "tiny": "Tiny",

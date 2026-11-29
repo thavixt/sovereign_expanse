@@ -7,6 +7,7 @@ import { cssColor } from '../i18n/message'
 import { loadSavedGame } from '../persistence'
 import { useGameStore } from '../store/gameStore'
 import ContinueCard from './ContinueCard'
+import OptionsDialog from './OptionsDialog'
 import RulesModal from './rules/RulesModal'
 import StarfieldBackground from './StarfieldBackground'
 import SegmentedControl from './ui/SegmentedControl'
@@ -19,6 +20,8 @@ const RIVAL_COUNTS = Array.from({ length: MAX_RIVALS - MIN_RIVALS + 1 }, (_, i) 
 export default function StartScreen() {
   const { t } = useTranslation()
   const newGame = useGameStore((s) => s.newGame)
+  const optionsOpen = useGameStore((s) => s.optionsOpen)
+  const setOptionsOpen = useGameStore((s) => s.setOptionsOpen)
   const [empireName, setEmpireName] = useState('')
   const [empireColor, setEmpireColor] = useState<number>(EMPIRE_COLORS[0])
   const [galaxySize, setGalaxySize] = useState<GalaxySize>('medium')
@@ -153,14 +156,24 @@ export default function StartScreen() {
           </div>
         </div>
 
-        <button
-          type="submit"
-          className="w-full rounded-lg bg-sky-500 py-2.5 font-semibold text-slate-950 transition hover:bg-sky-400"
-        >
-          {t('start.begin')}
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setOptionsOpen(true)}
+            className="rounded-lg border border-slate-600 px-4 text-sm text-slate-300 hover:border-slate-400 hover:text-white"
+          >
+            <span aria-hidden="true">⚙</span> {t('start.options')}
+          </button>
+          <button
+            type="submit"
+            className="flex-1 rounded-lg bg-sky-500 py-2.5 font-semibold text-slate-950 transition hover:bg-sky-400"
+          >
+            {t('start.begin')}
+          </button>
+        </div>
       </form>
       {rulesOpen && <RulesModal onClose={closeRules} />}
+      {optionsOpen && <OptionsDialog />}
     </div>
   )
 }

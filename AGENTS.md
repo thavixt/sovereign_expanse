@@ -198,7 +198,7 @@ research (the tech tree, its effects and the research panel), and the computer r
   - **Tests:** rule tests use the AI-free `step` / `stepMany` from
     `__tests__/helpers.ts`, so rivals don't interfere. `ai.test.ts` covers the AI itself
     and the bot simulations (AI vs AI, every state checked with a save round trip).
-- **Options** (⚙ in the top bar, `OptionsDialog`): player settings in `src/settings.ts`,
+- **Options** (⚙ in the top bar, and next to Launch on the start screen; `OptionsDialog`): player settings in `src/settings.ts`,
   kept in localStorage (`sovereign-expanse.settings`, via `persistence.ts`), not in the
   saved game. Unknown or invalid stored values fall back to the defaults.
   - **Merge fleets that meet** (default on): when one of the player's fleets arrives at a

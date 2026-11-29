@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGameStore } from '../store/gameStore'
 import { AUTOSAVE_INTERVALS } from '../settings'
@@ -26,6 +26,15 @@ export default function OptionsDialog() {
   const settings = useGameStore((s) => s.settings)
   const { setOptionsOpen, updateSettings } = useGameStore.getState()
   const close = () => setOptionsOpen(false)
+
+  // Esc closes it, on the start screen as in a game.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') useGameStore.getState().setOptionsOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-4" onClick={close}>
