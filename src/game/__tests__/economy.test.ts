@@ -174,6 +174,46 @@ describe('shipbuilding', () => {
     expect(frigate.ships[0].hull).toBe(SHIPS.frigate.hull)
   })
 
+  it('builds the repeated ship continuously, paying for each, until stopped', () => {
+    let s = edit(newGame(), (d) => {
+      d.empires[d.playerId].credits = 1000
+      d.empires[d.playerId].alloys = 1000
+    })
+    const planetId = homeworld(s).id
+    s = run(s, { type: 'setRepeatShip', empireId: s.playerId, planetId, ship: 'scout' })
+    expect(homeworld(s).colony!.repeatShip).toBe('scout')
+    const credits = s.empires[s.playerId].credits
+    // Day 1: an empty queue gets a scout (paid); every 5 days another is finished and the next queued.
+    s = stepMany(s, DAY)
+    expect(homeworld(s).colony!.shipQueue.map((o) => o.ship)).toEqual(['scout'])
+    s = stepMany(s, DAY * SHIPS.scout.days * 3)
+    expect(s.empires[s.playerId].shipsBuilt).toBe(3)
+    expect(s.empires[s.playerId].credits).toBeLessThan(credits - 3 * SHIPS.scout.credits + 50)
+    s = run(s, { type: 'setRepeatShip', empireId: s.playerId, planetId, ship: null })
+    s = stepMany(s, DAY * SHIPS.scout.days * 2)
+    expect(homeworld(s).colony!.shipQueue).toEqual([])
+    expect(s.empires[s.playerId].shipsBuilt).toBe(4)
+  })
+
+  it('waits with continuous production while it can’t pay, and needs a Shipyard and the tech', () => {
+    let s = edit(newGame(), (d) => {
+      d.empires[d.playerId].credits = 5
+    })
+    const planetId = homeworld(s).id
+    s = run(s, { type: 'setRepeatShip', empireId: s.playerId, planetId, ship: 'frigate' })
+    s = stepMany(s, DAY)
+    expect(homeworld(s).colony!.shipQueue).toEqual([])
+    s = edit(s, (d) => {
+      d.empires[d.playerId].credits = 500
+    })
+    s = stepMany(s, DAY)
+    expect(homeworld(s).colony!.shipQueue.map((o) => o.ship)).toEqual(['frigate'])
+    expect(() => run(s, { type: 'setRepeatShip', empireId: s.playerId, planetId, ship: 'cruiser' })).toThrow(/needsTech/)
+    const tile = homeworld(s).surface.findIndex((t) => t.building === 'shipyard')
+    const noYard = run(s, { type: 'demolish', empireId: s.playerId, planetId, tile })
+    expect(() => run(noYard, { type: 'setRepeatShip', empireId: s.playerId, planetId, ship: 'scout' })).toThrow(/noShipyard/)
+  })
+
   it('needs a Shipyard, and Cruiser Design for cruisers', () => {
     const s = newGame()
     const planetId = homeworld(s).id
@@ -207,6 +247,7 @@ describe('colonising', () => {
       population: COLONY_START_POPULATION,
       construction: [],
       shipQueue: [],
+      repeatShip: null,
       defense: BASE_DEFENSE,
     })
     expect(after.fleets[fleet.id].ships.map((x) => x.type)).toEqual(['scout'])

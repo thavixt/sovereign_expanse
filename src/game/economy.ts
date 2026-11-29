@@ -201,6 +201,19 @@ function advanceQueues(state: GameState, planet: Planet, report: ColonyReport): 
     }
   }
 
+  // Continuous production: with the queue empty, order another of the repeated ship if the
+  // empire can pay for it now (otherwise try again tomorrow).
+  const repeat = colony.repeatShip
+  if (repeat && colony.shipQueue.length === 0 && planet.surface.some((t) => t.building === 'shipyard')) {
+    const empire = s.empires[owner]
+    const def = SHIPS[repeat]
+    const allowed = def.requires === null || empire.techs.includes(def.requires)
+    if (allowed && empire.credits >= def.credits && empire.alloys >= def.alloys) {
+      s = { ...s, empires: { ...s.empires, [owner]: { ...empire, credits: empire.credits - def.credits, alloys: empire.alloys - def.alloys } } }
+      colony = { ...colony, shipQueue: [{ ship: repeat, daysLeft: def.days }] }
+    }
+  }
+
   return withPlanet(s, { ...planet, surface, colony })
 }
 

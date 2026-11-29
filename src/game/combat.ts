@@ -380,6 +380,7 @@ export function invade(state: GameState, fleetId: FleetId, planetId: PlanetId): 
       population: colony.population * CAPTURED_POPULATION_SHARE,
       construction: [],
       shipQueue: [],
+      repeatShip: null,
       defense: 0,
     }
     s = withPlanet(s, { ...planet, colony: captured })

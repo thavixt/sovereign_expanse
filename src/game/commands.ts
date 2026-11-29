@@ -94,6 +94,15 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (isMessage(planet)) return planet
       return planet.colony!.shipQueue[cmd.index] ? null : err('notFound')
     }
+    case 'setRepeatShip': {
+      const planet = ownColony(state, cmd)
+      if (isMessage(planet)) return planet
+      if (cmd.ship === null) return null
+      if (!planet.surface.some((t) => t.building === 'shipyard')) return err('noShipyard')
+      const def = SHIPS[cmd.ship]
+      if (def.requires && !empire.techs.includes(def.requires)) return err('needsTech', { tech: def.requires })
+      return null
+    }
     case 'moveFleet': {
       const fleet = ownFleet(state, cmd)
       if (isMessage(fleet)) return fleet
@@ -198,6 +207,10 @@ function apply(state: GameState, cmd: Command): GameState {
       const shipQueue = colony.shipQueue.filter((_, i) => i !== cmd.index)
       return withColony(pay(state, empire, SHIPS[order.ship], -1), planet, { ...colony, shipQueue })
     }
+    case 'setRepeatShip': {
+      const planet = state.planets[cmd.planetId]
+      return withColony(state, planet, { ...planet.colony!, repeatShip: cmd.ship })
+    }
     case 'moveFleet': {
       const fleet = state.fleets[cmd.fleetId]
       return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)! })
@@ -218,6 +231,7 @@ function apply(state: GameState, cmd: Command): GameState {
         population: modifiersOf(empire).colonyStartPopulation,
         construction: [],
         shipQueue: [],
+        repeatShip: null,
         defense: BASE_DEFENSE,
       }
       s = withPlanet(s, { ...planet, colony })

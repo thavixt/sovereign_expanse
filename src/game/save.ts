@@ -20,7 +20,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 6 // 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 7 // 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -99,7 +99,8 @@ function isGameState(s: unknown): s is GameState {
         c.construction,
         (o) => isObject(o) && isCount(o.tile) && o.tile < tiles && isOneOf(BUILDING_TYPES)(o.building) && isCount(o.daysLeft) && o.daysLeft > 0,
       ) &&
-      isArrayOf(c.shipQueue, (o) => isObject(o) && isOneOf(SHIP_TYPES)(o.ship) && isCount(o.daysLeft) && o.daysLeft > 0)
+      isArrayOf(c.shipQueue, (o) => isObject(o) && isOneOf(SHIP_TYPES)(o.ship) && isCount(o.daysLeft) && o.daysLeft > 0) &&
+      (c.repeatShip === null || isOneOf(SHIP_TYPES)(c.repeatShip))
     )
   }
 

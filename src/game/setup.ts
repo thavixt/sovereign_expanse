@@ -143,7 +143,7 @@ export function createGame(rawOptions: GameOptions): GameState {
       type: 'terran',
       size: 'medium',
       surface: homeworldSurface(rng),
-      colony: { owner: id, population: HOMEWORLD_POPULATION, construction: [], shipQueue: [], defense: BASE_DEFENSE },
+      colony: { owner: id, population: HOMEWORLD_POPULATION, construction: [], shipQueue: [], repeatShip: null, defense: BASE_DEFENSE },
     }
     planets[pid] = homeworld
   })

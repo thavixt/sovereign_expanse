@@ -84,6 +84,8 @@ export interface Colony {
   /** Head first; only the head makes progress. */
   construction: ConstructionOrder[]
   shipQueue: ShipOrder[]
+  /** Continuous production: the Shipyard queues another of these whenever its queue is empty (null: off). */
+  repeatShip: ShipType | null
   /** Current planetary defense (max: BASE_DEFENSE + staffed Defense Batteries). At 0 with an enemy fleet present, the colony is besieged. */
   defense: number
 }
@@ -290,6 +292,8 @@ export type Command =
   | { type: 'demolish'; empireId: EmpireId; planetId: PlanetId; tile: number }
   | { type: 'buildShip'; empireId: EmpireId; planetId: PlanetId; ship: ShipType }
   | { type: 'cancelShip'; empireId: EmpireId; planetId: PlanetId; index: number }
+  /** Continuous production of a ship type at a colony's Shipyard (null: stop). */
+  | { type: 'setRepeatShip'; empireId: EmpireId; planetId: PlanetId; ship: ShipType | null }
   | { type: 'moveFleet'; empireId: EmpireId; fleetId: FleetId; to: SystemId }
   | { type: 'stopFleet'; empireId: EmpireId; fleetId: FleetId }
   | { type: 'colonise'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }

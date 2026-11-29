@@ -158,7 +158,10 @@
     "defenseValue": "{{value}} / {{max}}",
     "besieged": "Besieged: production and construction have stopped.",
     "daysShort_one": "{{count}} day",
-    "daysShort_other": "{{count}} days"
+    "daysShort_other": "{{count}} days",
+    "shipButtonHint": "Click to build one. Shift-click to build continuously (Shift-click again to stop).",
+    "repeating": "Building {{ship}} continuously",
+    "stopRepeating": "Stop"
   },
   "dev": {
     "revealMap": "Reveal map"

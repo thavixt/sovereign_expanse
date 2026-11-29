@@ -6,7 +6,6 @@ game screen:
 
 production / planets:
 
-- shift-click to set infinite shipyard production of a specific unit
 - ctrl-click to queue production of 5 of the specific unit
 
 fleet management:

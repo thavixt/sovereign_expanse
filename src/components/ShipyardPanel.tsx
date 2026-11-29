@@ -19,7 +19,21 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
   const { t } = useTranslation()
   const { issue } = useGameStore.getState()
   const queue = planet.colony!.shipQueue
+  const repeat = planet.colony!.repeatShip
   const build = (ship: ShipType) => issue({ type: 'buildShip', empireId: empire.id, planetId: planet.id, ship })
+  const setRepeat = (ship: ShipType | null) => issue({ type: 'setRepeatShip', empireId: empire.id, planetId: planet.id, ship })
+  // Click: one ship. Shift-click: build it continuously (or stop, if it already is).
+  const onShipClick = (ship: ShipType, e: React.MouseEvent) => {
+    if (!e.shiftKey) {
+      build(ship)
+      return
+    }
+    if (repeat === ship) {
+      setRepeat(null)
+      return
+    }
+    if (setRepeat(ship) && queue.length === 0) build(ship)
+  }
 
   return (
     <section>
@@ -35,10 +49,16 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
                 <button
                   type="button"
                   disabled={locked}
-                  onClick={() => build(ship)}
-                  title={locked ? t('planet.locked', { tech: t(`tech.${def.requires}`) }) : undefined}
-                  className="flex w-full items-center gap-2 rounded-lg border border-slate-700 px-2 py-1.5 text-left transition enabled:hover:border-sky-400 disabled:opacity-45"
+                  onClick={(e) => onShipClick(ship, e)}
+                  title={locked ? t('planet.locked', { tech: t(`tech.${def.requires}`) }) : t('planet.shipButtonHint')}
+                  aria-pressed={repeat === ship}
+                  className={`relative flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition enabled:hover:border-sky-400 disabled:opacity-45 ${repeat === ship ? 'border-violet-400 bg-violet-500/10' : 'border-slate-700'}`}
                 >
+                  {repeat === ship && (
+                    <span className="absolute top-1 right-1.5 text-xs text-violet-300" title={t('planet.repeating', { ship: t(`ship.${ship}`) })}>
+                      ♾
+                    </span>
+                  )}
                   <span className="text-lg">{SHIP_ICON[ship]}</span>
                   <span className="min-w-0">
                     <span className="block truncate text-sm">{t(`ship.${ship}`)}</span>
@@ -54,6 +74,17 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
           })}
         </ul>
       )}
+      {repeat && (
+        <p className="mb-2 flex items-center gap-2 rounded-md bg-violet-500/10 px-2 py-1 text-xs text-violet-200">
+          <span className="flex-1">♾ {t('planet.repeating', { ship: t(`ship.${repeat}`) })}</span>
+          {editable && (
+            <button type="button" onClick={() => setRepeat(null)} className="rounded px-1.5 text-violet-300 hover:bg-violet-500/20 hover:text-white">
+              {t('planet.stopRepeating')}
+            </button>
+          )}
+        </p>
+      )}
+      {editable && <p className="mb-2 text-xs text-slate-500">{t('planet.shipButtonHint')}</p>}
       <CompactQueue
         items={queue.map((o) => ({
           icon: SHIP_ICON[o.ship],

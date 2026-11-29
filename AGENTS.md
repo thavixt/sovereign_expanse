@@ -37,6 +37,10 @@ research (the tech tree, its effects and the research panel), and the computer r
   `START_ALLOYS`) and one Scout (`START_SHIPS`), all in `src/game/data/empires.ts`.
 - **Sensors:** colonies see 1 lane, Scouts 2, other ships 1 (`SHIPS[…].sensorRange`). A
   fleet in the middle of a lane sees from both of its ends.
+- **Continuous production** (Shift-click a ship in the shipyard panel; `setRepeatShip`):
+  `Colony.repeatShip` makes the daily update queue another of that ship whenever the
+  colony's ship queue is empty, paid as usual. When the empire can't pay, it waits and
+  tries the next day. Shift-clicking the same ship again (or "Stop") turns it off.
 - **Paying:** buildings and ships are paid in full when queued. Cancelling refunds in
   full. Demolishing refunds nothing.
 - **Population** is fractional (shown with one decimal). Each whole unit staffs one
