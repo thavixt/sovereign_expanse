@@ -1,1 +1,11 @@
 @import "tailwindcss";
+
+/* Padding that also keeps clear of a phone's camera cutout and rounded corners
+   (`viewport-fit=cover` in index.html lets the page draw under them).
+   pad-safe-4 = at least p-4 on every side, more where the screen needs it. */
+@utility pad-safe-* {
+  padding-top: max(--spacing(--value(integer)), env(safe-area-inset-top, 0px));
+  padding-right: max(--spacing(--value(integer)), env(safe-area-inset-right, 0px));
+  padding-bottom: max(--spacing(--value(integer)), env(safe-area-inset-bottom, 0px));
+  padding-left: max(--spacing(--value(integer)), env(safe-area-inset-left, 0px));
+}

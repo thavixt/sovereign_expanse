@@ -37,7 +37,7 @@ export default function OptionsDialog() {
   }, [])
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-4" onClick={close}>
+    <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-slate-950/70 pad-safe-4" onClick={close}>
       <div
         role="dialog"
         aria-modal="true"

@@ -27,7 +27,7 @@ export default function ResearchPanel() {
     hasTech(empire, tech) ? 'researched' : tech === current ? 'researching' : researchBlocker(empire, tech) ? 'locked' : 'available'
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-slate-950/70 p-0 sm:p-4" onClick={close}>
+    <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-slate-950/70 pad-safe-0 sm:pad-safe-4" onClick={close}>
       <div
         role="dialog"
         aria-modal="true"

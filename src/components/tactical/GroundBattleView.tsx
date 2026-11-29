@@ -189,7 +189,7 @@ export default function GroundBattleView({ invasion }: { invasion: PendingInvasi
   const button = 'rounded-md border border-slate-600 px-3 py-1.5 text-sm text-slate-200 hover:border-sky-400 hover:text-white disabled:opacity-40'
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-30 flex flex-col bg-slate-950 text-slate-200" role="dialog" aria-modal="true" aria-labelledby="ground-title">
+    <div className="pointer-events-auto fixed inset-0 z-30 flex flex-col bg-slate-950 pad-safe-0 text-slate-200" role="dialog" aria-modal="true" aria-labelledby="ground-title">
       <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/30 px-4 py-2">
         <h2 id="ground-title" className="text-lg font-semibold text-amber-300">
           🪖 {t('ground.title', { planet: planetName(game, planet) })}

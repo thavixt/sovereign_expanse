@@ -43,7 +43,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
   const stat = 'flex justify-between gap-3 text-sm'
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-slate-950/70 p-4" onClick={() => openPlanet(null)}>
+    <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-slate-950/70 pad-safe-4" onClick={() => openPlanet(null)}>
       <div
         role="dialog"
         aria-modal="true"

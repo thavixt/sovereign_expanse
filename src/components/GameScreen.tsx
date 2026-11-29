@@ -80,7 +80,7 @@ export default function GameScreen() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-slate-950 select-none">
       <GalaxyCanvas />
-      <div className="pointer-events-none absolute inset-0 flex flex-col">
+      <div className="pointer-events-none absolute inset-0 flex flex-col pad-safe-0">
         <TopBar />
         {/* Side panels top right, the event log bottom left. On narrow screens the panels stop
             above the collapsed log button, so they never cover it. */}

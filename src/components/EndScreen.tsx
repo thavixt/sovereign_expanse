@@ -24,7 +24,7 @@ export default function EndScreen() {
   ]
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 pad-safe-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"

@@ -35,7 +35,7 @@ export default function RulesModal({ onClose }: { onClose: () => void }) {
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/75 p-0 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/75 pad-safe-0 sm:pad-safe-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
