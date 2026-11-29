@@ -577,11 +577,20 @@ export function invade(state: GameState, fleetId: FleetId, planetId: PlanetId): 
   const attacker = fleet.owner
   const defender = colony.owner
   const troops = invasionTroops(fleet)
-  const ships = fleet.ships.filter((sh) => sh.type !== 'troopTransport')
+  const defenders = defendingTroops(planet)
+  const won = troops > defenders
+  // A won fight costs the invaders as many troops as there were defenders, so the share that
+  // survives is 1 − defenders / troops. Survivors board transports again (whole crews
+  // only, the healthiest ships first); a lost fight leaves no one.
+  const survivors = won ? Math.floor(troops - defenders) : 0
+  const crews = Math.floor(survivors / TROOPS_PER_TRANSPORT)
+  const transports = fleet.ships.filter((sh) => sh.type === 'troopTransport').sort((a, b) => b.hull - a.hull)
+  const back = new Set(transports.slice(0, crews).map((sh) => sh.id))
+  const ships = fleet.ships.filter((sh) => sh.type !== 'troopTransport' || back.has(sh.id))
   let s = ships.length > 0 ? withFleet(state, { ...fleet, ships }) : withoutFleet(state, fleet.id)
-  const params = { planet: planetId, troops, defenders: Math.floor(defendingTroops(planet)) }
+  const params = { planet: planetId, troops, defenders: Math.floor(defenders), survivors, transports: crews }
 
-  if (troops > defendingTroops(planet)) {
+  if (won) {
     const captured = {
       owner: attacker,
       population: colony.population * CAPTURED_POPULATION_SHARE,

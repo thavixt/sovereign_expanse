@@ -100,10 +100,14 @@ research (the tech tree, its effects and the research panel), and the computer r
   lost and its outcome. The victor is the one side still armed in the system; with none
   or several, it's a draw for those still armed. Every side gets a log entry with
   `params.report`, and clicking it in the event log opens the report.
-- **Invasion** (`invade` command): every Troop Transport in the fleet lands 5 troops and
-  is used up. Troops win only with *more* than population × 1. A captured colony keeps
-  its buildings and half its population, loses its queues, and starts at 0 defense. If the
-  invasion fails, the defenders lose one population per troop (to a minimum of 1).
+- **Invasion** (`invade` command): every Troop Transport in the fleet lands 5 troops.
+  Troops win only with *more* than population × 1. A captured colony keeps its buildings
+  and half its population, loses its queues, and starts at 0 defense.
+  - **Survivors:** a won invasion costs one troop per defender, so 1 − defenders ÷ troops of
+    the troops survive (rounded down). Every 5 survivors crew a transport again (the
+    healthiest first), which stays in the fleet; the rest of the transports are used up.
+  - **Failure:** all transports are lost, and the defenders lose one population per troop
+    (to a minimum of 1).
 - **Research** (`research.ts`, `modifiers.ts`, tree and numbers in `data/techs.ts`):
   - An empire works on one tech at a time (`Empire.researching`, set with the
     `setResearch` command; `null` stops). Its labs' daily points are added at the daily

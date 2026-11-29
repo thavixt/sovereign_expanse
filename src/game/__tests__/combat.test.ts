@@ -215,7 +215,8 @@ describe('invasion', () => {
     expect(planet.colony).toMatchObject({ owner: s.playerId, population: 2, construction: [], shipQueue: [], defense: 0 })
     expect(planet.surface.map((t) => t.building)).toEqual(buildings)
     expect(after.fleets['mine' as FleetId].ships.map((sh) => sh.type)).toEqual(['frigate'])
-    const params = { planet: planetId, troops: TROOPS_PER_TRANSPORT, defenders: 4 }
+    // 5 troops against 4: one survives, not enough to crew a transport.
+    const params = { planet: planetId, troops: TROOPS_PER_TRANSPORT, defenders: 4, survivors: 1, transports: 0 }
     const invasionLog = after.log.filter((e) => e.message.key === 'log.colonyCaptured' || e.message.key === 'log.colonyLost')
     expect(invasionLog.map((e) => [e.empireId, e.message])).toEqual([
       [s.playerId, { key: 'log.colonyCaptured', params }],
@@ -225,6 +226,30 @@ describe('invasion', () => {
     expect(after.empires[rival].eliminatedAt).toBe(s.tick)
     // The captured system is now the player's to see.
     expect(after.empires[s.playerId].knowledge[planet.systemId]).toBe('visible')
+  })
+
+  it('brings survivors back aboard, more the bigger the edge over the defenders', () => {
+    // 4 transports (20 troops) against 4 defenders: 16 survive, crewing 3 transports.
+    const { s, planetId } = landing(4, 4)
+    const damaged = edit(s, (d) => void (d.fleets['mine' as FleetId].ships[0].hull = 5))
+    const after = run(damaged, { type: 'invade', empireId: s.playerId, fleetId: 'mine' as FleetId, planetId })
+    const ships = after.fleets['mine' as FleetId].ships
+    expect(ships.filter((sh) => sh.type === 'troopTransport')).toHaveLength(3)
+    // The damaged transport is the one left behind.
+    expect(ships.some((sh) => sh.id === damaged.fleets['mine' as FleetId].ships[0].id)).toBe(false)
+    expect(after.log.find((e) => e.message.key === 'log.colonyCaptured')!.message.params).toMatchObject({ survivors: 16, transports: 3 })
+    // A narrow win leaves fewer: 20 troops against 14 defenders, 6 survive, one crew.
+    const narrow = landing(4, 14)
+    const close = run(narrow.s, { type: 'invade', empireId: s.playerId, fleetId: 'mine' as FleetId, planetId: narrow.planetId })
+    expect(close.fleets['mine' as FleetId].ships.filter((sh) => sh.type === 'troopTransport')).toHaveLength(1)
+  })
+
+  it('keeps a fleet of transports alone when survivors crew some of them', () => {
+    const { s, planetId } = landing(3, 2)
+    const only = edit(s, (d) => void (d.fleets['mine' as FleetId].ships = d.fleets['mine' as FleetId].ships.filter((sh) => sh.type === 'troopTransport')))
+    const after = run(only, { type: 'invade', empireId: s.playerId, fleetId: 'mine' as FleetId, planetId })
+    // 15 troops against 2: 13 survive, two crews.
+    expect(after.fleets['mine' as FleetId].ships).toHaveLength(2)
   })
 
   it('loses the troops when the defenders hold, but costs them population', () => {
