@@ -1,7 +1,6 @@
 game screen:
 
 - options dialog in-game:
-  - auto-save (every 10/25/100 in-game days, default 25)
   - auto-save on focus lost (default on)
   - simulated fleet battles (default on)
   - implement 2d fleet combat with ships

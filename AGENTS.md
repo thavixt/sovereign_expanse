@@ -186,6 +186,8 @@ research (the tech tree, its effects and the research panel), and the computer r
     system where another of theirs is stopped, the store merges them with ordinary
     `mergeFleets` commands (`arrivalMerges` in `game/autoMerge.ts`). Only arrivals count,
     so a fleet split on purpose stays split. The selection follows the merged fleet.
+  - **Save every** 10 / 25 / 100 game days (default 25): the autosave interval
+    (`settings.autosaveDays`, used by `isAutosaveDue` in the store's `advance`).
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
 
@@ -438,7 +440,8 @@ a later goal.
   (AI vs AI games finish without errors).
 - **Persistence:** `src/persistence.ts` is the only code touching storage, and every call
   is wrapped in try/catch. The game is saved to `localStorage`
-  (`sovereign-expanse.savedGame`) every 10 game days and whenever the page may stop
+  (`sovereign-expanse.savedGame`) every 25 game days by default (an option: 10 / 25 / 100) and
+  whenever the page may stop
   (`visibilitychange` → hidden, `pagehide`, `blur`). If saves outgrow localStorage,
   move to IndexedDB (a medium galaxy is about 115 KB; a test keeps a large one under 1 MB).
   `src/game/save.ts` owns the format `{ version: SAVE_VERSION, state }`;
@@ -447,7 +450,7 @@ a later goal.
   (`deserializeGame` returns null for anything wrong); extend the checks in `save.ts`
   together with `GameState`.
   - There is one save slot. The store saves when a game starts (so a new game replaces
-    the old save), every `AUTOSAVE_DAYS` = 10 game days in `advance`, and on "Main menu",
+    the old save), every `settings.autosaveDays` game days in `advance`, and on "Main menu",
     which needs no confirmation because it saves. `GameScreen` installs
     `saveWhenLeaving`.
   - The start screen reads the save once and offers Continue. A continued game opens

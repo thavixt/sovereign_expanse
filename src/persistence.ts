@@ -10,12 +10,9 @@ import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings'
 
 const KEY = 'sovereign-expanse.savedGame'
 
-/** The game is saved every this many game days (and whenever the page may stop). */
-export const AUTOSAVE_DAYS = 10
-
-/** True if a step from `before` to `after` crossed an autosave point. */
-export const isAutosaveDue = (before: GameState, after: GameState): boolean => {
-  const interval = AUTOSAVE_DAYS * TICKS_PER_DAY
+/** True if a step from `before` to `after` crossed an autosave point (every `days` game days, an option). */
+export const isAutosaveDue = (before: GameState, after: GameState, days: number): boolean => {
+  const interval = days * TICKS_PER_DAY
   return Math.floor(after.tick / interval) > Math.floor(before.tick / interval)
 }
 

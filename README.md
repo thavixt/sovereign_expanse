@@ -79,8 +79,8 @@ The full rules are under **How to play** on the start screen.
 | Pause / resume                 | Space (resumes at the last speed used)                |
 | Set the speed                  | 0 pause, 1 / 2 / 4 for 1×, 2×, 4×, or the top bar buttons |
 | Research panel                 | R, or the research counter in the top bar             |
-| Options                        | ⚙ in the top bar (e.g. merging fleets that meet)      |
-| Save and leave                 | "Main menu" (it also saves every 10 days and on exit) |
+| Options                        | ⚙ in the top bar (merging fleets, autosave interval, …) |
+| Save and leave                 | "Main menu" (it also saves every 25 days, see Options, and on exit) |
 | Resume a saved game            | "Continue" on the start screen                        |
 | See the results again          | "Results" in the top bar, after the game has ended    |
 | Close a panel                  | Esc                                                   |

@@ -3,7 +3,7 @@ import { TICKS_PER_DAY } from '../game/data/time'
 import { newGame } from '../game/__tests__/helpers'
 import { stepMany } from '../game/step'
 import type { GameState } from '../game/types'
-import { AUTOSAVE_DAYS, clearSavedGame, isAutosaveDue, loadSavedGame, loadSettings, saveGame, saveSettings, saveWhenLeaving } from '../persistence'
+import { clearSavedGame, isAutosaveDue, loadSavedGame, loadSettings, saveGame, saveSettings, saveWhenLeaving } from '../persistence'
 import { DEFAULT_SETTINGS } from '../settings'
 import { useGameStore } from '../store/gameStore'
 
@@ -100,13 +100,15 @@ describe('persistence', () => {
     expect(storage.data.has(KEY)).toBe(false)
   })
 
-  it(`is due for an autosave every ${AUTOSAVE_DAYS} game days`, () => {
+  it(`is due for an autosave every few game days (an option)`, () => {
     const s = newGame()
-    const interval = AUTOSAVE_DAYS * TICKS_PER_DAY
-    expect(isAutosaveDue(s, { ...s, tick: interval - 1 })).toBe(false)
-    expect(isAutosaveDue(s, { ...s, tick: interval })).toBe(true)
-    expect(isAutosaveDue({ ...s, tick: interval }, { ...s, tick: interval + 5 })).toBe(false)
-    expect(isAutosaveDue({ ...s, tick: interval - 3 }, { ...s, tick: 3 * interval })).toBe(true)
+    const interval = 25 * TICKS_PER_DAY
+    expect(isAutosaveDue(s, { ...s, tick: interval - 1 }, 25)).toBe(false)
+    expect(isAutosaveDue(s, { ...s, tick: interval }, 25)).toBe(true)
+    expect(isAutosaveDue({ ...s, tick: interval }, { ...s, tick: interval + 5 }, 25)).toBe(false)
+    expect(isAutosaveDue({ ...s, tick: interval - 3 }, { ...s, tick: 3 * interval }, 25)).toBe(true)
+    expect(isAutosaveDue(s, { ...s, tick: 10 * TICKS_PER_DAY }, 10)).toBe(true)
+    expect(isAutosaveDue(s, { ...s, tick: 99 * TICKS_PER_DAY }, 100)).toBe(false)
   })
 })
 
@@ -118,7 +120,7 @@ describe('game store saving', () => {
     store.newGame(options)
     expect(loadSavedGame()).toEqual(useGameStore.getState().game)
 
-    const interval = AUTOSAVE_DAYS * TICKS_PER_DAY
+    const interval = DEFAULT_SETTINGS.autosaveDays * TICKS_PER_DAY
     useGameStore.getState().advance(interval - 1)
     expect(loadSavedGame()!.tick).toBe(0)
     useGameStore.getState().advance(1)
@@ -167,6 +169,10 @@ describe('options', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
     saveSettings({ ...DEFAULT_SETTINGS, autoMergeFleets: false })
     expect(loadSettings().autoMergeFleets).toBe(false)
+    saveSettings({ ...DEFAULT_SETTINGS, autosaveDays: 100 })
+    expect(loadSettings().autosaveDays).toBe(100)
+    storage.setItem('sovereign-expanse.settings', '{"autosaveDays":7}')
+    expect(loadSettings().autosaveDays).toBe(DEFAULT_SETTINGS.autosaveDays)
     storage.setItem('sovereign-expanse.settings', '{"autoMergeFleets":"yes"}')
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
     storage.setItem('sovereign-expanse.settings', 'not json')

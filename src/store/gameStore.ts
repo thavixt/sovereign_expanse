@@ -182,7 +182,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         if (merge.type === 'mergeFleets' && selectedFleetId === merge.otherFleetId) selectedFleetId = merge.fleetId
       }
     }
-    if (isAutosaveDue(game, next)) saveGame(next, 'autosave')
+    if (isAutosaveDue(game, next, settings.autosaveDays)) saveGame(next, 'autosave')
     const pause = shouldAutoPause(game, next)
     // A selected fleet can disappear (colony ship used up, destroyed in battle).
     set({

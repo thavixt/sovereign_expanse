@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGameStore } from '../store/gameStore'
+import { AUTOSAVE_INTERVALS } from '../settings'
+import SegmentedControl from './ui/SegmentedControl'
 import Toggle from './ui/Toggle'
 
 /** One option: its name and explanation, and its control on the right. */
@@ -45,6 +47,15 @@ export default function OptionsDialog() {
         <ul className="divide-y divide-slate-800">
           <OptionRow id="opt-merge" title={t('options.autoMerge')} hint={t('options.autoMergeHint')}>
             <Toggle checked={settings.autoMergeFleets} onChange={(v) => updateSettings({ autoMergeFleets: v })} label={t('options.autoMerge')} />
+          </OptionRow>
+          <OptionRow id="opt-autosave" title={t('options.autosave')} hint={t('options.autosaveHint')}>
+            <div className="w-40 shrink-0" role="group" aria-labelledby="opt-autosave">
+              <SegmentedControl
+                value={settings.autosaveDays}
+                options={AUTOSAVE_INTERVALS.map((days) => ({ value: days, label: t('options.autosaveDays', { count: days }) }))}
+                onChange={(days) => updateSettings({ autosaveDays: days })}
+              />
+            </div>
           </OptionRow>
         </ul>
       </div>

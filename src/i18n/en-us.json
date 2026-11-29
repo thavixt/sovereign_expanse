@@ -342,7 +342,7 @@
       "timeTitle": "Time",
       "time": "The galaxy runs in real time: at 1× speed one game day passes every second, and 2× and 4× are faster. Pause whenever you want (Space); you can give orders while paused. The game also pauses by itself when a battle starts, when one of your colonies is besieged, when you lose a colony and when a research project is done.",
       "saveTitle": "Saving",
-      "save": "The game saves itself in your browser every {{days}} days and whenever you leave the page or return to the main menu. Choose Continue on the start screen to carry on. Starting a new game replaces the saved one.",
+      "save": "The game saves itself in your browser every {{days}} game days (you can change that in Options) and whenever you leave the page or return to the main menu. Choose Continue on the start screen to carry on. Starting a new game replaces the saved one.",
       "rivalsTitle": "Rival empires",
       "rivals": "The computer rivals play by the same rules as you and see only what their own colonies and ships see. They explore, settle new worlds, research and build fleets. Once a rival has found one of your colonies and its fleet is clearly stronger than the defenses it has seen there, it attacks: it besieges the colony and invades with Troop Transports. Difficulty decides how strong a rival must feel before it attacks, how big a fleet it keeps, and how soon it can first attack (day {{easy}} on easy, {{normal}} on normal, {{hard}} on hard). Hard rivals also produce more."
     },
@@ -473,6 +473,10 @@
     "title": "Options",
     "close": "Close",
     "autoMerge": "Merge fleets that meet",
-    "autoMergeHint": "When one of your fleets arrives where another of yours is stopped, they join into one fleet. Fleets you split up stay split."
+    "autoMergeHint": "When one of your fleets arrives where another of yours is stopped, they join into one fleet. Fleets you split up stay split.",
+    "autosave": "Save every",
+    "autosaveHint": "How often the game saves itself, in game days. It also saves when you return to the main menu.",
+    "autosaveDays_one": "{{count}} day",
+    "autosaveDays_other": "{{count}}"
   }
 }

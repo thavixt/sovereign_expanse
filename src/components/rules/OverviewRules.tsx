@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { AI_AGGRESSION } from '../../game/data/ai'
 import { HOMEWORLD_POPULATION, START_ALLOYS, START_CREDITS } from '../../game/data/empires'
-import { AUTOSAVE_DAYS } from '../../persistence'
+import { DEFAULT_SETTINGS } from '../../settings'
 import RulesSection from './RulesSection'
 
 export default function OverviewRules() {
@@ -35,7 +35,7 @@ export default function OverviewRules() {
         <p>{t('rules.overview.time')}</p>
       </RulesSection>
       <RulesSection title={t('rules.overview.saveTitle')}>
-        <p>{t('rules.overview.save', { days: AUTOSAVE_DAYS })}</p>
+        <p>{t('rules.overview.save', { days: DEFAULT_SETTINGS.autosaveDays })}</p>
       </RulesSection>
     </div>
   )
