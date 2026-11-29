@@ -17,6 +17,8 @@ const SELECTION_COLOR = 0x7dd3fc
 const BATTLE_COLOR = 0xf87171
 const LABEL_VISIBLE = 0xe2e8f0
 const LABEL_EXPLORED = 0x94a3b8
+/** Ring segments of planets nobody holds. */
+const FREE_PLANET_COLOR = 0x94a3b8
 /** Clicks within this many screen px of a star select it. */
 const HIT_RADIUS = 20
 /** Fleet marker size (map units at zoom 1; scaled like the stars). Spacing, offset and click area follow it. */
@@ -35,7 +37,7 @@ interface SystemView {
   body: Graphics
   label: Text
   /** What the body and label were last drawn for. */
-  drawn: { knowledge: SystemKnowledge; owner: number | null } | null
+  drawn: { knowledge: SystemKnowledge; owner: number | null; ring: string } | null
 }
 
 const labelStyle = new TextStyle({
@@ -46,7 +48,7 @@ const labelStyle = new TextStyle({
   dropShadow: { color: 0x000000, alpha: 0.9, blur: 3, distance: 0 },
 })
 
-/** Owner of each system: the empire of its first colony. */
+/** Owner of each system (its label colour): the empire of its first colony. */
 function systemOwners(planets: Record<PlanetId, Planet>): Map<SystemId, EmpireId> {
   const owners = new Map<SystemId, EmpireId>()
   for (const p of Object.values(planets)) if (p.colony && !owners.has(p.systemId)) owners.set(p.systemId, p.colony.owner)
@@ -300,6 +302,24 @@ export class GalaxyRenderer {
     }
   }
 
+  /**
+   * The ring around a colonised system, split into one arc per planet, starting at the top:
+   * each in its holder's colour, faint for planets nobody holds.
+   */
+  private drawRing(g: Graphics, colors: (number | null)[]): void {
+    const radius = 12
+    const n = colors.length
+    const gap = n > 1 ? 0.22 : 0
+    const span = (Math.PI * 2) / n
+    colors.forEach((color, i) => {
+      const start = -Math.PI / 2 + i * span + gap / 2
+      const end = start + span - gap
+      g.moveTo(Math.cos(start) * radius, Math.sin(start) * radius)
+        .arc(0, 0, radius, start, end)
+        .stroke(color === null ? { width: 1.5, color: FREE_PLANET_COLOR, alpha: 0.35 } : { width: 2.2, color, alpha: 0.95 })
+    })
+  }
+
   private drawSystems(game: GameState, zoomChanged: boolean): void {
     const scale = this.bodyScale
     for (const s of Object.values(game.systems)) {
@@ -307,8 +327,12 @@ export class GalaxyRenderer {
       const knowledge = this.knowledge(s.id)
       const ownerId = knowledge === 'visible' ? this.owners.get(s.id) : undefined
       const owner = ownerId ? game.empires[ownerId].color : null
-      if (view.drawn?.knowledge !== knowledge || view.drawn.owner !== owner) {
-        view.drawn = { knowledge, owner }
+      // The ring: one arc per planet (in orbit order), in the colour of the empire holding it.
+      const holders = knowledge === 'visible' ? s.planetIds.map((pid) => game.planets[pid].colony?.owner ?? null) : []
+      const ringColors = holders.map((id) => (id ? game.empires[id].color : null))
+      const ring = ringColors.join(',')
+      if (view.drawn?.knowledge !== knowledge || view.drawn.owner !== owner || view.drawn.ring !== ring) {
+        view.drawn = { knowledge, owner, ring }
         const g = view.body.clear()
         if (knowledge === 'unknown') {
           g.circle(0, 0, 2.5).fill({ color: UNKNOWN_STAR_COLOR, alpha: 0.9 })
@@ -317,7 +341,7 @@ export class GalaxyRenderer {
           g.circle(0, 0, 18).fill({ color, alpha: 0.07 })
           g.circle(0, 0, 10).fill({ color, alpha: 0.16 })
           g.circle(0, 0, 5).fill({ color })
-          if (owner !== null) g.circle(0, 0, 12).stroke({ width: 2, color: owner, alpha: 0.95 })
+          if (owner !== null) this.drawRing(g, ringColors)
         }
         view.label.visible = knowledge !== 'unknown'
         view.label.tint = owner ?? (knowledge === 'visible' ? LABEL_VISIBLE : LABEL_EXPLORED)
