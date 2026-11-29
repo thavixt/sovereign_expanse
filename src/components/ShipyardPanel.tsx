@@ -15,6 +15,9 @@ interface Props {
   editable: boolean
 }
 
+/** Ships queued by one Ctrl-click. */
+const BATCH_SIZE = 5
+
 export default function ShipyardPanel({ planet, empire, working, editable }: Props) {
   const { t } = useTranslation()
   const { issue } = useGameStore.getState()
@@ -22,8 +25,13 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
   const repeat = planet.colony!.repeatShip
   const build = (ship: ShipType) => issue({ type: 'buildShip', empireId: empire.id, planetId: planet.id, ship })
   const setRepeat = (ship: ShipType | null) => issue({ type: 'setRepeatShip', empireId: empire.id, planetId: planet.id, ship })
-  // Click: one ship. Shift-click: build it continuously (or stop, if it already is).
+  // Click: one ship. Ctrl/Cmd-click: five (as many as can be paid for). Shift-click: build it
+  // continuously (or stop, if it already is).
   const onShipClick = (ship: ShipType, e: React.MouseEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+      for (let i = 0; i < BATCH_SIZE; i++) if (!build(ship)) break
+      return
+    }
     if (!e.shiftKey) {
       build(ship)
       return

@@ -72,6 +72,7 @@ The full rules are under **How to play** on the start screen.
 | Send the selected fleet        | Right-click the destination system                    |
 | Open a planet                  | Click it in the system panel                          |
 | Build on a planet              | Pick a building in the planet view, then a free tile  |
+| Queue five of a ship           | Ctrl-click it in the shipyard                          |
 | Build a ship continuously      | Shift-click it in the shipyard (Shift-click again to stop) |
 | Attack                         | Send warships to an enemy system; battles fight daily |
 | Invade                         | With the planet's defense at 0, "Invade" in the fleet panel (needs Troop Transports) |

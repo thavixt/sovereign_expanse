@@ -159,7 +159,7 @@
     "besieged": "Besieged: production and construction have stopped.",
     "daysShort_one": "{{count}} day",
     "daysShort_other": "{{count}} days",
-    "shipButtonHint": "Click to build one. Shift-click to build continuously (Shift-click again to stop).",
+    "shipButtonHint": "Click to build one, Ctrl-click to queue five. Shift-click to build continuously (Shift-click again to stop).",
     "repeating": "Building {{ship}} continuously",
     "stopRepeating": "Stop"
   },

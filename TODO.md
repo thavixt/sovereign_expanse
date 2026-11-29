@@ -6,7 +6,6 @@ game screen:
 
 production / planets:
 
-- ctrl-click to queue production of 5 of the specific unit
 
 fleet management:
 
