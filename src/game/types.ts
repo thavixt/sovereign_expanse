@@ -248,6 +248,11 @@ export interface GameState {
   outcome: { result: GameResult; tick: number } | null
   /** Memory of each computer-controlled empire. */
   ai: Record<EmpireId, AiMemory>
+  /**
+   * Ship battles waiting for the player to fight them in 2D (when simulated fleet battles
+   * are turned off). Time stands still until they are resolved ('resolveBattle').
+   */
+  pendingBattles: SystemId[]
 }
 
 export type GameResult = 'victory' | 'defeat'
@@ -290,6 +295,8 @@ export type Command =
   | { type: 'colonise'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
   | { type: 'invade'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
   | { type: 'setResearch'; empireId: EmpireId; tech: TechId | null }
+  /** The result of a battle fought in 2D: the final hull of the ships that fought (0 or less: destroyed). */
+  | { type: 'resolveBattle'; empireId: EmpireId; systemId: SystemId; hulls: Record<ShipId, number> }
   | { type: 'splitFleet'; empireId: EmpireId; fleetId: FleetId; shipIds: ShipId[] }
   | { type: 'mergeFleets'; empireId: EmpireId; fleetId: FleetId; otherFleetId: FleetId }
 

@@ -60,6 +60,13 @@ export default function OptionsDialog() {
           <OptionRow id="opt-focus" title={t('options.saveOnFocusLoss')} hint={t('options.saveOnFocusLossHint')}>
             <Toggle checked={settings.saveOnFocusLoss} onChange={(v) => updateSettings({ saveOnFocusLoss: v })} label={t('options.saveOnFocusLoss')} />
           </OptionRow>
+          <OptionRow id="opt-battles" title={t('options.simulatedFleetBattles')} hint={t('options.simulatedFleetBattlesHint')}>
+            <Toggle
+              checked={settings.simulatedFleetBattles}
+              onChange={(v) => updateSettings({ simulatedFleetBattles: v })}
+              label={t('options.simulatedFleetBattles')}
+            />
+          </OptionRow>
         </ul>
       </div>
     </div>

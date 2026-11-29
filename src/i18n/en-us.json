@@ -244,7 +244,10 @@
     "eliminated": "Your empire is out of the game.",
     "unknownTech": "There is no such technology.",
     "techResearched": "{{tech}} is already researched.",
-    "techLocked": "Research {{tech}} first."
+    "techLocked": "Research {{tech}} first.",
+    "noPendingBattle": "There is no battle waiting here.",
+    "invalidBattleResult": "That battle result doesn’t match the ships in the system.",
+    "fleetInBattle": "That fleet is in a battle waiting to be fought."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -388,7 +391,7 @@
     },
     "combat": {
       "battlesTitle": "Battles",
-      "battles": "Every empire is at war with every other. Once a day, stopped fleets fight enemy fleets and enemy colonies in the same system. Each side deals its total attack (±{{spread}}%), split over the enemy’s ships and planetary defense by their hull. Ships at 0 hull are destroyed. Each battle ends with a report in the event log.",
+      "battles": "Every empire is at war with every other. Once a day, stopped fleets fight enemy fleets and enemy colonies in the same system. Each side deals its total attack (±{{spread}}%), split over the enemy’s ships and planetary defense by their hull. Ships at 0 hull are destroyed. Each battle ends with a report in the event log. In Options you can switch simulated fleet battles off and command battles between your ships and enemy ships yourself, in 2D.",
       "defenseTitle": "Planetary defense",
       "defense": "Every colony has {{base}} defense, plus {{battery}} for each staffed Defense Battery, and shoots back at enemy ships. It recovers {{regen}} a day while no enemy fleet is in orbit.",
       "siegeTitle": "Sieges",
@@ -479,6 +482,23 @@
     "autosaveDays_one": "{{count}} day",
     "autosaveDays_other": "{{count}}",
     "saveOnFocusLoss": "Save when switching away",
-    "saveOnFocusLossHint": "Save the game when this window loses focus or the tab is hidden. Closing or reloading the page always saves."
+    "saveOnFocusLossHint": "Save the game when this window loses focus or the tab is hidden. Closing or reloading the page always saves.",
+    "simulatedFleetBattles": "Simulated fleet battles",
+    "simulatedFleetBattlesHint": "On: battles are fought out on their own, a round a day. Off: when your ships meet enemy ships, the game pauses and you command the battle yourself in 2D. Rival-against-rival battles and fights with planets stay simulated."
+  },
+  "tactical": {
+    "title": "Battle of {{system}}",
+    "ships_one": "{{count}} ship",
+    "ships_other": "{{count}} ships",
+    "lost_one": "{{count}} lost",
+    "lost_other": "{{count}} lost",
+    "pause": "Pause (Space)",
+    "resume": "Resume (Space)",
+    "speed": "Speed {{speed}}×",
+    "selectAll": "Select all",
+    "autoResolve": "Auto-resolve",
+    "withdraw": "Withdraw",
+    "hint": "Click or drag to select your ships (Shift adds). Right-click to move them, right-click an enemy ship to attack it. Ships without orders engage the nearest enemy. Withdraw ends the battle and sends your ships to your nearest colony.",
+    "continue": "Continue"
   }
 }

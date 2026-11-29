@@ -164,6 +164,7 @@ export function createGame(rawOptions: GameOptions): GameState {
     battles: {},
     battleReports: [],
     outcome: null,
+    pendingBattles: [],
     ai: Object.fromEntries(empireOrder.filter((id) => !empires[id].isPlayer).map((id) => [id, emptyMemory()])),
   }
   for (const id of empireOrder) {

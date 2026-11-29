@@ -1,8 +1,6 @@
 game screen:
 
 - options dialog in-game:
-  - simulated fleet battles (default on)
-  - implement 2d fleet combat with ships
   - simulated planetary combat (default on)
     - TODO: implement 2d planatery combat with tanks
 

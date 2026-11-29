@@ -29,6 +29,7 @@ import type {
   Planet,
   PlanetId,
   ShipCounts,
+  ShipId,
   SystemId,
 } from './types'
 
@@ -275,16 +276,79 @@ function repairShips(state: GameState): GameState {
 }
 
 /** The daily combat phase: battles everywhere, then defense regeneration and repairs. */
-export function dailyCombat(state: GameState): GameState {
+export function dailyCombat(state: GameState, tacticalEmpire: EmpireId | null = null): GameState {
   const rng = new Rng(state.rng)
   let s = state
   const systems = new Set<SystemId>(Object.keys(state.battles) as SystemId[])
   for (const fleet of Object.values(state.fleets)) if (isDocked(fleet)) systems.add(fleet.systemId)
   // Fixed order (by system id) so the RNG draws are always the same.
-  for (const systemId of [...systems].sort()) s = fightRound(s, systemId, rng)
+  const pending: SystemId[] = []
+  for (const systemId of [...systems].sort()) {
+    // The player fights ship battles in 2D (an option): leave this one for them.
+    if (tacticalEmpire && isShipBattle(s, systemId, tacticalEmpire)) {
+      pending.push(systemId)
+      continue
+    }
+    s = fightRound(s, systemId, rng)
+  }
+  for (const systemId of pending) {
+    for (const empireId of presenceIn(s, systemId).keys()) {
+      s = logEvent(s, empireId, { key: 'log.battleStarted', params: { system: systemId } }, systemId)
+    }
+  }
   s = regenerateDefenses(s)
   s = repairShips(s)
-  return { ...s, rng: rng.state }
+  return { ...s, rng: rng.state, ...(pending.length > 0 ? { pendingBattles: [...s.pendingBattles, ...pending] } : {}) }
+}
+
+/**
+ * True if the empire's ships meet another empire's ships in the system and someone among
+ * them is armed: a ship battle, which the player may fight in 2D instead of simulated.
+ */
+export function isShipBattle(state: GameState, systemId: SystemId, empireId: EmpireId): boolean {
+  const presence = presenceIn(state, systemId)
+  const own = presence.get(empireId)
+  if (!own || own.fleets.length === 0) return false
+  let enemyShips = false
+  let armed = fleetsAttack(state, own.fleets) > 0
+  for (const [id, other] of presence) {
+    if (id === empireId || other.fleets.length === 0) continue
+    enemyShips = true
+    if (fleetsAttack(state, other.fleets) > 0) armed = true
+  }
+  return enemyShips && armed
+}
+
+/**
+ * The result of a battle fought in 2D: the final hull of the ships that fought (0 or less:
+ * destroyed). Applies the losses, then records the battle like any other (report, log).
+ */
+export function resolveShipBattle(state: GameState, systemId: SystemId, hulls: Readonly<Record<ShipId, number>>): GameState {
+  const presence = presenceIn(state, systemId)
+  let battle = joinBattle(state.battles[systemId] ?? { systemId, startTick: state.tick, rounds: 0, sides: [], shipIds: [] }, presence)
+  const sides = battle.sides.map((side) => ({ ...side }))
+  let s = state
+  for (const [owner, own] of presence) {
+    const side = sides.find((x) => x.empireId === owner)!
+    for (const fleet of own.fleets) {
+      const survivors = []
+      for (const ship of fleet.ships) {
+        const hull = Math.min(ship.hull, hulls[ship.id] ?? ship.hull)
+        if (hull > 0) survivors.push(hull === ship.hull ? ship : { ...ship, hull })
+        else side.lost = addCount(side.lost, ship.type)
+      }
+      const lost = fleet.ships.length - survivors.length
+      if (lost > 0) {
+        const empire = s.empires[owner]
+        s = { ...s, empires: { ...s.empires, [owner]: { ...empire, shipsLost: empire.shipsLost + lost } } }
+      }
+      if (survivors.length === 0) s = withoutFleet(s, fleet.id)
+      else if (lost > 0 || survivors.some((ship, i) => ship !== fleet.ships[i])) s = withFleet(s, { ...fleet, ships: survivors })
+    }
+  }
+  battle = { ...battle, sides, rounds: battle.rounds + 1 }
+  s = { ...s, battles: { ...s.battles, [systemId]: battle }, pendingBattles: s.pendingBattles.filter((id) => id !== systemId) }
+  return endBattle(s, battle)
 }
 
 /** Troops a fleet would land (every Troop Transport). */

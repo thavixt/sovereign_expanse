@@ -11,6 +11,7 @@ import FleetPanel from './FleetPanel'
 import GalaxyCanvas from './GalaxyCanvas'
 import Notice from './Notice'
 import OptionsDialog from './OptionsDialog'
+import TacticalBattleView from './tactical/TacticalBattleView'
 import PlanetView from './PlanetView'
 import SystemPanel from './SystemPanel'
 import TopBar from './TopBar'
@@ -29,6 +30,7 @@ export default function GameScreen() {
   const endScreenOpen = useGameStore((s) => s.endScreenOpen)
   const researchOpen = useGameStore((s) => s.researchOpen)
   const optionsOpen = useGameStore((s) => s.optionsOpen)
+  const pendingBattle = useGameStore((s) => s.game?.pendingBattles[0] ?? null)
 
   useEffect(() => startGameLoop(), [])
   useEffect(
@@ -45,7 +47,8 @@ export default function GameScreen() {
       // Leave browser and system shortcuts (Ctrl+R, Cmd+1, …) alone.
       if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
       const store = useGameStore.getState()
-      if (store.endScreenOpen) return
+      // The end screen and a 2D battle (which has its own keys) take over the keyboard.
+      if (store.endScreenOpen || (store.game?.pendingBattles.length ?? 0) > 0) return
       const gameOver = Boolean(store.game?.outcome)
       if (e.code === 'Space') {
         // Pause, or resume at the last speed used.
@@ -89,6 +92,7 @@ export default function GameScreen() {
       {openReportId !== null && <BattleReportView key={openReportId} reportId={openReportId} />}
       {researchOpen && <ResearchPanel />}
       {optionsOpen && <OptionsDialog />}
+      {pendingBattle && <TacticalBattleView key={pendingBattle} systemId={pendingBattle} />}
       <Notice />
       {endScreenOpen && <EndScreen />}
     </div>

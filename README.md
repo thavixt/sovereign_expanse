@@ -75,6 +75,7 @@ The full rules are under **How to play** on the start screen.
 | Attack                         | Send warships to an enemy system; battles fight daily |
 | Invade                         | With the planet's defense at 0, "Invade" in the fleet panel (needs Troop Transports) |
 | Battle report                  | Click the battle's result in the event log            |
+| Command a battle yourself      | Options → "Simulated fleet battles" off: click/drag to select, right-click to move or attack |
 | Show / hide the event log      | "Events" button bottom left / "Hide" on the open log  |
 | Pause / resume                 | Space (resumes at the last speed used)                |
 | Set the speed                  | 0 pause, 1 / 2 / 4 for 1×, 2×, 4×, or the top bar buttons |

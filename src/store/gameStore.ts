@@ -7,8 +7,10 @@ import { createGame } from '../game/setup'
 import { stepMany } from '../game/step'
 import { isAutosaveDue, loadSettings, saveGame, saveSettings } from '../persistence'
 import { arrivalMerges } from '../game/autoMerge'
+import { hopDistances } from '../game/graph'
+import { coloniesOf, fleetsAt } from '../game/state'
 import type { Settings } from '../settings'
-import type { Command, FleetId, GameMessage, GameOptions, GameSpeed, GameState, PlanetId, SystemId } from '../game/types'
+import type { Command, FleetId, GameMessage, GameOptions, GameSpeed, GameState, PlanetId, ShipId, SystemId } from '../game/types'
 
 export interface GameStore {
   game: GameState | null
@@ -66,8 +68,20 @@ export interface GameStore {
   setEndScreenOpen: (open: boolean) => void
   setResearchOpen: (open: boolean) => void
   setOptionsOpen: (open: boolean) => void
+  /** Ends the waiting 2D battle with its result; `withdraw` also sends the player's surviving ships away. */
+  resolveBattle: (hulls: Record<ShipId, number>, withdraw: boolean) => void
   /** Changes some options and keeps them (in the browser, not in the game). */
   updateSettings: (change: Partial<Settings>) => void
+}
+
+/** The player's nearest colony system other than `from`, by lanes (where withdrawing ships go). */
+function retreatTarget(game: GameState, from: SystemId): SystemId | null {
+  const hops = hopDistances(game.systems, from)
+  const options = coloniesOf(game, game.playerId)
+    .map((p) => p.systemId)
+    .filter((id) => id !== from && hops.has(id))
+    .sort((a, b) => hops.get(a)! - hops.get(b)! || a.localeCompare(b))
+  return options[0] ?? null
 }
 
 /** Events that pause the game for the player (settings to turn each off come later). */
@@ -173,8 +187,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   advance: (ticks) => {
     const { game, settings } = get()
     let { selectedFleetId } = get()
-    if (!game || ticks <= 0) return
-    let next = stepMany(game, ticks)
+    // Time stands still while a 2D battle waits for the player.
+    if (!game || ticks <= 0 || game.pendingBattles.length > 0) return
+    let next = stepMany(game, ticks, undefined, settings.simulatedFleetBattles ? null : game.playerId)
     // Option: the player's fleets that meet merge (ordinary merge orders, as if clicked).
     if (settings.autoMergeFleets) {
       for (const merge of arrivalMerges(game, next, next.playerId)) {
@@ -187,7 +202,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     // A selected fleet can disappear (colony ship used up, destroyed in battle).
     set({
       game: next,
-      ...(pause ? { speed: 0 } : {}),
+      ...(pause || next.pendingBattles.length > 0 ? { speed: 0 } : {}),
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
       selectedFleetId: selectedFleetId && next.fleets[selectedFleetId] ? selectedFleetId : null,
     })
@@ -233,6 +248,21 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   setResearchOpen: (open) => set({ researchOpen: open }),
 
   setOptionsOpen: (open) => set({ optionsOpen: open }),
+
+  resolveBattle: (hulls, withdraw) => {
+    const { game, issue } = get()
+    const systemId = game?.pendingBattles[0]
+    if (!game || !systemId) return
+    if (!issue({ type: 'resolveBattle', empireId: game.playerId, systemId, hulls })) return
+    if (!withdraw) return
+    // Withdrawing: the surviving ships fall back to the nearest other colony of the player's.
+    const after = get().game!
+    const retreat = retreatTarget(after, systemId)
+    if (!retreat) return
+    for (const fleet of fleetsAt(after, systemId).filter((f) => f.owner === after.playerId)) {
+      issue({ type: 'moveFleet', empireId: after.playerId, fleetId: fleet.id, to: retreat })
+    }
+  },
 
   updateSettings: (change) => {
     const settings = { ...get().settings, ...change }

@@ -191,6 +191,28 @@ research (the tech tree, its effects and the research panel), and the computer r
   - **Save when switching away** (default on): saving on window blur and on the page being
     hidden (`settings.saveOnFocusLoss`, read by `saveWhenLeaving` at the moment it fires).
     Closing or reloading the page (`pagehide`) always saves, whatever the option says.
+  - **Simulated fleet battles** (default on). Off, the player fights ship battles in 2D:
+    - **Which battles:** ones where the player's ships meet enemy ships and someone is
+      armed (`isShipBattle`). Rival-vs-rival battles, and fleets against planets alone,
+      stay simulated.
+    - **In the simulation:** `step(state, aiControls, tacticalEmpire)`; the store passes
+      the player as `tacticalEmpire`. `dailyCombat` doesn't fight such a system that day.
+      It logs `battleStarted` and adds the system to `GameState.pendingBattles`. While any
+      battle waits, `step` returns the state unchanged, so time stands still. Fleets
+      stopped there can't be given orders (`error.fleetInBattle`), for the AI and the
+      player alike, so the battle keeps both sides.
+    - **The fight:** a real-time engine outside the deterministic simulation
+      (`src/tactical/engine.ts`, drawn by `draw.ts`, shown by `TacticalBattleView`).
+      Ships start in lines, armed ones in front. Each fires every second for 0.6 × its
+      daily attack, with a range of 230 (frigate) or 270 (cruiser) battlefield units,
+      and moves at speed × 400 units/s. Unarmed ships keep away from armed enemies, and
+      ships without orders engage the nearest enemy.
+    - **Controls:** click or drag selects, right-click moves or attacks; Space pauses;
+      1× / 2×; Auto-resolve fights it out with every ship on its own.
+    - **Result:** sent back as `resolveBattle` with each ship's final hull.
+      `resolveShipBattle` applies the losses and records the battle like any other
+      (report, log). Hulls can only go down. Withdraw resolves the battle as it stands,
+      then the store orders the player's survivors to their nearest other colony.
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
 
@@ -507,8 +529,9 @@ src/
   components/              // React UI: GameScreen, TopBar, SystemPanel, FleetPanel, PlanetView
                            // (SurfaceGrid, BuildPalette, ShipyardPanel; CompactQueue for both queues),
                            // EventLog,
-                           // BattleReportView, EndScreen, Notice, OptionsDialog, StartScreen, ContinueCard,
+                           // BattleReportView, EndScreen, Notice, OptionsDialog, tactical/ (TacticalBattleView), StartScreen, ContinueCard,
                            // icons.ts, ui/, rules/ (How to play), research/ (ResearchPanel, TechCard)
+  tactical/                // 2D ship battles: engine.ts (simulation, orders, result), draw.ts (canvas)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
   settings.ts              // the player's options: Settings, defaults, parseSettings

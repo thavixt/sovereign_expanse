@@ -1,6 +1,6 @@
 // Player and AI orders. validateCommand explains why an order can't be carried out;
 // applyCommand carries it out, or returns the state unchanged if it is invalid.
-import { invade } from './combat'
+import { invade, resolveShipBattle } from './combat'
 import { BUILDINGS } from './data/buildings'
 import { BASE_DEFENSE } from './data/combat'
 import { TECHS } from './data/techs'
@@ -9,8 +9,8 @@ import { researchBlocker } from './research'
 import { COLONISABLE } from './data/planets'
 import { SHIPS } from './data/ships'
 import { routeTo } from './movement'
-import { addFleet, hostileArmedFleetAt, isBesieged, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
-import type { Colony, Command, Empire, Fleet, GameMessage, GameState, Planet } from './types'
+import { addFleet, fleetsAt, hostileArmedFleetAt, isBesieged, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
+import type { Colony, Command, Empire, Fleet, GameMessage, GameState, Planet, ShipId } from './types'
 import { checkVictory } from './victory'
 import { updateVisibility } from './visibility'
 
@@ -27,6 +27,8 @@ function ownFleet(state: GameState, cmd: { empireId: Empire['id']; fleetId: Flee
   const fleet = state.fleets[cmd.fleetId]
   if (!fleet) return err('notFound')
   if (fleet.owner !== cmd.empireId) return err('notYourFleet')
+  // A battle waiting to be fought in 2D holds every fleet stopped in its system.
+  if (isDocked(fleet) && state.pendingBattles.includes(fleet.systemId)) return err('fleetInBattle')
   return fleet
 }
 
@@ -120,6 +122,14 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (cmd.tech === null) return null
       const blocker = researchBlocker(empire, cmd.tech)
       return blocker ? err(blocker, blocker === 'techLocked' ? { tech: TECHS[cmd.tech].requires! } : { tech: cmd.tech }) : null
+    }
+    case 'resolveBattle': {
+      if (!state.pendingBattles.includes(cmd.systemId)) return err('noPendingBattle')
+      const there = new Map(fleetsAt(state, cmd.systemId).flatMap((f) => f.ships.map((sh) => [sh.id, sh.hull] as const)))
+      for (const [id, hull] of Object.entries(cmd.hulls)) {
+        if (!there.has(id as ShipId) || !Number.isFinite(hull) || hull > there.get(id as ShipId)! + 1e-6) return err('invalidBattleResult')
+      }
+      return null
     }
     case 'invade': {
       const fleet = ownFleet(state, cmd)
@@ -215,6 +225,8 @@ function apply(state: GameState, cmd: Command): GameState {
     }
     case 'invade':
       return invade(state, cmd.fleetId, cmd.planetId)
+    case 'resolveBattle':
+      return resolveShipBattle(state, cmd.systemId, cmd.hulls)
     case 'setResearch':
       return { ...state, empires: { ...state.empires, [empire.id]: { ...empire, researching: cmd.tech } } }
     case 'splitFleet': {
