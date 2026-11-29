@@ -238,7 +238,7 @@ research (the tech tree, its effects and the research panel), and the computer r
   - **Save when switching away** (default on): saving on window blur and on the page being
     hidden (`settings.saveOnFocusLoss`, read by `saveWhenLeaving` at the moment it fires).
     Closing or reloading the page (`pagehide`) always saves, whatever the option says.
-  - **Simulated fleet battles** (default on). Off, the player fights ship battles in 2D:
+  - **Simulated fleet battles** (default off). Off, the player fights ship battles in 2D:
     - **Which battles:** ones where the player's ships meet enemy ships and someone is
       armed (`isShipBattle`). Rival-vs-rival battles, and fleets against planets alone,
       stay simulated.
@@ -260,6 +260,26 @@ research (the tech tree, its effects and the research panel), and the computer r
       `resolveShipBattle` applies the losses and records the battle like any other
       (report, log). Hulls can only go down. Withdraw resolves the battle as it stands,
       then the store orders the player's survivors to their nearest other colony.
+  - **Simulated ground battles** (default off). Off, the player fights invasions on the
+    planet's surface in 2D, as the invader or the defender:
+    - **In the simulation:** the `invade` command has `tactical: true` (the fleet panel sets it
+      for the player; the AI sets it when invading the empire `step` was given as
+      `groundEmpire`, passed through `runAi` in the AI context). The invasion waits in
+      `GameState.pendingInvasions` (fleet and planet) and logs `troopsLanding` /
+      `invadersLanding`. While one waits, time stands still (`isWaiting` in `step.ts`), and
+      the landing fleet takes no orders (`error.fleetInBattle`).
+    - **The fight** (`src/tactical/ground.ts`, drawn by `groundDraw.ts`, shown by
+      `GroundBattleView`): the battlefield is the planet's surface grid, with its buildings.
+      One tank lands per transport (5 troops) on the edge away from the buildings; militia
+      (up to 40 units, sharing the population's troops) garrison the buildings. A unit's hit
+      points and damage scale with its troops. Defenders deal `DEFENDER_FIREPOWER` (8) ×
+      damage, tuned so results stay close to the simulated rule. They hold their posts until
+      an invader comes near any of them, then the whole garrison turns out. Rough ground
+      halves speed. Same controls as ship battles; the invader can also Retreat.
+    - **Result:** sent back as `resolveInvasion` with the troops and defenders left (which
+      can only go down), settled by `settleInvasion` like a simulated invasion: a win
+      captures the colony, survivors reboard, and on a loss or retreat the colony loses the
+      population that fell. A retreat logs `invasionRetreated`.
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
 
@@ -580,9 +600,9 @@ src/
   components/              // React UI: GameScreen, TopBar, SystemPanel, FleetPanel, PlanetView
                            // (SurfaceGrid, BuildPalette, ShipyardPanel, ShipQueue; CompactQueue for both queues, under the grid),
                            // EventLog,
-                           // BattleReportView, EndScreen, Notice, OptionsDialog, AtomicBombDialog, tactical/ (TacticalBattleView), StartScreen, ContinueCard,
+                           // BattleReportView, EndScreen, Notice, OptionsDialog, AtomicBombDialog, tactical/ (TacticalBattleView, GroundBattleView), StartScreen, ContinueCard,
                            // icons.ts, ui/, rules/ (How to play), research/ (ResearchPanel, TechCard)
-  tactical/                // 2D ship battles: engine.ts (simulation, orders, result), draw.ts (canvas)
+  tactical/                // 2D battles: engine.ts + draw.ts (ships), ground.ts + groundDraw.ts (invasions)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
   settings.ts              // the player's options: Settings, defaults, parseSettings

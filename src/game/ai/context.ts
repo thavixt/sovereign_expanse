@@ -22,9 +22,11 @@ export interface AiContext {
   /** Own colony systems with a recently seen enemy force within AI_THREAT_RANGE lanes. */
   threatened: Set<SystemId>
   fleets: { scouts: Fleet[]; colonyShips: Fleet[]; military: Fleet[] }
+  /** The empire that fights its ground battles in 2D (the player, with that option), or null. */
+  groundEmpire: EmpireId | null
 }
 
-export function contextFor(state: GameState, empireId: EmpireId): AiContext {
+export function contextFor(state: GameState, empireId: EmpireId, groundEmpire: EmpireId | null = null): AiContext {
   const empire = state.empires[empireId]
   const memory = state.ai[empireId] ?? emptyMemory()
   const colonies = coloniesOf(state, empireId)
@@ -48,7 +50,7 @@ export function contextFor(state: GameState, empireId: EmpireId): AiContext {
     else fleets.scouts.push(fleet)
   }
 
-  return { state, empire, memory, colonies, capital, hops: hopDistances(state.systems, capital), threatened, fleets }
+  return { state, empire, memory, colonies, capital, hops: hopDistances(state.systems, capital), threatened, fleets, groundEmpire }
 }
 
 /** Applies a command if it is valid (the AI only acts through commands, like the player). */

@@ -12,20 +12,25 @@ import { observe } from './memory'
 const PLANS = [planResearch, planConstruction, planShipyards, planScouts, planColonyShips, planMilitary]
 
 /** One AI empire's decisions, in order (each sees the result of the previous one). */
-export function aiTurn(state: GameState, empireId: EmpireId): GameState {
+export function aiTurn(state: GameState, empireId: EmpireId, groundEmpire: EmpireId | null = null): GameState {
   let s = state
   for (const plan of PLANS) {
     if (s.outcome) break
-    s = plan(contextFor(s, empireId))
+    s = plan(contextFor(s, empireId, groundEmpire))
   }
   return s
 }
 
 /**
  * The daily AI update (call on day boundaries). `controlled` picks the empires the computer
- * plays: the rivals, normally; every empire in AI-vs-AI simulations.
+ * plays: the rivals, normally; every empire in AI-vs-AI simulations. `groundEmpire` fights
+ * its ground battles in 2D: invading it leaves the battle pending.
  */
-export function runAi(state: GameState, controlled: (empire: Empire) => boolean = (e) => !e.isPlayer): GameState {
+export function runAi(
+  state: GameState,
+  controlled: (empire: Empire) => boolean = (e) => !e.isPlayer,
+  groundEmpire: EmpireId | null = null,
+): GameState {
   let s = state
   const day = Math.floor(state.tick / TICKS_PER_DAY)
   state.empireOrder.forEach((id, index) => {
@@ -33,7 +38,7 @@ export function runAi(state: GameState, controlled: (empire: Empire) => boolean 
     if (!controlled(empire) || empire.eliminatedAt !== null || s.outcome) return
     s = observe(s, id)
     // Spread the empires' turns over the cycle so they don't all act on the same day.
-    if (day % AI_TURN_DAYS === index % AI_TURN_DAYS) s = aiTurn(s, id)
+    if (day % AI_TURN_DAYS === index % AI_TURN_DAYS) s = aiTurn(s, id, groundEmpire)
   })
   return s
 }

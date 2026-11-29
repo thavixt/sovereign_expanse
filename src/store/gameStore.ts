@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { applyCommand, validateCommand } from '../game/commands'
 import { describeMessage, gameLog } from '../game/logger'
 import { createGame } from '../game/setup'
-import { stepMany } from '../game/step'
+import { isWaiting, stepMany } from '../game/step'
 import { isAutosaveDue, loadSettings, saveGame, saveSettings } from '../persistence'
 import { arrivalMerges, newShipMerges } from '../game/autoMerge'
 import { hopDistances } from '../game/graph'
@@ -73,6 +73,8 @@ export interface GameStore {
   setBombTargetingOpen: (open: boolean) => void
   /** Ends the waiting 2D battle with its result; `withdraw` also sends the player's surviving ships away. */
   resolveBattle: (hulls: Record<ShipId, number>, withdraw: boolean) => void
+  /** Ends the waiting ground battle with the troops and defenders left (a retreat leaves both). */
+  resolveInvasion: (troopsLeft: number, defendersLeft: number) => void
   /** Changes some options and keeps them (in the browser, not in the game). */
   updateSettings: (change: Partial<Settings>) => void
 }
@@ -194,8 +196,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const { game, settings } = get()
     let { selectedFleetId } = get()
     // Time stands still while a 2D battle waits for the player.
-    if (!game || ticks <= 0 || game.pendingBattles.length > 0) return
-    let next = stepMany(game, ticks, undefined, settings.simulatedFleetBattles ? null : game.playerId)
+    if (!game || ticks <= 0 || isWaiting(game)) return
+    let next = stepMany(
+      game,
+      ticks,
+      undefined,
+      settings.simulatedFleetBattles ? null : game.playerId,
+      settings.simulatedGroundBattles ? null : game.playerId,
+    )
     // The player's new ships join the last fleet of theirs above the planet, and (an option)
     // fleets that meet merge. Ordinary merge orders, as if clicked.
     const merges = [
@@ -213,7 +221,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     // A selected fleet can disappear (colony ship used up, destroyed in battle).
     set({
       game: next,
-      ...(pause || next.pendingBattles.length > 0 ? { speed: 0 } : {}),
+      ...(pause || isWaiting(next) ? { speed: 0 } : {}),
       ...(bombsArrived ? { bombTargetingOpen: true, researchOpen: false } : {}),
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
       selectedFleetId: selectedFleetId && next.fleets[selectedFleetId] ? selectedFleetId : null,
@@ -275,6 +283,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     for (const fleet of fleetsAt(after, systemId).filter((f) => f.owner === after.playerId)) {
       issue({ type: 'moveFleet', empireId: after.playerId, fleetId: fleet.id, to: retreat })
     }
+  },
+
+  resolveInvasion: (troopsLeft, defendersLeft) => {
+    const { game, issue } = get()
+    const pending = game?.pendingInvasions[0]
+    if (!game || !pending) return
+    issue({ type: 'resolveInvasion', empireId: game.playerId, planetId: pending.planetId, troopsLeft, defendersLeft })
   },
 
   updateSettings: (change) => {

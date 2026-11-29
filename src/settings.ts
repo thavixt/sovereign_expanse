@@ -14,6 +14,8 @@ export interface Settings {
   autoMergeFleets: boolean
   /** Battles between your ships and enemy ships are simulated; off: you fight them in 2D. */
   simulatedFleetBattles: boolean
+  /** Invasions (yours, and rivals' of your colonies) are simulated; off: you fight them on the ground in 2D. */
+  simulatedGroundBattles: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   saveOnFocusLoss: true,
   autoMergeFleets: true,
   simulatedFleetBattles: false,
+  simulatedGroundBattles: false,
 }
 
 /** Settings from stored JSON: every valid field is kept, anything missing or wrong falls back to its default. */
@@ -33,6 +36,7 @@ export function parseSettings(text: string | null): Settings {
     const stored = data as Record<string, unknown>
     if (typeof stored.autoMergeFleets === 'boolean') settings.autoMergeFleets = stored.autoMergeFleets
     if (typeof stored.simulatedFleetBattles === 'boolean') settings.simulatedFleetBattles = stored.simulatedFleetBattles
+    if (typeof stored.simulatedGroundBattles === 'boolean') settings.simulatedGroundBattles = stored.simulatedGroundBattles
     if (typeof stored.saveOnFocusLoss === 'boolean') settings.saveOnFocusLoss = stored.saveOnFocusLoss
     if ((AUTOSAVE_INTERVALS as readonly unknown[]).includes(stored.autosaveDays)) settings.autosaveDays = stored.autosaveDays as AutosaveDays
   } catch {

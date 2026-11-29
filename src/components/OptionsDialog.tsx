@@ -76,6 +76,13 @@ export default function OptionsDialog() {
               label={t('options.simulatedFleetBattles')}
             />
           </OptionRow>
+          <OptionRow id="opt-ground" title={t('options.simulatedGroundBattles')} hint={t('options.simulatedGroundBattlesHint')}>
+            <Toggle
+              checked={settings.simulatedGroundBattles}
+              onChange={(v) => updateSettings({ simulatedGroundBattles: v })}
+              label={t('options.simulatedGroundBattles')}
+            />
+          </OptionRow>
         </ul>
       </div>
     </div>

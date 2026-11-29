@@ -1,6 +1,6 @@
 // Player and AI orders. validateCommand explains why an order can't be carried out;
 // applyCommand carries it out, or returns the state unchanged if it is invalid.
-import { invade, resolveShipBattle } from './combat'
+import { defendingTroops, invade, invasionTroops, resolveInvasion, resolveShipBattle, startGroundBattle } from './combat'
 import { BUILDINGS } from './data/buildings'
 import { BASE_DEFENSE } from './data/combat'
 import { TECHS } from './data/techs'
@@ -30,6 +30,8 @@ function ownFleet(state: GameState, cmd: { empireId: Empire['id']; fleetId: Flee
   if (fleet.owner !== cmd.empireId) return err('notYourFleet')
   // A battle waiting to be fought in 2D holds every fleet stopped in its system.
   if (isDocked(fleet) && state.pendingBattles.includes(fleet.systemId)) return err('fleetInBattle')
+  // So does a ground battle its landing fleet.
+  if (state.pendingInvasions.some((p) => p.fleetId === fleet.id)) return err('fleetInBattle')
   return fleet
 }
 
@@ -151,6 +153,18 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!fleet.ships.some((s) => s.type === 'troopTransport')) return err('noTroopTransports')
       if (!planet.colony || planet.colony.owner === cmd.empireId) return err('notEnemyColony')
       if (!isBesieged(state, planet)) return err('notBesieged')
+      if (state.pendingInvasions.some((p) => p.planetId === planet.id)) return err('invasionUnderway')
+      return null
+    }
+    case 'resolveInvasion': {
+      const pending = state.pendingInvasions.find((p) => p.planetId === cmd.planetId)
+      if (!pending) return err('noPendingBattle')
+      const fleet = state.fleets[pending.fleetId]
+      const planet = state.planets[cmd.planetId]
+      // Either side may report it (the player fights it, as invader or defender).
+      if (cmd.empireId !== fleet.owner && cmd.empireId !== planet.colony!.owner) return err('noPendingBattle')
+      const within = (n: number, max: number) => Number.isFinite(n) && n >= 0 && n <= max + 1e-6
+      if (!within(cmd.troopsLeft, invasionTroops(fleet)) || !within(cmd.defendersLeft, defendingTroops(planet))) return err('invalidBattleResult')
       return null
     }
     case 'firePlanetLaser': {
@@ -261,7 +275,9 @@ function apply(state: GameState, cmd: Command): GameState {
       return logEvent(s, cmd.empireId, { key: 'log.colonyFounded', params: { planet: planet.id } }, planet.systemId)
     }
     case 'invade':
-      return invade(state, cmd.fleetId, cmd.planetId)
+      return cmd.tactical ? startGroundBattle(state, cmd.fleetId, cmd.planetId) : invade(state, cmd.fleetId, cmd.planetId)
+    case 'resolveInvasion':
+      return resolveInvasion(state, cmd.planetId, cmd.troopsLeft, cmd.defendersLeft)
     case 'firePlanetLaser':
       return firePlanetLaser(state, cmd.fleetId, cmd.planetId)
     case 'dropAtomicBomb':

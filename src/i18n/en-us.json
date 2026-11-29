@@ -227,7 +227,10 @@
     "colonyShattered": "{{planet}} was shattered by a Planet Cracker! The colony is gone.",
     "atomicBombDropped": "An atomic bomb fell on {{planet}}. Nothing there survived.",
     "colonyBombed": "{{planet}} was destroyed by an atomic bomb!",
-    "bomberDetonated": "A Suicide Bomber of {{empire}} detonated at {{system}}, destroying every enemy ship there."
+    "bomberDetonated": "A Suicide Bomber of {{empire}} detonated at {{system}}, destroying every enemy ship there.",
+    "troopsLanding": "Our troops are landing on {{planet}}.",
+    "invadersLanding": "Enemy troops are landing on {{planet}}!",
+    "invasionRetreated": "Our troops pulled back from {{planet}} ({{troops}} landed against {{defenders}}). {{survivors}} made it back and crew {{transports}} Troop Transports."
   },
   "error": {
     "notFound": "That no longer exists.",
@@ -272,7 +275,8 @@
     "noAtomicBombs": "You have no atomic bombs left.",
     "notBombTarget": "Only enemy colonies can be bombed.",
     "systemUnknown": "You haven’t charted that system.",
-    "planetRuined": "That planet is uninhabitable now."
+    "planetRuined": "That planet is uninhabitable now.",
+    "invasionUnderway": "An invasion of that planet is already underway."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -424,7 +428,7 @@
       "siegeTitle": "Sieges",
       "siege": "A colony whose defense is down to 0 with an enemy fleet in orbit is besieged: it produces nothing, doesn’t grow and doesn’t build.",
       "invadeTitle": "Invasion",
-      "invade": "Bring Troop Transports to a besieged enemy colony and choose Invade. Each transport lands {{troops}} troops. If the troops outnumber the population, the colony is yours, with its buildings and half its people. The invaders lose one troop per defender, so the bigger their edge, the more survive: every {{troops}} survivors crew one of the transports again, which stays with the fleet. If the defenders hold, the troops and their transports are lost, though the fighting still costs the defenders population.",
+      "invade": "Bring Troop Transports to a besieged enemy colony and choose Invade. Each transport lands {{troops}} troops. If the troops outnumber the population, the colony is yours, with its buildings and half its people. The invaders lose one troop per defender, so the bigger their edge, the more survive: every {{troops}} survivors crew one of the transports again, which stays with the fleet. If the defenders hold, the troops and their transports are lost, though the fighting still costs the defenders population. With the Simulated ground battles option off, you fight each invasion yourself on the planet’s surface: one tank lands per transport, the population turns out as militia, and defenders fighting from cover hit hard, so bring more troops than they have.",
       "repairTitle": "Repairs",
       "repair": "Damaged ships repair {{rate}}% of their hull a day in a system with one of your Shipyards.",
       "endTitle": "Knocking empires out",
@@ -516,7 +520,9 @@
     "saveOnFocusLoss": "Save when switching away",
     "saveOnFocusLossHint": "Save the game when this window loses focus or the tab is hidden. Closing or reloading the page always saves.",
     "simulatedFleetBattles": "Simulated fleet battles",
-    "simulatedFleetBattlesHint": "On: battles are fought out on their own, a round a day. Off: when your ships meet enemy ships, the game pauses and you command the battle yourself in 2D. Rival-against-rival battles and fights with planets stay simulated."
+    "simulatedFleetBattlesHint": "On: battles are fought out on their own, a round a day. Off: when your ships meet enemy ships, the game pauses and you command the battle yourself in 2D. Rival-against-rival battles and fights with planets stay simulated.",
+    "simulatedGroundBattles": "Simulated ground battles",
+    "simulatedGroundBattlesHint": "On: invasions are decided at once by troop numbers. Off: when you invade, or a rival invades one of your colonies, the game pauses and you command the battle on the planet’s surface in 2D: tanks against militia."
   },
   "tactical": {
     "title": "Battle of {{system}}",
@@ -549,5 +555,29 @@
     "hint": "Pick a known enemy colony on the map or in the list. The bomb destroys the colony and all its buildings, and the planet stays uninhabitable.",
     "drop": "☢ Drop on {{planet}}",
     "pick": "Pick a target"
+  },
+  "ground": {
+    "title": "Invasion of {{planet}}",
+    "tanks_one": "{{count}} tank",
+    "tanks_other": "{{count}} tanks",
+    "militia_one": "{{count}} militia unit",
+    "militia_other": "{{count}} militia units",
+    "troops_one": "{{count}} troop",
+    "troops_other": "{{count}} troops",
+    "retreat": "Retreat",
+    "hintInvader": "Your tanks have landed. Click or drag to select, right-click to move or attack. Rough ground slows units down. Defenders hold their posts until you come close. Retreat takes the survivors back aboard.",
+    "hintDefender": "Enemy tanks have landed. Click or drag to select your militia, right-click to move or attack. Rough ground slows units down. Hold out: if any defenders remain, the colony stays yours.",
+    "outcome": {
+      "invaders": {
+        "victory": "{{planet}} is ours!",
+        "defeat": "The invasion failed",
+        "draw": "Nobody is left standing"
+      },
+      "defenders": {
+        "victory": "{{planet}} holds!",
+        "defeat": "{{planet}} has fallen",
+        "draw": "Nobody is left standing"
+      }
+    }
   }
 }

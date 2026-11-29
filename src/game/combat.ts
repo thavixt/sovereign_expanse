@@ -567,10 +567,42 @@ export const defendingTroops = (planet: Planet): number => (planet.colony ? plan
 
 /**
  * Lands every Troop Transport of the fleet on the planet (already validated: besieged
- * enemy colony). More troops than defenders captures the colony with its buildings;
- * otherwise the troops are lost, and the fighting still costs the defenders population.
+ * enemy colony), fought out at once. More troops than defenders captures the colony with
+ * its buildings, at a cost of one troop per defender; otherwise the troops are lost, and
+ * the fighting still costs the defenders population.
  */
 export function invade(state: GameState, fleetId: FleetId, planetId: PlanetId): GameState {
+  const troops = invasionTroops(state.fleets[fleetId])
+  const defenders = defendingTroops(state.planets[planetId])
+  const won = troops > defenders
+  const troopsLeft = won ? troops - defenders : 0
+  const defendersLeft = won ? 0 : Math.max(0, defenders - troops * POPULATION_LOSS_PER_TROOP * DEFENDERS_PER_POP)
+  return settleInvasion(state, fleetId, planetId, troopsLeft, defendersLeft)
+}
+
+/** Puts an invasion aside to be fought on the ground in 2D (see resolveInvasion). */
+export function startGroundBattle(state: GameState, fleetId: FleetId, planetId: PlanetId): GameState {
+  const planet = state.planets[planetId]
+  const fleet = state.fleets[fleetId]
+  let s: GameState = { ...state, pendingInvasions: [...state.pendingInvasions, { fleetId, planetId }] }
+  s = logEvent(s, fleet.owner, { key: 'log.troopsLanding', params: { planet: planetId } }, planet.systemId)
+  return logEvent(s, planet.colony!.owner, { key: 'log.invadersLanding', params: { planet: planetId } }, planet.systemId)
+}
+
+/** The 2D ground battle's result: the troops and defenders left standing. */
+export function resolveInvasion(state: GameState, planetId: PlanetId, troopsLeft: number, defendersLeft: number): GameState {
+  const pending = state.pendingInvasions.find((p) => p.planetId === planetId)!
+  const s = { ...state, pendingInvasions: state.pendingInvasions.filter((p) => p !== pending) }
+  return settleInvasion(s, pending.fleetId, planetId, troopsLeft, defendersLeft)
+}
+
+/**
+ * The outcome of a ground battle, however it was fought. The invaders win if no defenders
+ * are left and some troops are. Surviving troops board transports again (whole crews only,
+ * the healthiest ships first); the rest of the transports are used up. If the invaders
+ * lose or retreat, the colony loses the population that fell defending it.
+ */
+function settleInvasion(state: GameState, fleetId: FleetId, planetId: PlanetId, troopsLeft: number, defendersLeft: number): GameState {
   const fleet = state.fleets[fleetId]
   const planet = state.planets[planetId]
   const colony = planet.colony!
@@ -578,11 +610,8 @@ export function invade(state: GameState, fleetId: FleetId, planetId: PlanetId): 
   const defender = colony.owner
   const troops = invasionTroops(fleet)
   const defenders = defendingTroops(planet)
-  const won = troops > defenders
-  // A won fight costs the invaders as many troops as there were defenders, so the share that
-  // survives is 1 − defenders / troops. Survivors board transports again (whole crews
-  // only, the healthiest ships first); a lost fight leaves no one.
-  const survivors = won ? Math.floor(troops - defenders) : 0
+  const won = defendersLeft <= 0 && troopsLeft > 0
+  const survivors = Math.floor(Math.max(0, Math.min(troops, troopsLeft)))
   const crews = Math.floor(survivors / TROOPS_PER_TRANSPORT)
   const transports = fleet.ships.filter((sh) => sh.type === 'troopTransport').sort((a, b) => b.hull - a.hull)
   const back = new Set(transports.slice(0, crews).map((sh) => sh.id))
@@ -603,8 +632,9 @@ export function invade(state: GameState, fleetId: FleetId, planetId: PlanetId): 
     s = logEvent(s, attacker, { key: 'log.colonyCaptured', params }, planet.systemId)
     return logEvent(s, defender, { key: 'log.colonyLost', params }, planet.systemId)
   }
-  const population = Math.max(MIN_POPULATION_AFTER_INVASION, colony.population - troops * POPULATION_LOSS_PER_TROOP)
+  const fallen = Math.max(0, defenders - Math.max(0, defendersLeft)) / DEFENDERS_PER_POP
+  const population = Math.max(MIN_POPULATION_AFTER_INVASION, colony.population - fallen)
   s = withPlanet(s, { ...planet, colony: { ...colony, population: Math.min(colony.population, population) } })
-  s = logEvent(s, attacker, { key: 'log.invasionFailed', params }, planet.systemId)
+  s = logEvent(s, attacker, { key: survivors > 0 ? 'log.invasionRetreated' : 'log.invasionFailed', params }, planet.systemId)
   return logEvent(s, defender, { key: 'log.invasionRepelled', params }, planet.systemId)
 }

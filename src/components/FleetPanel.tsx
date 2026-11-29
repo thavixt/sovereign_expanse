@@ -15,6 +15,7 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
   const { t } = useTranslation()
   const game = useGameStore((s) => s.game)
   const revealMap = useGameStore((s) => s.revealMap)
+  const settings = useGameStore((s) => s.settings)
   const { selectFleet, issue } = useGameStore.getState()
   /** How many ships of each type to split off. */
   const [splitCounts, setSplitCounts] = useState<ShipCounts>({})
@@ -163,7 +164,7 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
                     key={planet.id}
                     type="button"
                     className={`${action} border-red-600/70 text-red-200 hover:border-red-400`}
-                    onClick={() => issue({ type: 'invade', empireId, fleetId, planetId: planet.id })}
+                    onClick={() => issue({ type: 'invade', empireId, fleetId, planetId: planet.id, tactical: !settings.simulatedGroundBattles })}
                   >
                     {t('fleet.invade', { planet: planetName(game, planet) })}
                     <span className={`block text-xs ${troops > defendingTroops(planet) ? 'text-emerald-300' : 'text-red-300'}`}>

@@ -11,6 +11,8 @@ import FleetPanel from './FleetPanel'
 import GalaxyCanvas from './GalaxyCanvas'
 import Notice from './Notice'
 import OptionsDialog from './OptionsDialog'
+import GroundBattleView from './tactical/GroundBattleView'
+import { isWaiting } from '../game/step'
 import AtomicBombDialog from './AtomicBombDialog'
 import TacticalBattleView from './tactical/TacticalBattleView'
 import PlanetView from './PlanetView'
@@ -33,6 +35,7 @@ export default function GameScreen() {
   const optionsOpen = useGameStore((s) => s.optionsOpen)
   const bombTargetingOpen = useGameStore((s) => s.bombTargetingOpen)
   const pendingBattle = useGameStore((s) => s.game?.pendingBattles[0] ?? null)
+  const pendingInvasion = useGameStore((s) => s.game?.pendingInvasions[0] ?? null)
 
   useEffect(() => startGameLoop(), [])
   useEffect(
@@ -50,7 +53,7 @@ export default function GameScreen() {
       if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
       const store = useGameStore.getState()
       // The end screen and a 2D battle (which has its own keys) take over the keyboard.
-      if (store.endScreenOpen || (store.game?.pendingBattles.length ?? 0) > 0) return
+      if (store.endScreenOpen || (store.game && isWaiting(store.game))) return
       const gameOver = Boolean(store.game?.outcome)
       if (e.code === 'Space') {
         // Pause, or resume at the last speed used.
@@ -97,6 +100,9 @@ export default function GameScreen() {
       {optionsOpen && <OptionsDialog />}
       {bombTargetingOpen && <AtomicBombDialog />}
       {pendingBattle && <TacticalBattleView key={pendingBattle} systemId={pendingBattle} />}
+      {!pendingBattle && pendingInvasion && (
+        <GroundBattleView key={`${pendingInvasion.fleetId}-${pendingInvasion.planetId}`} invasion={pendingInvasion} />
+      )}
       <Notice />
       {endScreenOpen && <EndScreen />}
     </div>

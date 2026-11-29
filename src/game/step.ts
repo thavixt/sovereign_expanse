@@ -14,21 +14,30 @@ import { updateVisibility } from './visibility'
 /** 1-based day number of a tick. */
 export const dayOf = (tick: number) => Math.floor(tick / TICKS_PER_DAY) + 1
 
+/** A battle waits to be fought in 2D (in space or on the ground): time stands still. */
+export const isWaiting = (state: GameState): boolean => state.pendingBattles.length > 0 || state.pendingInvasions.length > 0
+
 /**
  * One tick. `aiControls` picks the empires the computer plays (the rivals by default;
  * simulations can hand it every empire). `tacticalEmpire`: the empire that fights its ship
  * battles in 2D (the player, when simulated fleet battles are off); its battles wait in
- * `pendingBattles`, and time stands still until they are resolved.
+ * `pendingBattles`, and time stands still until they are resolved. `groundEmpire`: the empire
+ * that fights its ground battles in 2D; the AI's invasions of it wait in `pendingInvasions`.
  */
-export function step(state: GameState, aiControls?: (empire: Empire) => boolean, tacticalEmpire: EmpireId | null = null): GameState {
-  if (state.outcome || state.pendingBattles.length > 0) return state
+export function step(
+  state: GameState,
+  aiControls?: (empire: Empire) => boolean,
+  tacticalEmpire: EmpireId | null = null,
+  groundEmpire: EmpireId | null = null,
+): GameState {
+  if (state.outcome || isWaiting(state)) return state
   let s: GameState = { ...state, tick: state.tick + 1 }
   s = engageOnLanes(state, moveFleets(s))
   if (s.tick % TICKS_PER_DAY === 0) {
     s = dailyCombat(s, tacticalEmpire)
     s = dailyEconomy(s)
     s = checkVictory(updateVisibility(s))
-    s = runAi(s, aiControls)
+    s = runAi(s, aiControls, groundEmpire)
   }
   return checkVictory(updateVisibility(s))
 }
@@ -38,8 +47,9 @@ export function stepMany(
   ticks: number,
   aiControls?: (empire: Empire) => boolean,
   tacticalEmpire: EmpireId | null = null,
+  groundEmpire: EmpireId | null = null,
 ): GameState {
   let s = state
-  for (let i = 0; i < ticks && !s.outcome && s.pendingBattles.length === 0; i++) s = step(s, aiControls, tacticalEmpire)
+  for (let i = 0; i < ticks && !s.outcome && !isWaiting(s); i++) s = step(s, aiControls, tacticalEmpire, groundEmpire)
   return s
 }

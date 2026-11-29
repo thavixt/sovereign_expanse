@@ -247,6 +247,12 @@ export interface BattleReport extends Battle {
   outcomes: BattleOutcome[]
 }
 
+/** An invasion waiting to be fought in 2D: the landing fleet and the colony it attacks. */
+export interface PendingInvasion {
+  fleetId: FleetId
+  planetId: PlanetId
+}
+
 export interface GameState {
   options: GameOptions
   /** Current state of the seeded RNG (see rng.ts). */
@@ -278,6 +284,11 @@ export interface GameState {
    * are turned off). Time stands still until they are resolved ('resolveBattle').
    */
   pendingBattles: SystemId[]
+  /**
+   * Invasions waiting to be fought on the ground in 2D (when the player invades, or is
+   * invaded, with simulated ground battles off). Time stands still until they are resolved.
+   */
+  pendingInvasions: PendingInvasion[]
   /** Battles on hyperlanes, between fleets that met in flight. */
   laneBattles: LaneBattle[]
 }
@@ -322,7 +333,10 @@ export type Command =
   | { type: 'moveFleet'; empireId: EmpireId; fleetId: FleetId; to: SystemId }
   | { type: 'stopFleet'; empireId: EmpireId; fleetId: FleetId }
   | { type: 'colonise'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
-  | { type: 'invade'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
+  /** `tactical`: fought on the ground in 2D (it waits in `pendingInvasions`) instead of at once. */
+  | { type: 'invade'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId; tactical?: boolean }
+  /** The result of a ground battle fought in 2D: the troops and defenders left (in troops). */
+  | { type: 'resolveInvasion'; empireId: EmpireId; planetId: PlanetId; troopsLeft: number; defendersLeft: number }
   /** A Planet Cracker in the system shatters the planet (and is used up). */
   | { type: 'firePlanetLaser'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
   /** Drops one of the empire's atomic bombs on an enemy colony it knows of. */

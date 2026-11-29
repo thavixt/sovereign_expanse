@@ -118,13 +118,13 @@ function mergeMilitary(state: GameState, ctx: AiContext): GameState {
  */
 export function planMilitary(ctxIn: AiContext): GameState {
   let s = mergeMilitary(ctxIn.state, ctxIn)
-  let ctx = contextFor(s, ctxIn.empire.id)
+  let ctx = contextFor(s, ctxIn.empire.id, ctxIn.groundEmpire)
   const aggression = AI_AGGRESSION[s.options.difficulty]
 
   const target = chooseTarget(ctx)
   if (target !== ctx.memory.target) {
     s = setMemory(s, ctx, { target })
-    ctx = contextFor(s, ctx.empire.id)
+    ctx = contextFor(s, ctx.empire.id, ctx.groundEmpire)
   }
   const seen = target ? ctx.memory.colonies[target] : null
 
@@ -147,7 +147,11 @@ export function planMilitary(ctxIn: AiContext): GameState {
     if (atTarget) {
       const planet = s.planets[target]
       if (planet.colony && planet.colony.owner !== ctx.empire.id && isBesieged(s, planet) && invasionTroops(current) > defendingTroops(planet)) {
-        s = act(s, { type: 'invade', empireId: ctx.empire.id, fleetId: current.id, planetId: target })
+        // Against an empire that fights on the ground in 2D, the battle waits for it.
+        const tactical = planet.colony.owner === ctx.groundEmpire
+        s = act(s, { type: 'invade', empireId: ctx.empire.id, fleetId: current.id, planetId: target, tactical })
+        // Time stands still until it is fought.
+        if (tactical) break
         continue
       }
     }
