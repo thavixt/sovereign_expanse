@@ -15,6 +15,7 @@ export default function TopBar() {
   const { t } = useTranslation()
   const player = useGameStore((s) => (s.game ? s.game.empires[s.game.playerId] : null))
   const tick = useGameStore((s) => s.game?.tick ?? 0)
+  const daysPassed = 1 + Math.floor(tick / 10);
   const speed = useGameStore((s) => s.speed)
   const revealMap = useGameStore((s) => s.revealMap)
   const { setSpeed, togglePause, focusSystem, quitToMenu, toggleRevealMap, setEndScreenOpen, setResearchOpen, setOptionsOpen } = useGameStore.getState()
@@ -37,6 +38,9 @@ export default function TopBar() {
       </button>
 
       <div className="flex gap-5 text-sm tabular-nums">
+        <span>
+          Day {daysPassed}
+        </span>
         <Resource icon={CREDITS_ICON} name={t('topBar.credits')} value={player.credits} rate={report.credits} />
         <Resource icon={ALLOYS_ICON} name={t('topBar.alloys')} value={player.alloys} rate={report.alloys} />
         <button
@@ -80,31 +84,31 @@ export default function TopBar() {
             </button>
           </>
         ) : (
-        <div className="flex gap-1 rounded-lg bg-slate-950/70 p-0.5">
-          <button
-            type="button"
-            onClick={togglePause}
-            aria-pressed={speed === 0}
-            title={speed === 0 ? t('topBar.resume') : t('topBar.pause')}
-            aria-keyshortcuts={speed === 0 ? 'Space' : 'Space 0'}
-            className={`${button} ${speed === 0 ? 'bg-amber-400/20 text-amber-200' : 'text-slate-400 hover:text-white'}`}
-          >
-            {speed === 0 ? t('topBar.paused') : '❚❚'}
-          </button>
-          {SPEEDS.map((s) => (
+          <div className="flex gap-1 rounded-lg bg-slate-950/70 p-0.5">
             <button
-              key={s}
               type="button"
-              onClick={() => setSpeed(s)}
-              aria-pressed={speed === s}
-              title={t('topBar.speedLabel', { speed: s })}
-              aria-keyshortcuts={String(s)}
-              className={`${button} tabular-nums ${speed === s ? 'bg-sky-500/25 text-sky-200' : 'text-slate-400 hover:text-white'}`}
+              onClick={togglePause}
+              aria-pressed={speed === 0}
+              title={speed === 0 ? t('topBar.resume') : t('topBar.pause')}
+              aria-keyshortcuts={speed === 0 ? 'Space' : 'Space 0'}
+              className={`${button} ${speed === 0 ? 'bg-amber-400/20 text-amber-200' : 'text-slate-400 hover:text-white'}`}
             >
-              {t('topBar.speed', { speed: s })}
+              {speed === 0 ? t('topBar.paused') : '❚❚'}
             </button>
-          ))}
-        </div>
+            {SPEEDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSpeed(s)}
+                aria-pressed={speed === s}
+                title={t('topBar.speedLabel', { speed: s })}
+                aria-keyshortcuts={String(s)}
+                className={`${button} tabular-nums ${speed === s ? 'bg-sky-500/25 text-sky-200' : 'text-slate-400 hover:text-white'}`}
+              >
+                {t('topBar.speed', { speed: s })}
+              </button>
+            ))}
+          </div>
         )}
         {import.meta.env.DEV && (
           <label className="flex items-center gap-1.5 text-xs text-slate-400">

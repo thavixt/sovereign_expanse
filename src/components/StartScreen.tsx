@@ -89,7 +89,7 @@ export default function StartScreen() {
                 aria-label={t('start.colorOption', { index: i + 1 })}
                 aria-pressed={color === empireColor}
                 onClick={() => setEmpireColor(color)}
-                className={`size-8 rounded-full ring-offset-2 ring-offset-slate-900 transition ${color === empireColor ? 'ring-2 ring-white' : 'opacity-70 hover:opacity-100'}`}
+                className={`size-6 rounded-full ring-offset-2 ring-offset-slate-900 transition ${color === empireColor ? 'ring-2 ring-white' : 'opacity-70 hover:opacity-100'}`}
                 style={{ backgroundColor: cssColor(color) }}
               />
             ))}

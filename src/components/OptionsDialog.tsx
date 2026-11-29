@@ -54,9 +54,6 @@ export default function OptionsDialog() {
           </button>
         </header>
         <ul className="divide-y divide-slate-800">
-          <OptionRow id="opt-merge" title={t('options.autoMerge')} hint={t('options.autoMergeHint')}>
-            <Toggle checked={settings.autoMergeFleets} onChange={(v) => updateSettings({ autoMergeFleets: v })} label={t('options.autoMerge')} />
-          </OptionRow>
           <OptionRow id="opt-autosave" title={t('options.autosave')} hint={t('options.autosaveHint')}>
             <div className="w-40 shrink-0" role="group" aria-labelledby="opt-autosave">
               <SegmentedControl
@@ -68,6 +65,9 @@ export default function OptionsDialog() {
           </OptionRow>
           <OptionRow id="opt-focus" title={t('options.saveOnFocusLoss')} hint={t('options.saveOnFocusLossHint')}>
             <Toggle checked={settings.saveOnFocusLoss} onChange={(v) => updateSettings({ saveOnFocusLoss: v })} label={t('options.saveOnFocusLoss')} />
+          </OptionRow>
+          <OptionRow id="opt-merge" title={t('options.autoMerge')} hint={t('options.autoMergeHint')}>
+            <Toggle checked={settings.autoMergeFleets} onChange={(v) => updateSettings({ autoMergeFleets: v })} label={t('options.autoMerge')} />
           </OptionRow>
           <OptionRow id="opt-battles" title={t('options.simulatedFleetBattles')} hint={t('options.simulatedFleetBattlesHint')}>
             <Toggle

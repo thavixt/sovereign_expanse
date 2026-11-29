@@ -1,5 +1,5 @@
 game screen:
 
 - options dialog in-game:
-  - simulated planetary combat (default on)
-    - TODO: implement 2d planatery combat with tanks
+  - simulated planetary combat (default off)
+    - implement 2d planatery combat with tanks, similar to space battles

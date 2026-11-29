@@ -147,7 +147,7 @@
     "unstaffed": "{{building}} (no workers)",
     "queuedOn": "{{building}} queued on {{terrain}}",
     "notYours": "Only the owner can build here.",
-    "locked": "Requires {{tech}}",
+    "locked": "Requires {{tech}} research",
     "effect": {
       "habitatDome": "+{{value}} population cap, needs no workers",
       "mine": "+{{value}} alloys (+{{ore}} on ore)",
@@ -241,7 +241,7 @@
     "notEnoughAlloys": "Not enough alloys (needs {{cost}}).",
     "noBuilding": "There is no building there.",
     "noShipyard": "This colony has no Shipyard.",
-    "needsTech": "Requires {{tech}}.",
+    "needsTech": "Requires {{tech}} research.",
     "alreadyThere": "The fleet is already there.",
     "noRoute": "No hyperlane route leads there.",
     "notMoving": "The fleet isn’t moving.",

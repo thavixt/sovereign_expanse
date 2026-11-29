@@ -6,21 +6,21 @@ export const AUTOSAVE_INTERVALS = [10, 25, 100] as const
 export type AutosaveDays = (typeof AUTOSAVE_INTERVALS)[number]
 
 export interface Settings {
-  /** Fleets of yours that meet at a system join into one. */
-  autoMergeFleets: boolean
   /** The game saves itself every this many game days. */
   autosaveDays: AutosaveDays
   /** Save when the window loses focus or the page is hidden (closing the page always saves). */
   saveOnFocusLoss: boolean
+  /** Fleets of yours that meet at a system join into one. */
+  autoMergeFleets: boolean
   /** Battles between your ships and enemy ships are simulated; off: you fight them in 2D. */
   simulatedFleetBattles: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  autoMergeFleets: true,
   autosaveDays: 25,
   saveOnFocusLoss: true,
-  simulatedFleetBattles: true,
+  autoMergeFleets: true,
+  simulatedFleetBattles: false,
 }
 
 /** Settings from stored JSON: every valid field is kept, anything missing or wrong falls back to its default. */
