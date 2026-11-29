@@ -4,6 +4,7 @@ import { BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from './data/buildings'
 import { AI_PRODUCTION, MIN_GROWTH, TAX_PER_POP } from './data/economy'
 import { HABITABILITY } from './data/planets'
 import { SHIPS } from './data/ships'
+import { countLimitedShip, shipLimitReached } from './superweapons'
 import { Rng } from './rng'
 import { addFleet, coloniesOf, isBesieged, logEvent, newShips, withPlanet } from './state'
 import { modifiersOf, type Modifiers } from './modifiers'
@@ -207,9 +208,10 @@ function advanceQueues(state: GameState, planet: Planet, report: ColonyReport): 
   if (repeat && colony.shipQueue.length === 0 && planet.surface.some((t) => t.building === 'shipyard')) {
     const empire = s.empires[owner]
     const def = SHIPS[repeat]
-    const allowed = def.requires === null || empire.techs.includes(def.requires)
+    const allowed = (def.requires === null || empire.techs.includes(def.requires)) && !shipLimitReached(empire, repeat)
     if (allowed && empire.credits >= def.credits && empire.alloys >= def.alloys) {
       s = { ...s, empires: { ...s.empires, [owner]: { ...empire, credits: empire.credits - def.credits, alloys: empire.alloys - def.alloys } } }
+      s = countLimitedShip(s, owner, repeat, 1)
       colony = { ...colony, shipQueue: [{ ship: repeat, daysLeft: def.days }] }
     }
   }

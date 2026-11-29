@@ -58,9 +58,10 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
             </h2>
             <p className="text-sm text-slate-400">
               {t(`planetSize.${planet.size}`)} · {t(`planetType.${planet.type}`)}
-              {planet.type !== 'gas' && ` · ${t('planet.habitability', { value: Math.round(habitabilityFor(planet.type, owner ?? game.empires[game.playerId]) * 100) })}`}
+              {planet.type !== 'gas' && !planet.ruin && ` · ${t('planet.habitability', { value: Math.round(habitabilityFor(planet.type, owner ?? game.empires[game.playerId]) * 100) })}`}
               {planet.type !== 'gas' && ` · ${t('planet.buildableTiles', { count: buildable })}`}
             </p>
+            {planet.ruin && <p className="mt-0.5 text-sm text-fuchsia-300">{t(`ruin.${planet.ruin}Hint`)}</p>}
             {owner && (
               <p className="mt-0.5 text-sm" style={{ color: cssColor(owner.color) }}>
                 {empireName(t, owner)}
@@ -73,7 +74,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
         </header>
 
         {planet.surface.length === 0 ? (
-          <p className="rounded-lg bg-slate-800/60 p-6 text-center text-sm text-slate-400">{t('planet.noSurface')}</p>
+          <p className="rounded-lg bg-slate-800/60 p-6 text-center text-sm text-slate-400">{planet.ruin === 'shattered' ? t('ruin.shatteredHint') : t('planet.noSurface')}</p>
         ) : (
           <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="space-y-4">

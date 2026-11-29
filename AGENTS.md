@@ -121,6 +121,30 @@ research (the tech tree, its effects and the research panel), and the computer r
   - Displays that show game numbers use the viewing empire's modifiers: the build
     palette's effects, habitability in the planet view, the fleet panel's hull. The How to
     play rules show the base numbers, plus a Research tab listing the tree.
+- **Superweapons** (a fourth research branch; rules in `superweapons.ts`, limits in
+  `data/ships.ts`):
+  - **The branch** opens after Targeting Computers: Suicide Bombers (300), Planetary Laser
+    (500), Atomic Bomb (800) (`SUPERWEAPON_COSTS`, `BRANCH_REQUIRES`). The AI doesn't
+    research or use it.
+  - **Limits:** at most 3 Suicide Bombers and 3 Planet Crackers per game
+    (`SHIP_LIMITS`). They count when queued (`Empire.superweaponsBuilt`, also by
+    continuous production), and cancelling gives one back. The shipyard shows how many are left.
+  - **Suicide Bomber:** when its empire's ships fight enemy ships (in a system or on a
+    lane), it detonates at the start of the round (`detonateBomber` in `combat.ts`): every
+    enemy ship there is destroyed, and so is the bomber. One goes off per round. It needs a
+    battle, so it never goes off against unarmed fleets alone. Battles with a bomber are
+    always simulated, never 2D.
+  - **Planet Cracker** (`firePlanetLaser` command, a "Destroy" button in the fleet panel,
+    clicked twice): docked in the planet's system, it shatters any planet but your own
+    colonies. The planet becomes `ruin: 'shattered'` (no surface, no colony) and the ship
+    is used up.
+  - **Atomic bombs:** finishing the tech gives `ATOMIC_BOMBS` (3) in `Empire.atomicBombs`.
+    `dropAtomicBomb` hits any enemy colony in a system the empire has charted: the colony
+    and its buildings are gone, and the planet is `ruin: 'irradiated'`. The targeting
+    dialog (`AtomicBombDialog`, a map of the charted systems plus a list) opens when the
+    research finishes, and later from the research panel.
+  - **Ruins** can never be colonised (`error.planetRuined`; the AI skips them). Losing a
+    last colony to either weapon eliminates the empire as usual.
 - **Auto-pause:** the store pauses when the player gets a `log.battleStarted`,
   `log.colonyBesieged`, `log.colonyLost`, `log.techResearched` or `log.laneBattleStarted` entry
   (`AUTO_PAUSE_EVENTS`). Settings to turn them off are still to come.
@@ -377,6 +401,8 @@ inline in logic.
   | Frigate         | 40 / 40        | 10   | 40   | 8      | 0.3               | 0.5        | Cheap warship             |
   | Cruiser         | 90 / 100       | 20   | 120  | 20     | 0.2               | 1.2        | Heavy warship (research)  |
   | Troop Transport | 50 / 40        | 10   | 30   | 0      | 0.25              | 0.5        | Invades, consumed         |
+  | Suicide Bomber  | 60 / 40        | 8    | 10   | 0      | 0.5               | 0.3        | Wipes out enemy ships (3) |
+  | Planet Cracker  | 200 / 200      | 30   | 80   | 0      | 0.15              | 2          | Shatters a planet (3)     |
 
 - A **fleet** is a group of ships at one system or moving along a lane; it moves at the
   speed of its slowest ship. Orders: move (A\* over hyperlanes), colonise planet, invade
@@ -403,7 +429,8 @@ inline in logic.
 ### Research
 
 - One active research project at a time; research points accumulate on it per day.
-- About 12 techs in three branches, each tier requiring the previous one in that branch:
+- About 12 techs in three branches, each tier requiring the previous one in that branch
+  (plus the Superweapons branch, see Decisions above):
   - **Economy:** Efficient Mining (mines +1 alloy), Orbital Trade (trade hubs +1 credit),
     Arcology Design (Habitat Domes +2 cap), Automated Labs (labs need no workers).
   - **Military:** Hardened Hulls (+20% hull), Targeting Computers (+20% attack),
@@ -455,7 +482,7 @@ inline in logic.
   construction queue; ship build queue if it has a Shipyard; population, jobs and output.
 - **Fleet panel:** ships in the selected fleet, orders, split/merge.
 - **Research panel** (opened from the research counter in the top bar): the current
-  project with its progress and days left, then the three branches as columns of tech
+  project with its progress and days left, then the four branches as columns of tech
   cards (researched / researching / available / locked, with any points already spent).
 - **Event log:** timestamped, clickable entries that centre the map on what happened.
 
@@ -534,6 +561,7 @@ src/
     movement.ts            // fleet movement, pathfinding (A*)
     combat.ts              // dailyCombat (battles, reports, defense regen, repairs), invade
     research.ts            // projects: setResearch, daily points (addResearch), researchBlocker
+    superweapons.ts        // ship limits, Planet Cracker, atomic bombs (the bomber is in combat.ts)
     modifiers.ts           // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
     visibility.ts          // fog of war
     autoMerge.ts           // arrivalMerges: merge orders for fleets that meet (an option)
@@ -548,7 +576,7 @@ src/
   components/              // React UI: GameScreen, TopBar, SystemPanel, FleetPanel, PlanetView
                            // (SurfaceGrid, BuildPalette, ShipyardPanel; CompactQueue for both queues),
                            // EventLog,
-                           // BattleReportView, EndScreen, Notice, OptionsDialog, tactical/ (TacticalBattleView), StartScreen, ContinueCard,
+                           // BattleReportView, EndScreen, Notice, OptionsDialog, AtomicBombDialog, tactical/ (TacticalBattleView), StartScreen, ContinueCard,
                            // icons.ts, ui/, rules/ (How to play), research/ (ResearchPanel, TechCard)
   tactical/                // 2D ship battles: engine.ts (simulation, orders, result), draw.ts (canvas)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/

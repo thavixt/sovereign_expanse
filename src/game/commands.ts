@@ -9,6 +9,7 @@ import { researchBlocker } from './research'
 import { COLONISABLE } from './data/planets'
 import { SHIPS } from './data/ships'
 import { routeTo } from './movement'
+import { countLimitedShip, dropAtomicBomb, firePlanetLaser, shipLimitReached } from './superweapons'
 import { addFleet, fleetsAt, hostileArmedFleetAt, isBesieged, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
 import type { Colony, Command, Empire, Fleet, GameMessage, GameState, Planet, ShipId } from './types'
 import { checkVictory } from './victory'
@@ -87,7 +88,7 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!planet.surface.some((t) => t.building === 'shipyard')) return err('noShipyard')
       const def = SHIPS[cmd.ship]
       if (def.requires && !empire.techs.includes(def.requires)) return err('needsTech', { tech: def.requires })
-      return canAfford(empire, def)
+      return shipLimitReached(empire, cmd.ship) ?? canAfford(empire, def)
     }
     case 'cancelShip': {
       const planet = ownColony(state, cmd)
@@ -123,6 +124,7 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!isDocked(fleet) || fleet.systemId !== planet.systemId) return err('notInSystem')
       if (!fleet.ships.some((s) => s.type === 'colonyShip')) return err('noColonyShip')
       if (!COLONISABLE[planet.type]) return err('notColonisable')
+      if (planet.ruin) return err('planetRuined')
       if (planet.colony) return err('alreadyColonised')
       if (hostileArmedFleetAt(state, planet.systemId, cmd.empireId)) return err('hostilesPresent')
       return null
@@ -149,6 +151,25 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!fleet.ships.some((s) => s.type === 'troopTransport')) return err('noTroopTransports')
       if (!planet.colony || planet.colony.owner === cmd.empireId) return err('notEnemyColony')
       if (!isBesieged(state, planet)) return err('notBesieged')
+      return null
+    }
+    case 'firePlanetLaser': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      const planet = state.planets[cmd.planetId]
+      if (!planet) return err('notFound')
+      if (!isDocked(fleet) || fleet.systemId !== planet.systemId) return err('notInSystem')
+      if (!fleet.ships.some((s) => s.type === 'planetCracker')) return err('noPlanetCracker')
+      if (planet.ruin === 'shattered') return err('planetShattered')
+      if (planet.colony?.owner === cmd.empireId) return err('ownColony')
+      return null
+    }
+    case 'dropAtomicBomb': {
+      if (empire.atomicBombs <= 0) return err('noAtomicBombs')
+      const planet = state.planets[cmd.planetId]
+      if (!planet) return err('notFound')
+      if (!planet.colony || planet.colony.owner === cmd.empireId) return err('notBombTarget')
+      if (!empire.knowledge[planet.systemId]) return err('systemUnknown')
       return null
     }
     case 'splitFleet': {
@@ -198,14 +219,16 @@ function apply(state: GameState, cmd: Command): GameState {
       const planet = state.planets[cmd.planetId]
       const colony = planet.colony!
       const def = SHIPS[cmd.ship]
-      return withColony(pay(state, empire, def), planet, { ...colony, shipQueue: [...colony.shipQueue, { ship: cmd.ship, daysLeft: def.days }] })
+      const s = withColony(pay(state, empire, def), planet, { ...colony, shipQueue: [...colony.shipQueue, { ship: cmd.ship, daysLeft: def.days }] })
+      return countLimitedShip(s, cmd.empireId, cmd.ship, 1)
     }
     case 'cancelShip': {
       const planet = state.planets[cmd.planetId]
       const colony = planet.colony!
       const order = colony.shipQueue[cmd.index]
       const shipQueue = colony.shipQueue.filter((_, i) => i !== cmd.index)
-      return withColony(pay(state, empire, SHIPS[order.ship], -1), planet, { ...colony, shipQueue })
+      const s = withColony(pay(state, empire, SHIPS[order.ship], -1), planet, { ...colony, shipQueue })
+      return countLimitedShip(s, cmd.empireId, order.ship, -1)
     }
     case 'setRepeatShip': {
       const planet = state.planets[cmd.planetId]
@@ -239,6 +262,10 @@ function apply(state: GameState, cmd: Command): GameState {
     }
     case 'invade':
       return invade(state, cmd.fleetId, cmd.planetId)
+    case 'firePlanetLaser':
+      return firePlanetLaser(state, cmd.fleetId, cmd.planetId)
+    case 'dropAtomicBomb':
+      return dropAtomicBomb(state, cmd.empireId, cmd.planetId)
     case 'resolveBattle':
       return resolveShipBattle(state, cmd.systemId, cmd.hulls)
     case 'setResearch':

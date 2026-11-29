@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { TECH_BRANCHES, TECH_TREE, TECHS, TIER_COSTS } from '../../game/data/techs'
+import { ATOMIC_BOMBS, SHIP_LIMITS } from '../../game/data/ships'
+import { BRANCH_REQUIRES, SUPERWEAPON_COSTS, TECH_BRANCHES, TECH_TREE, TECHS, TIER_COSTS } from '../../game/data/techs'
 import { TECH_EFFECT_PARAMS } from '../research/techText'
 
 export default function ResearchRules() {
@@ -8,7 +9,16 @@ export default function ResearchRules() {
     <div className="space-y-5 text-sm leading-relaxed text-slate-300">
       <p>{t('rules.research.intro')}</p>
       <p>{t('rules.research.costs', { costs: TIER_COSTS.join(' / ') })}</p>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <p>
+        {t('rules.research.superweapons', {
+          requires: t(`tech.${BRANCH_REQUIRES.superweapons}`),
+          costs: SUPERWEAPON_COSTS.join(' / '),
+          bombers: SHIP_LIMITS.suicideBomber,
+          crackers: SHIP_LIMITS.planetCracker,
+          bombs: ATOMIC_BOMBS,
+        })}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TECH_BRANCHES.map((branch) => (
           <section key={branch}>
             <h3 className="mb-2 text-sm font-semibold text-violet-300">{t(`researchBranch.${branch}`)}</h3>

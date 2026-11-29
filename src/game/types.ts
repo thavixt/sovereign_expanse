@@ -31,7 +31,7 @@ export type Terrain = (typeof TERRAINS)[number]
 export const BUILDING_TYPES = ['habitatDome', 'mine', 'tradeHub', 'researchLab', 'shipyard', 'defenseBattery'] as const
 export type BuildingType = (typeof BUILDING_TYPES)[number]
 
-export const SHIP_TYPES = ['scout', 'colonyShip', 'frigate', 'cruiser', 'troopTransport'] as const
+export const SHIP_TYPES = ['scout', 'colonyShip', 'frigate', 'cruiser', 'troopTransport', 'suicideBomber', 'planetCracker'] as const
 export type ShipType = (typeof SHIP_TYPES)[number]
 
 export const TECH_IDS = [
@@ -47,6 +47,9 @@ export const TECH_IDS = [
   'longRangeSensors',
   'frontierMedicine',
   'xenoterraforming',
+  'suicideBomber',
+  'planetaryLaser',
+  'atomicBomb',
 ] as const
 export type TechId = (typeof TECH_IDS)[number]
 
@@ -100,7 +103,11 @@ export interface Planet {
   /** Row-major, `side × side` (see PLANET_SIZE_SIDE). Empty for gas giants. */
   surface: Tile[]
   colony: Colony | null
+  /** Ruined by a superweapon: 'irradiated' (atomic bomb) or 'shattered' (planetary laser). Uninhabitable for good. */
+  ruin: PlanetRuin | null
 }
+
+export type PlanetRuin = 'irradiated' | 'shattered'
 
 export interface StarSystem {
   id: SystemId
@@ -159,6 +166,10 @@ export interface Empire {
   bankrupt: boolean
   shipsBuilt: number
   shipsLost: number
+  /** Superweapon ships ordered so far this game (queued or built), by type: each is limited per game. */
+  superweaponsBuilt: Partial<Record<ShipType, number>>
+  /** Atomic bombs left to drop (Atomic Bomb research gives some). */
+  atomicBombs: number
   /** Tick it lost its last colony (it is out of the game), or null. */
   eliminatedAt: number | null
   knowledge: Record<SystemId, Knowledge>
@@ -312,6 +323,10 @@ export type Command =
   | { type: 'stopFleet'; empireId: EmpireId; fleetId: FleetId }
   | { type: 'colonise'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
   | { type: 'invade'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
+  /** A Planet Cracker in the system shatters the planet (and is used up). */
+  | { type: 'firePlanetLaser'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
+  /** Drops one of the empire's atomic bombs on an enemy colony it knows of. */
+  | { type: 'dropAtomicBomb'; empireId: EmpireId; planetId: PlanetId }
   | { type: 'setResearch'; empireId: EmpireId; tech: TechId | null }
   /** The result of a battle fought in 2D: the final hull of the ships that fought (0 or less: destroyed). */
   | { type: 'resolveBattle'; empireId: EmpireId; systemId: SystemId; hulls: Record<ShipId, number> }

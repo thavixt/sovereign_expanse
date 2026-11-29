@@ -1,5 +1,6 @@
 // Research: one project at a time per empire, fed daily by its Research Labs. What finished
 // techs do is in modifiers.ts.
+import { ATOMIC_BOMBS } from './data/ships'
 import { TECH_EFFECTS, TECHS } from './data/techs'
 import { hasTech } from './modifiers'
 import { logEvent } from './state'
@@ -46,6 +47,11 @@ export function addResearch(state: GameState, empireId: EmpireId, points: number
   let s: GameState = {
     ...state,
     empires: { ...state.empires, [empireId]: { ...empire, techs: [...empire.techs, tech], researching: null, researchProgress: remaining } },
+  }
+  // Atomic Bomb research gives the bombs themselves.
+  if (tech === 'atomicBomb') {
+    const e = s.empires[empireId]
+    s = { ...s, empires: { ...s.empires, [empireId]: { ...e, atomicBombs: e.atomicBombs + ATOMIC_BOMBS } } }
   }
   if (tech === 'hardenedHulls') {
     const fleets = { ...s.fleets }

@@ -131,6 +131,8 @@ export function createGame(rawOptions: GameOptions): GameState {
       bankrupt: false,
       shipsBuilt: 0,
       shipsLost: 0,
+      superweaponsBuilt: {},
+      atomicBombs: 0,
       eliminatedAt: null,
       knowledge: {},
     }

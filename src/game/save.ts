@@ -20,7 +20,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 8 // 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 9 // 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -84,9 +84,12 @@ function isGameState(s: unknown): s is GameState {
   const validPlanet = (p: Obj) => {
     if (!isSystemId(p.systemId) || !isCount(p.orbit) || !isOneOf(PLANET_TYPES)(p.type) || !isOneOf(PLANET_SIZES)(p.size)) return false
     const side = PLANET_SIZE_SIDE[p.size as keyof typeof PLANET_SIZE_SIDE]
-    const tiles = p.type === 'gas' ? 0 : side * side
+    // A shattered planet has no surface left, and no colony.
+    if (!(p.ruin === null || p.ruin === 'irradiated' || p.ruin === 'shattered')) return false
+    const tiles = p.type === 'gas' || p.ruin === 'shattered' ? 0 : side * side
     if (!isArrayOf(p.surface, validTile) || p.surface.length !== tiles) return false
     if (p.colony === null) return true
+    if (p.ruin !== null) return false
     const c = p.colony
     return (
       isObject(c) &&
@@ -119,6 +122,9 @@ function isGameState(s: unknown): s is GameState {
     typeof e.bankrupt === 'boolean' &&
     isCount(e.shipsBuilt) &&
     isCount(e.shipsLost) &&
+    isObject(e.superweaponsBuilt) &&
+    Object.entries(e.superweaponsBuilt).every(([ship, n]) => isOneOf(SHIP_TYPES)(ship) && isCount(n)) &&
+    isCount(e.atomicBombs) &&
     (e.eliminatedAt === null || isCount(e.eliminatedAt)) &&
     isObject(e.knowledge) &&
     Object.entries(e.knowledge).every(([id, k]) => isSystemId(id) && (k === 'explored' || k === 'visible'))

@@ -162,7 +162,8 @@
     "daysShort_other": "{{count}} days",
     "shipButtonHint": "Click to build one, Ctrl-click to queue five. Shift-click to build continuously (Shift-click again to stop).",
     "repeating": "Building {{ship}} continuously",
-    "stopRepeating": "Stop"
+    "stopRepeating": "Stop",
+    "shipsLeft": "({{count}} left)"
   },
   "dev": {
     "revealMap": "Reveal map"
@@ -172,7 +173,9 @@
     "colonyShip": "Colony Ship",
     "frigate": "Frigate",
     "cruiser": "Cruiser",
-    "troopTransport": "Troop Transport"
+    "troopTransport": "Troop Transport",
+    "suicideBomber": "Suicide Bomber",
+    "planetCracker": "Planet Cracker"
   },
   "tech": {
     "efficientMining": "Efficient Mining",
@@ -186,7 +189,10 @@
     "improvedDrives": "Improved Drives",
     "longRangeSensors": "Long-Range Sensors",
     "frontierMedicine": "Frontier Medicine",
-    "xenoterraforming": "Xenoterraforming"
+    "xenoterraforming": "Xenoterraforming",
+    "suicideBomber": "Suicide Bombers",
+    "planetaryLaser": "Planetary Laser",
+    "atomicBomb": "Atomic Bomb"
   },
   "log": {
     "title": "Events",
@@ -215,7 +221,12 @@
     "unread_other": "{{count}} new events",
     "empty": "Nothing has happened yet.",
     "techResearched": "Research complete: {{tech}}.",
-    "laneBattleStarted": "Fleets clash in flight between {{system}} and {{other}}!"
+    "laneBattleStarted": "Fleets clash in flight between {{system}} and {{other}}!",
+    "planetShattered": "Our Planet Cracker shattered {{planet}}.",
+    "colonyShattered": "{{planet}} was shattered by a Planet Cracker! The colony is gone.",
+    "atomicBombDropped": "An atomic bomb fell on {{planet}}. Nothing there survived.",
+    "colonyBombed": "{{planet}} was destroyed by an atomic bomb!",
+    "bomberDetonated": "A Suicide Bomber of {{empire}} detonated at {{system}}, destroying every enemy ship there."
   },
   "error": {
     "notFound": "That no longer exists.",
@@ -252,7 +263,15 @@
     "techLocked": "Research {{tech}} first.",
     "noPendingBattle": "There is no battle waiting here.",
     "invalidBattleResult": "That battle result doesn’t match the ships in the system.",
-    "fleetInBattle": "That fleet is in a battle waiting to be fought."
+    "fleetInBattle": "That fleet is in a battle waiting to be fought.",
+    "shipLimit": "Only {{limit}} {{ship}} can be built per game.",
+    "noPlanetCracker": "The fleet has no Planet Cracker.",
+    "planetShattered": "That planet is already shattered.",
+    "ownColony": "That is one of your own colonies.",
+    "noAtomicBombs": "You have no atomic bombs left.",
+    "notBombTarget": "Only enemy colonies can be bombed.",
+    "systemUnknown": "You haven’t charted that system.",
+    "planetRuined": "That planet is uninhabitable now."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -279,7 +298,9 @@
     "splitLess": "One {{ship}} fewer to split off",
     "splitMore": "One more {{ship}} to split off",
     "splitN_one": "Split off {{count}} ship",
-    "splitN_other": "Split off {{count}} ships"
+    "splitN_other": "Split off {{count}} ships",
+    "laser": "🔱 Destroy {{planet}}",
+    "laserConfirm": "Click again to destroy {{planet}}"
   },
   "notice": {
     "dismiss": "Dismiss"
@@ -431,14 +452,16 @@
       "researchHow": "R, or the research counter in the top bar"
     },
     "research": {
-      "intro": "Open the Research panel from the research counter in the top bar and pick one technology to work on. Your labs’ daily points go into it until it is done; then pick the next one. Each branch has four tiers, and a tier can only be researched after the one before it. Points already put into a tech are kept if you switch to another, but points made while no project is selected are lost. The game pauses when a project is done.",
-      "costs": "Costs by tier: {{costs}} research."
+      "intro": "Open the Research panel from the research counter in the top bar and pick one technology to work on. Your labs’ daily points go into it until it is done; then pick the next one. The first three branches have four tiers each, and a tier can only be researched after the one before it. Points already put into a tech are kept if you switch to another, but points made while no project is selected are lost. The game pauses when a project is done.",
+      "costs": "Costs by tier: {{costs}} research.",
+      "superweapons": "The Superweapons branch opens once {{requires}} is researched, and its three techs cost {{costs}}. Each superweapon can be used only a few times per game: at most {{bombers}} Suicide Bombers and {{crackers}} Planet Crackers can be ordered, and the Atomic Bomb tech gives {{bombs}} bombs. A Suicide Bomber goes off when its fleet fights enemy ships, destroying all of them and itself (such battles are always simulated). A Planet Cracker in a planet’s system can shatter it. A bomb can be dropped from the Research panel on any enemy colony you know of. Bombed and shattered planets can never be settled again."
     }
   },
   "researchBranch": {
     "economy": "Economy",
     "military": "Military",
-    "expansion": "Expansion"
+    "expansion": "Expansion",
+    "superweapons": "Superweapons"
   },
   "techEffect": {
     "efficientMining": "Mines produce +{{value}} alloy a day.",
@@ -452,7 +475,10 @@
     "improvedDrives": "Fleets move {{value}}% faster.",
     "longRangeSensors": "Colonies and ships see {{value}} lane further.",
     "frontierMedicine": "New colonies start with {{value}} million people, and colonies grow {{growth}}% a day faster.",
-    "xenoterraforming": "Barren and ice worlds are {{value}}% more habitable."
+    "xenoterraforming": "Barren and ice worlds are {{value}}% more habitable.",
+    "suicideBomber": "Unlocks the Suicide Bomber (up to {{limit}} per game): in a battle it blows up every enemy ship there, and itself.",
+    "planetaryLaser": "Unlocks the Planet Cracker (up to {{limit}} per game): it shatters a planet in its system into an asteroid field, colony and all.",
+    "atomicBomb": "Gives {{value}} atomic bombs to drop on any known enemy colony: it is wiped out and the planet left uninhabitable."
   },
   "research": {
     "title": "Research",
@@ -505,5 +531,22 @@
     "withdraw": "Withdraw",
     "hint": "Click or drag to select your ships (Shift adds). Right-click to move them, right-click an enemy ship to attack it. Ships without orders engage the nearest enemy. Withdraw ends the battle and sends your ships to your nearest colony.",
     "continue": "Continue"
+  },
+  "ruin": {
+    "irradiated": "Irradiated",
+    "shattered": "Shattered",
+    "irradiatedHint": "Irradiated by an atomic bomb: nothing can live here any more.",
+    "shatteredHint": "Shattered by a Planet Cracker: only an asteroid field is left."
+  },
+  "bomb": {
+    "title": "Atomic bomb",
+    "left": "Bombs left: {{count}}",
+    "open": "Drop atomic bomb ({{count}} left)",
+    "close": "Close",
+    "map": "Known systems",
+    "noTargets": "You don’t know of any enemy colony yet. Explore further, then come back from the research panel.",
+    "hint": "Pick a known enemy colony on the map or in the list. The bomb destroys the colony and all its buildings, and the planet stays uninhabitable.",
+    "drop": "☢ Drop on {{planet}}",
+    "pick": "Pick a target"
   }
 }

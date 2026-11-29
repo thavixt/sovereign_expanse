@@ -34,7 +34,8 @@ const withLabs = (s: GameState, count: number) =>
 describe('tech tree', () => {
   it('has 12 techs in three branches of four tiers, each needing the one before', () => {
     expect(Object.keys(TECHS).sort()).toEqual([...TECH_IDS].sort())
-    for (const ids of Object.values(TECH_TREE)) {
+    for (const branch of ['economy', 'military', 'expansion'] as const) {
+      const ids = TECH_TREE[branch]
       expect(ids).toHaveLength(4)
       ids.forEach((id, i) => {
         expect(TECHS[id]).toMatchObject({ tier: i + 1, cost: TIER_COSTS[i], requires: i === 0 ? null : ids[i - 1] })

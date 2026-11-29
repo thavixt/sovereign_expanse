@@ -4,15 +4,5 @@ game screen:
   - simulated planetary combat (default on)
     - TODO: implement 2d planatery combat with tanks
 
-research:
-
-- research ultimate weapon:
-  - 3x atomic bomb per game (destroys habitat, leaves planet uninhabitable)
-  - select a planet to bomb on research completion (dialog with galaxy map)
-  - 3x planetary laser per game (destroys planet)
-  - buildable ship, destroys attacked planet
-  - 3x suicide bomber scout (destroys entire enemy fleet in combat)
-    - buildable ship, destroys attacked fleet
-
 - app:
 - PWA (vite-plugin-pwa)

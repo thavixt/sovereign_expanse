@@ -23,7 +23,7 @@ const FLEE_DISTANCE = 320
 /** Ships closer than this push each other apart. */
 const SPACING = 26
 /** Size of each ship type on screen (radius). */
-export const SHIP_SIZE: Record<ShipType, number> = { scout: 8, colonyShip: 12, frigate: 11, cruiser: 16, troopTransport: 11 }
+export const SHIP_SIZE: Record<ShipType, number> = { scout: 8, colonyShip: 12, frigate: 11, cruiser: 16, troopTransport: 11, suicideBomber: 8, planetCracker: 18 }
 
 export type Order = { kind: 'move'; x: number; y: number } | { kind: 'hold'; x: number; y: number } | { kind: 'attack'; target: ShipId }
 

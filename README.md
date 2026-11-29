@@ -41,8 +41,9 @@ pause whenever you need to think.
 - A galaxy of 6 to 100 star systems connected by hyperlanes, in five sizes from tiny to
   galactic.
 - You against 1–3 computer-controlled rival empires (one on a tiny map).
-- 3 resources (credits, alloys, research), 6 buildings, 5 ship types, and a small tech
-  tree in three branches.
+- 3 resources (credits, alloys, research), 6 buildings, 7 ship types, and a small tech
+  tree in three branches, plus a fourth for superweapons (suicide bombers, planet
+  crackers, atomic bombs), each usable only a few times per game.
 - Fleet battles and planet sieges are resolved automatically, with a battle report.
 - You win by conquering every rival and lose if your last colony falls.
 

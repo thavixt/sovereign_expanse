@@ -11,6 +11,7 @@ import FleetPanel from './FleetPanel'
 import GalaxyCanvas from './GalaxyCanvas'
 import Notice from './Notice'
 import OptionsDialog from './OptionsDialog'
+import AtomicBombDialog from './AtomicBombDialog'
 import TacticalBattleView from './tactical/TacticalBattleView'
 import PlanetView from './PlanetView'
 import SystemPanel from './SystemPanel'
@@ -30,6 +31,7 @@ export default function GameScreen() {
   const endScreenOpen = useGameStore((s) => s.endScreenOpen)
   const researchOpen = useGameStore((s) => s.researchOpen)
   const optionsOpen = useGameStore((s) => s.optionsOpen)
+  const bombTargetingOpen = useGameStore((s) => s.bombTargetingOpen)
   const pendingBattle = useGameStore((s) => s.game?.pendingBattles[0] ?? null)
 
   useEffect(() => startGameLoop(), [])
@@ -60,6 +62,7 @@ export default function GameScreen() {
         store.setResearchOpen(!store.researchOpen)
       } else if (e.key === 'Escape') {
         if (store.optionsOpen) store.setOptionsOpen(false)
+        else if (store.bombTargetingOpen) store.setBombTargetingOpen(false)
         else if (store.researchOpen) store.setResearchOpen(false)
         else if (store.openReportId !== null) store.openReport(null)
         else if (store.selectedPlanetId) store.openPlanet(null)
@@ -92,6 +95,7 @@ export default function GameScreen() {
       {openReportId !== null && <BattleReportView key={openReportId} reportId={openReportId} />}
       {researchOpen && <ResearchPanel />}
       {optionsOpen && <OptionsDialog />}
+      {bombTargetingOpen && <AtomicBombDialog />}
       {pendingBattle && <TacticalBattleView key={pendingBattle} systemId={pendingBattle} />}
       <Notice />
       {endScreenOpen && <EndScreen />}

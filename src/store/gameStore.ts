@@ -39,6 +39,8 @@ export interface GameStore {
   researchOpen: boolean
   /** The Options dialog is open. */
   optionsOpen: boolean
+  /** The atomic bomb targeting dialog is open. */
+  bombTargetingOpen: boolean
   /** The player's options (see settings.ts). */
   settings: Settings
 
@@ -68,6 +70,7 @@ export interface GameStore {
   setEndScreenOpen: (open: boolean) => void
   setResearchOpen: (open: boolean) => void
   setOptionsOpen: (open: boolean) => void
+  setBombTargetingOpen: (open: boolean) => void
   /** Ends the waiting 2D battle with its result; `withdraw` also sends the player's surviving ships away. */
   resolveBattle: (hulls: Record<ShipId, number>, withdraw: boolean) => void
   /** Changes some options and keeps them (in the browser, not in the game). */
@@ -106,7 +109,7 @@ const gameJustEnded = (before: GameState, after: GameState) => before.outcome ==
 function endGame(game: GameState): Partial<GameStore> {
   gameLog('info', `Game over: ${game.outcome!.result} on tick ${game.outcome!.tick}`)
   saveGame(game, 'game over')
-  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false }
+  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false, bombTargetingOpen: false }
 }
 
 /** Store state for showing `game` from the start: paused, home system selected and centred. */
@@ -125,6 +128,7 @@ function openGame(game: GameState): Partial<GameStore> {
     endScreenOpen: game.outcome !== null,
     researchOpen: false,
     optionsOpen: false,
+    bombTargetingOpen: false,
   }
 }
 
@@ -144,6 +148,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   endScreenOpen: false,
   researchOpen: false,
   optionsOpen: false,
+  bombTargetingOpen: false,
   settings: loadSettings(),
 
   newGame: (options) => {
@@ -174,6 +179,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       endScreenOpen: false,
       researchOpen: false,
       optionsOpen: false,
+      bombTargetingOpen: false,
     })
   },
 
@@ -202,10 +208,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
     if (isAutosaveDue(game, next, settings.autosaveDays)) saveGame(next, 'autosave')
     const pause = shouldAutoPause(game, next)
+    // Atomic Bomb research done: pick a target right away.
+    const bombsArrived = next.empires[next.playerId].atomicBombs > game.empires[game.playerId].atomicBombs
     // A selected fleet can disappear (colony ship used up, destroyed in battle).
     set({
       game: next,
       ...(pause || next.pendingBattles.length > 0 ? { speed: 0 } : {}),
+      ...(bombsArrived ? { bombTargetingOpen: true, researchOpen: false } : {}),
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
       selectedFleetId: selectedFleetId && next.fleets[selectedFleetId] ? selectedFleetId : null,
     })
@@ -251,6 +260,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   setResearchOpen: (open) => set({ researchOpen: open }),
 
   setOptionsOpen: (open) => set({ optionsOpen: open }),
+  setBombTargetingOpen: (open) => set({ bombTargetingOpen: open }),
 
   resolveBattle: (hulls, withdraw) => {
     const { game, issue } = get()

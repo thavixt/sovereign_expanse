@@ -126,6 +126,49 @@ function joinBattle(battle: Battle, presence: Map<EmpireId, Presence>): Battle {
   return { ...battle, sides, shipIds: [...shipIds] }
 }
 
+const hasBomber = (fleets: Fleet[]) => fleets.some((f) => f.ships.some((ship) => ship.type === 'suicideBomber'))
+
+/**
+ * A Suicide Bomber in a battle with enemy ships detonates: every enemy ship there is
+ * destroyed, and so is the bomber. Only one detonates per round (the first empire's).
+ * Returns null if no bomber is set to go off.
+ */
+function detonateBomber(
+  state: GameState,
+  battle: Battle,
+  presence: Map<EmpireId, Presence>,
+  systemId: SystemId,
+): { state: GameState; battle: Battle } | null {
+  const bomberOwner = [...presence].find(
+    ([id, own]) => hasBomber(own.fleets) && [...presence].some(([other, theirs]) => other !== id && theirs.fleets.length > 0),
+  )?.[0]
+  if (!bomberOwner) return null
+  let s = state
+  const sides = battle.sides.map((side) => ({ ...side }))
+  const sideOf = (empireId: EmpireId) => sides.find((side) => side.empireId === empireId)!
+  const lose = (fleet: Fleet, ships: Fleet['ships']) => {
+    const side = sideOf(fleet.owner)
+    for (const ship of ships) side.lost = addCount(side.lost, ship.type)
+    const empire = s.empires[fleet.owner]
+    s = { ...s, empires: { ...s.empires, [fleet.owner]: { ...empire, shipsLost: empire.shipsLost + ships.length } } }
+  }
+  for (const [empireId, own] of presence) {
+    for (const fleet of own.fleets) {
+      if (empireId !== bomberOwner) {
+        lose(fleet, fleet.ships)
+        s = withoutFleet(s, fleet.id)
+      }
+    }
+  }
+  const carrier = presence.get(bomberOwner)!.fleets.find((f) => hasBomber([f]))!
+  const index = carrier.ships.findIndex((ship) => ship.type === 'suicideBomber')
+  lose(carrier, [carrier.ships[index]])
+  const rest = carrier.ships.filter((_, i) => i !== index)
+  s = rest.length > 0 ? withFleet(s, { ...carrier, ships: rest }) : withoutFleet(s, carrier.id)
+  for (const empireId of presence.keys()) s = logEvent(s, empireId, { key: 'log.bomberDetonated', params: { system: systemId, empire: bomberOwner } }, systemId)
+  return { state: s, battle: { ...battle, sides } }
+}
+
 /** Empires still able to fight in the system: armed ships, or a colony with defense left. */
 function armedEmpires(state: GameState, presence: Map<EmpireId, Presence>): Set<EmpireId> {
   const armed = new Set<EmpireId>()
@@ -193,6 +236,12 @@ function battleRound(
     if (!battle.sides.some((side) => side.empireId === empireId)) s = logEvent(s, empireId, arena.startMessage, systemId)
   }
   battle = joinBattle(battle, presence)
+
+  const blast = detonateBomber(s, battle, presence, systemId)
+  if (blast) {
+    const after = { ...blast.battle, rounds: blast.battle.rounds + 1 }
+    return { state: blast.state, battle: after, over: volleysIn(blast.state, arena.refresh(blast.state)).length === 0 }
+  }
 
   // Each volley is split over its targets in proportion to their hull / defense.
   const shipDamage = new Map<string, number>()
@@ -465,6 +514,8 @@ export function isShipBattle(state: GameState, systemId: SystemId, empireId: Emp
   const presence = presenceIn(state, systemId)
   const own = presence.get(empireId)
   if (!own || own.fleets.length === 0) return false
+  // Suicide Bombers only go off in simulated battles.
+  if ([...presence.values()].some((p) => hasBomber(p.fleets))) return false
   let enemyShips = false
   let armed = fleetsAttack(state, own.fleets) > 0
   for (const [id, other] of presence) {

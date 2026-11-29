@@ -16,6 +16,8 @@ export const SHIP_ICON: Record<ShipType, string> = {
   frigate: '⚔️',
   cruiser: '🛡️',
   troopTransport: '🪖',
+  suicideBomber: '💣',
+  planetCracker: '🔱',
 }
 
 export const TERRAIN_CLASS: Record<Terrain, string> = {

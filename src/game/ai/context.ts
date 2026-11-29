@@ -86,7 +86,7 @@ export function colonyTargets(ctx: AiContext): Planet[] {
     for (const pid of state.systems[systemId].planetIds) {
       const planet = state.planets[pid]
       const habitability = habitabilityFor(planet.type, empire)
-      if (habitability <= 0) continue
+      if (habitability <= 0 || planet.ruin) continue
       // It only knows whether a planet is taken while it can see the system.
       if (planet.colony?.owner === empire.id || (knowledge === 'visible' && planet.colony)) continue
       if (memory.colonies[pid as PlanetId]) continue

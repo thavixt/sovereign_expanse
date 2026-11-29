@@ -83,6 +83,7 @@ export function generateGalaxy(rng: Rng, size: GalaxySize): Galaxy {
         size: planetSize,
         surface: generateSurface(rng, type, planetSize),
         colony: null,
+        ruin: null,
       }
       planetIds.push(pid)
     }

@@ -8,11 +8,11 @@ import { useGameStore } from '../../store/gameStore'
 import { RESEARCH_ICON } from '../icons'
 import TechCard, { type TechStatus } from './TechCard'
 
-/** The tech tree: the current project and its progress, then the three branches. */
+/** The tech tree: the current project and its progress, then the branches. */
 export default function ResearchPanel() {
   const { t } = useTranslation()
   const game = useGameStore((s) => s.game)
-  const { setResearchOpen, issue } = useGameStore.getState()
+  const { setResearchOpen, setBombTargetingOpen, issue } = useGameStore.getState()
   if (!game) return null
 
   const empire = game.empires[game.playerId]
@@ -33,7 +33,7 @@ export default function ResearchPanel() {
         aria-modal="true"
         aria-labelledby="research-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full flex-col overflow-hidden border-slate-700 bg-slate-900 text-slate-200 shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:max-w-5xl sm:rounded-2xl sm:border"
+        className="flex h-full w-full flex-col overflow-hidden border-slate-700 bg-slate-900 text-slate-200 shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:max-w-6xl sm:rounded-2xl sm:border"
       >
         <header className="flex items-start gap-3 border-b border-slate-700/70 px-5 py-4">
           <div className="flex-1">
@@ -42,6 +42,18 @@ export default function ResearchPanel() {
             </h2>
             <p className="text-sm text-slate-400">{t('research.perDay', { value: Math.round(perDay * 10) / 10 })}</p>
           </div>
+          {empire.atomicBombs > 0 && editable && (
+            <button
+              type="button"
+              onClick={() => {
+                setResearchOpen(false)
+                setBombTargetingOpen(true)
+              }}
+              className="rounded-md bg-red-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-600"
+            >
+              ☢ {t('bomb.open', { count: empire.atomicBombs })}
+            </button>
+          )}
           <button type="button" onClick={close} aria-label={t('research.close')} className="text-slate-500 hover:text-white">
             ✕
           </button>
@@ -71,7 +83,7 @@ export default function ResearchPanel() {
           )}
         </section>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 md:grid-cols-3">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 md:grid-cols-2 lg:grid-cols-4">
           {TECH_BRANCHES.map((branch) => (
             <section key={branch} aria-labelledby={`branch-${branch}`}>
               <h3 id={`branch-${branch}`} className="mb-2 text-sm font-semibold text-violet-300">

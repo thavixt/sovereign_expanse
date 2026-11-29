@@ -5,6 +5,7 @@ import { useGameStore } from '../store/gameStore'
 import CompactQueue from './CompactQueue'
 import { SHIP_ICON } from './icons'
 import Cost from './ui/Cost'
+import { shipsLeft } from '../game/superweapons'
 
 interface Props {
   planet: Planet
@@ -52,11 +53,12 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
           {SHIP_TYPES.map((ship) => {
             const def = SHIPS[ship]
             const locked = def.requires !== null && !empire.techs.includes(def.requires)
+            const left = shipsLeft(empire, ship)
             return (
               <li key={ship}>
                 <button
                   type="button"
-                  disabled={locked}
+                  disabled={locked || left === 0}
                   onClick={(e) => onShipClick(ship, e)}
                   title={locked ? t('planet.locked', { tech: t(`tech.${def.requires}`) }) : t('planet.shipButtonHint')}
                   aria-pressed={repeat === ship}
@@ -69,7 +71,10 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
                   )}
                   <span className="text-lg">{SHIP_ICON[ship]}</span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm">{t(`ship.${ship}`)}</span>
+                    <span className="block truncate text-sm">
+                      {t(`ship.${ship}`)}
+                      {!locked && Number.isFinite(left) && <span className="ml-1 text-xs text-fuchsia-300">{t('planet.shipsLeft', { count: left })}</span>}
+                    </span>
                     {locked ? (
                       <span className="block text-xs text-slate-500">{t('planet.locked', { tech: t(`tech.${def.requires}`) })}</span>
                     ) : (

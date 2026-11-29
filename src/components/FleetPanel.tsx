@@ -5,7 +5,7 @@ import { maxHull } from '../game/modifiers'
 import { fleetSpeed } from '../game/movement'
 import { defendingTroops, invasionTroops } from '../game/combat'
 import { fleetsAt, isBesieged, isDocked } from '../game/state'
-import { SHIP_TYPES, type FleetId, type ShipCounts, type ShipType } from '../game/types'
+import { SHIP_TYPES, type FleetId, type PlanetId, type ShipCounts, type ShipType } from '../game/types'
 import { knowledgeOf } from '../game/visibility'
 import { cssColor, empireName, fleetLabel, planetName } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
@@ -18,6 +18,8 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
   const { selectFleet, issue } = useGameStore.getState()
   /** How many ships of each type to split off. */
   const [splitCounts, setSplitCounts] = useState<ShipCounts>({})
+  /** The planet a Planet Cracker is about to fire at (a second click confirms). */
+  const [laserTarget, setLaserTarget] = useState<PlanetId | null>(null)
   const fleet = game?.fleets[fleetId]
   if (!game || !fleet) return null
 
@@ -47,13 +49,18 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
   const others = mine && docked ? fleetsAt(game, fleet.systemId).filter((f) => f.owner === empireId && f.id !== fleet.id) : []
   const colonyTargets =
     mine && docked && fleet.ships.some((s) => s.type === 'colonyShip')
-      ? game.systems[fleet.systemId].planetIds.map((id) => game.planets[id]).filter((p) => COLONISABLE[p.type] && !p.colony)
+      ? game.systems[fleet.systemId].planetIds.map((id) => game.planets[id]).filter((p) => COLONISABLE[p.type] && !p.colony && !p.ruin)
       : []
 
   const troops = invasionTroops(fleet)
   const invasionTargets =
     mine && docked && troops > 0
       ? game.systems[fleet.systemId].planetIds.map((id) => game.planets[id]).filter((p) => p.colony && p.colony.owner !== empireId && isBesieged(game, p))
+      : []
+
+  const laserTargets =
+    mine && docked && fleet.ships.some((s) => s.type === 'planetCracker')
+      ? game.systems[fleet.systemId].planetIds.map((id) => game.planets[id]).filter((p) => p.ruin !== 'shattered' && p.colony?.owner !== empireId)
       : []
 
   const action = 'rounded-md border border-slate-600 px-2.5 py-1 text-sm text-slate-200 hover:border-sky-400 hover:text-white disabled:opacity-40'
@@ -165,6 +172,19 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
                   </button>
                 )
               })}
+              {laserTargets.map((planet) => (
+                <button
+                  key={planet.id}
+                  type="button"
+                  className={`${action} border-fuchsia-600/70 text-fuchsia-200 hover:border-fuchsia-400 ${laserTarget === planet.id ? 'bg-fuchsia-900/60' : ''}`}
+                  onClick={() => {
+                    if (laserTarget !== planet.id) setLaserTarget(planet.id)
+                    else if (issue({ type: 'firePlanetLaser', empireId, fleetId, planetId: planet.id })) setLaserTarget(null)
+                  }}
+                >
+                  {t(laserTarget === planet.id ? 'fleet.laserConfirm' : 'fleet.laser', { planet: planetName(game, planet) })}
+                </button>
+              ))}
               {canSplit && (
                 <button
                   type="button"

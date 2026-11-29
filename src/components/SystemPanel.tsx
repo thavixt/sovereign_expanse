@@ -88,7 +88,9 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
                         )}
                       </span>
                     ) : (
-                      <span className="text-xs text-slate-500">{planet.type === 'gas' ? t('system.uninhabitable') : t('system.uncolonised')}</span>
+                      <span className={`text-xs ${planet.ruin ? 'text-fuchsia-300' : 'text-slate-500'}`}>
+                        {planet.ruin ? t(`ruin.${planet.ruin}`) : planet.type === 'gas' ? t('system.uninhabitable') : t('system.uncolonised')}
+                      </span>
                     )}
                   </button>
                 </li>

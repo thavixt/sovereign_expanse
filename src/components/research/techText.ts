@@ -1,4 +1,5 @@
 // Parameters for each tech's effect text (`techEffect.<id>`), from the game's numbers.
+import { ATOMIC_BOMBS, SHIP_LIMITS } from '../../game/data/ships'
 import { TECH_EFFECTS } from '../../game/data/techs'
 import type { TechId } from '../../game/types'
 
@@ -17,4 +18,7 @@ export const TECH_EFFECT_PARAMS: Record<TechId, Record<string, number>> = {
   longRangeSensors: { value: TECH_EFFECTS.sensorBonus },
   frontierMedicine: { value: TECH_EFFECTS.colonyStartPopulation, growth: Math.round(TECH_EFFECTS.growthBonus * 100) },
   xenoterraforming: { value: Math.round(TECH_EFFECTS.habitabilityBonus * 100) },
+  suicideBomber: { limit: SHIP_LIMITS.suicideBomber! },
+  planetaryLaser: { limit: SHIP_LIMITS.planetCracker! },
+  atomicBomb: { value: ATOMIC_BOMBS },
 }

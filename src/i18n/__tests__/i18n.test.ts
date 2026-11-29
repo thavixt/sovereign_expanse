@@ -45,7 +45,7 @@ describe('en-us dictionary', () => {
       ['empireTitle', EMPIRE_TITLES],
       ['knowledge', ['unknown', 'explored', 'visible']],
       ['rules.tabs', ['overview', 'economy', 'research', 'colonies', 'fleets', 'combat', 'controls']],
-      ['researchBranch', ['economy', 'military', 'expansion']],
+      ['researchBranch', ['economy', 'military', 'expansion', 'superweapons']],
       ['techEffect', TECH_IDS],
     ]
     for (const [group, values] of groups) for (const v of values) expect(hasKey(`${group}.${v}`), `${group}.${v}`).toBe(true)
