@@ -379,7 +379,9 @@ inline in logic.
 
 ## Screens (v1)
 
-- **Start screen:** new game (empire name, colour, galaxy size, number of rivals,
+- **Start screen** (over a slowly drifting starfield, `StarfieldBackground`: three
+  parallax layers whose drift direction wanders, still with reduced motion): new game
+  (empire name, colour, galaxy size, number of rivals,
   difficulty, seed: random or typed), continue the saved game, and "How to play": a
   tabbed rules dialog (`components/rules/`) covering the goal and flow of a game,
   resources and research, colonies, fleets, combat and controls. Its numbers and the

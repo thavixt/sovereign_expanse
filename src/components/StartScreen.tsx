@@ -8,6 +8,7 @@ import { loadSavedGame } from '../persistence'
 import { useGameStore } from '../store/gameStore'
 import ContinueCard from './ContinueCard'
 import RulesModal from './rules/RulesModal'
+import StarfieldBackground from './StarfieldBackground'
 import SegmentedControl from './ui/SegmentedControl'
 
 // The UI may use Math.random(); the simulation only sees the resulting seed string.
@@ -37,8 +38,11 @@ export default function StartScreen() {
   const label = 'mb-1.5 block text-xs font-semibold tracking-wider text-slate-400 uppercase'
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[radial-gradient(ellipse_at_top,#0c4a6e_0%,#020617_60%)] p-6 text-slate-100">
-      <form onSubmit={start} className="w-full max-w-md space-y-5 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-7 shadow-2xl backdrop-blur">
+    <div className="relative flex min-h-dvh items-center justify-center bg-slate-950 p-6 text-slate-100">
+      <StarfieldBackground />
+      {/* The blue glow from the top, over the stars. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgb(12_74_110/0.75)_0%,transparent_60%)]" />
+      <form onSubmit={start} className="relative w-full max-w-md space-y-5 rounded-2xl border border-slate-700/70 bg-slate-900/80 p-7 shadow-2xl backdrop-blur">
         <header className="text-center">
           <h1 className="text-3xl font-bold tracking-wide text-sky-300">{t('app.title')}</h1>
           <p className="mt-1 text-sm text-slate-400">{t('app.tagline')}</p>

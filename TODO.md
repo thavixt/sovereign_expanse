@@ -1,7 +1,3 @@
-start screen:
-
-- background should be a starry background, similar to the game screen backdrop, but slightly and slowly moving around
-
 game screen:
 
 - options dialog in-game:
