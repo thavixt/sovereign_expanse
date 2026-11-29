@@ -3,10 +3,9 @@ import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
 import { hopDistances } from '../graph'
 import { findPath, fleetSpeed } from '../movement'
-import { stepMany } from '../step'
 import type { SystemId } from '../types'
 import { knowledgeOf } from '../visibility'
-import { edit, newGame, playerFleets, run, SEEDS } from './helpers'
+import { edit, newGame, playerFleets, run, SEEDS, stepMany } from './helpers'
 
 /** A system exactly `hops` lanes from `from`. */
 function systemAtHops(s: ReturnType<typeof newGame>, from: SystemId, hops: number): SystemId {

@@ -129,18 +129,6 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
                   {t('fleet.stop')}
                 </button>
               )}
-              {canSplit && (
-                <button
-                  type="button"
-                  className={action}
-                  disabled={!docked || splitIds.length === 0 || splitIds.length === fleet.ships.length}
-                  onClick={() => {
-                    if (issue({ type: 'splitFleet', empireId, fleetId, shipIds: splitIds })) setSplitCounts({})
-                  }}
-                >
-                  {splitIds.length > 0 ? t('fleet.splitN', { count: splitIds.length }) : t('fleet.split')}
-                </button>
-              )}
               {others.map((other) => (
                 <button
                   key={other.id}
@@ -177,6 +165,18 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
                   </button>
                 )
               })}
+              {canSplit && (
+                <button
+                  type="button"
+                  className={action}
+                  disabled={!docked || splitIds.length === 0 || splitIds.length === fleet.ships.length}
+                  onClick={() => {
+                    if (issue({ type: 'splitFleet', empireId, fleetId, shipIds: splitIds })) setSplitCounts({})
+                  }}
+                >
+                  {splitIds.length > 0 ? t('fleet.splitN', { count: splitIds.length }) : t('fleet.split')}
+                </button>
+              )}
             </div>
           </>
         )}

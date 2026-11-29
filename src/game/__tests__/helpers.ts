@@ -1,5 +1,6 @@
 import { applyCommand, validateCommand } from '../commands'
 import { createGame } from '../setup'
+import { step as realStep, stepMany as realStepMany } from '../step'
 import { coloniesOf } from '../state'
 import type { Command, Fleet, GameOptions, GameState, Planet } from '../types'
 
@@ -20,6 +21,15 @@ export const SEEDS = Array.from({ length: 40 }, (_, i) => `seed-${i}`)
 export const homeworld = (s: GameState, empireId = s.playerId): Planet => coloniesOf(s, empireId)[0]
 
 export const playerFleets = (s: GameState): Fleet[] => Object.values(s.fleets).filter((f) => f.owner === s.playerId)
+
+/** No empire is computer-controlled: rule tests see only the rules, not AI decisions. */
+const NO_AI = () => false
+
+/** One tick without AI (see step.ts). */
+export const step = (s: GameState): GameState => realStep(s, NO_AI)
+
+/** `ticks` ticks without AI. */
+export const stepMany = (s: GameState, ticks: number): GameState => realStepMany(s, ticks, NO_AI)
 
 /** Applies a command that must be valid (fails the test with its error otherwise). */
 export function run(s: GameState, cmd: Command): GameState {

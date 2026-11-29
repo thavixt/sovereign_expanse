@@ -11,10 +11,9 @@ import { colonyReport, empireReport, habitabilityFor, housingOf } from '../econo
 import { maxHull, modifiersOf, shipAttack, shipSpeed } from '../modifiers'
 import { fleetSpeed } from '../movement'
 import { deserializeGame, serializeGame } from '../save'
-import { stepMany } from '../step'
 import { TECH_IDS, type GameState, type PlanetId, type ShipId, type TechId } from '../types'
 import { visibleSystems } from '../visibility'
-import { edit, homeworld, newGame, playerFleets, run } from './helpers'
+import { edit, homeworld, newGame, playerFleets, run, stepMany } from './helpers'
 
 const DAY = TICKS_PER_DAY
 

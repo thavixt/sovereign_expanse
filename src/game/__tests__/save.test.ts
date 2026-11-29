@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { deserializeGame, SAVE_VERSION, serializeGame } from '../save'
-import { stepMany } from '../step'
 import type { GameState } from '../types'
-import { edit, homeworld, newGame, playerFleets, run } from './helpers'
+import { edit, homeworld, newGame, playerFleets, run, stepMany } from './helpers'
 
 /** A game with something in every part of the state: queues, a moving fleet, log entries. */
 function playedGame(): GameState {

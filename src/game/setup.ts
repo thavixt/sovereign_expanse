@@ -15,6 +15,7 @@ import { generateGalaxy, generateSurface, type Galaxy } from './galaxy/generate'
 import { generateName } from './galaxy/names'
 import { hopDistances } from './graph'
 import { Rng, seedFromString } from './rng'
+import { emptyMemory } from './ai/memory'
 import { addFleet, newShips } from './state'
 import { EMPIRE_TITLES, type Empire, type EmpireId, type GameOptions, type GameState, type Planet, type SystemId, type Tile } from './types'
 import { updateVisibility } from './visibility'
@@ -163,6 +164,7 @@ export function createGame(rawOptions: GameOptions): GameState {
     battles: {},
     battleReports: [],
     outcome: null,
+    ai: Object.fromEntries(empireOrder.filter((id) => !empires[id].isPlayer).map((id) => [id, emptyMemory()])),
   }
   for (const id of empireOrder) {
     if (START_SHIPS.length === 0) break

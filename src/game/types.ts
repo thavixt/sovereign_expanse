@@ -246,9 +246,37 @@ export interface GameState {
   battleReports: BattleReport[]
   /** Set when the game ends; from then on the state no longer changes. */
   outcome: { result: GameResult; tick: number } | null
+  /** Memory of each computer-controlled empire. */
+  ai: Record<EmpireId, AiMemory>
 }
 
 export type GameResult = 'victory' | 'defeat'
+
+/** An enemy colony as an AI empire last saw it. */
+export interface SeenColony {
+  systemId: SystemId
+  owner: EmpireId
+  population: number
+  defense: number
+  /** Tick it was last seen. */
+  tick: number
+}
+
+/** An armed enemy force an AI empire saw in a system. */
+export interface SeenThreat {
+  owner: EmpireId
+  /** Combat strength (see ai/strength.ts). */
+  strength: number
+  tick: number
+}
+
+/** What an AI empire remembers between decisions. It only ever learns things its fog of war shows it. */
+export interface AiMemory {
+  colonies: Record<PlanetId, SeenColony>
+  threats: Record<SystemId, SeenThreat>
+  /** The enemy colony it is attacking, or null. */
+  target: PlanetId | null
+}
 
 /** Player and AI orders. Always validated (commands.ts) before they change the state. */
 export type Command =

@@ -12,10 +12,9 @@ import {
 import { deserializeGame, serializeGame } from '../save'
 import { hopDistances, systemsInRange } from '../graph'
 import { createGame } from '../setup'
-import { step, stepMany } from '../step'
 import { knowledgeOf } from '../visibility'
 import { GALAXY_SIZES, type SystemId } from '../types'
-import { newGame, OPTIONS, SEEDS } from './helpers'
+import { newGame, OPTIONS, SEEDS, step, stepMany } from './helpers'
 
 describe('createGame', () => {
   it('creates the player and the rivals with distinct colours', () => {

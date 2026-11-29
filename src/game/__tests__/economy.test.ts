@@ -8,9 +8,8 @@ import { TICKS_PER_DAY } from '../data/time'
 import { applyCommand } from '../commands'
 import { colonyReport, empireReport, housingOf } from '../economy'
 import { createGame } from '../setup'
-import { stepMany } from '../step'
 import type { Command, GameState, PlanetId, ShipId } from '../types'
-import { edit, homeworld, newGame, OPTIONS, playerFleets, run } from './helpers'
+import { edit, homeworld, newGame, OPTIONS, playerFleets, run, stepMany } from './helpers'
 
 const DAY = TICKS_PER_DAY
 const freeTile = (s: GameState, terrain: 'plain' | 'ore' | 'rough' = 'plain') => {

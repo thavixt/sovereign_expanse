@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { TICKS_PER_DAY } from '../data/time'
 import { deserializeGame, serializeGame } from '../save'
-import { step, stepMany } from '../step'
 import type { EmpireId, FleetId, GameState, ShipId } from '../types'
 import { empireSummary } from '../victory'
-import { edit, homeworld, newGame, run } from './helpers'
+import { edit, homeworld, newGame, run, step, stepMany } from './helpers'
 
 /** Removes every colony of the given empires (test setup). */
 const withoutColonies = (s: GameState, empires: EmpireId[]) =>

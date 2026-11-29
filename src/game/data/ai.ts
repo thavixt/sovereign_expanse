@@ -1,0 +1,69 @@
+import type { Difficulty, TechId } from '../types'
+
+/** Each AI empire makes its decisions every this many game days (each on its own day of the cycle). */
+export const AI_TURN_DAYS = 5
+
+/** Credits an AI keeps in hand: it doesn't start anything that would leave it with less. */
+export const AI_CREDIT_RESERVE = 25
+/** Alloys an AI keeps in hand. */
+export const AI_ALLOY_RESERVE = 10
+/** It wants this many credits for each alloy (stock and income): below, it builds Trade Hubs rather than Mines. */
+export const AI_ALLOYS_PER_CREDIT = 0.8
+/** Below this many credits a day it builds Trade Hubs first and no more warships. */
+export const AI_MIN_INCOME = 1.5
+
+/** Scouts it keeps while there is uncharted space. */
+export const AI_SCOUTS = 2
+/** Ships each Shipyard keeps queued. */
+export const AI_SHIP_QUEUE = 2
+/** Shipyards it builds at most (the homeworld has one from the start). */
+export const AI_SHIPYARDS = 2
+/** It stops founding colonies at this many. */
+export const AI_MAX_COLONIES = 8
+/** Defense Batteries it builds at a colony with an enemy nearby. */
+export const AI_BATTERIES_WHEN_THREATENED = 2
+/** Enemy fleets seen within this many lanes of a colony count as a threat to it. */
+export const AI_THREAT_RANGE = 2
+/** Sightings of enemy fleets are forgotten after this many days. */
+export const AI_THREAT_MEMORY_DAYS = 30
+
+/** How bold each difficulty is. */
+export const AI_AGGRESSION: Record<
+  Difficulty,
+  {
+    /** It attacks only with at least this × the target's estimated strength. */
+    attackRatio: number
+    /** Warships it keeps at most (plus `warshipsPerColony` per colony). */
+    warships: number
+    warshipsPerColony: number
+    /** Warships it needs before it attacks at all. */
+    minAttackShips: number
+    /** No attacks before this game day. */
+    firstAttackDay: number
+  }
+> = {
+  easy: { attackRatio: 2, warships: 4, warshipsPerColony: 1, minAttackShips: 4, firstAttackDay: 150 },
+  normal: { attackRatio: 1.5, warships: 6, warshipsPerColony: 2, minAttackShips: 4, firstAttackDay: 90 },
+  hard: { attackRatio: 1.2, warships: 8, warshipsPerColony: 3, minAttackShips: 3, firstAttackDay: 50 },
+}
+
+/** A fleet goes back to break a siege of one of its colonies when at least this × the besieging force. */
+export const AI_SIEGE_BREAK_RATIO = 0.8
+/** A fleet on the attack turns back when it is weaker than this × the enemy force where it is. */
+export const AI_RETREAT_RATIO = 0.7
+
+/** Research order: the first one it can research is chosen. */
+export const AI_RESEARCH_ORDER: readonly TechId[] = [
+  'efficientMining',
+  'hardenedHulls',
+  'improvedDrives',
+  'orbitalTrade',
+  'targetingComputers',
+  'longRangeSensors',
+  'cruiserDesign',
+  'arcologyDesign',
+  'frontierMedicine',
+  'planetaryShields',
+  'automatedLabs',
+  'xenoterraforming',
+]

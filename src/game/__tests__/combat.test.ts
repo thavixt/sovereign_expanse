@@ -6,9 +6,8 @@ import { TICKS_PER_DAY } from '../data/time'
 import { colonyReport } from '../economy'
 import { maxDefense } from '../combat'
 import { isBesieged } from '../state'
-import { stepMany } from '../step'
 import type { EmpireId, FleetId, GameState, ShipId, ShipType, SystemId } from '../types'
-import { edit, homeworld, newGame, run } from './helpers'
+import { edit, homeworld, newGame, run, stepMany } from './helpers'
 
 const DAY = TICKS_PER_DAY
 

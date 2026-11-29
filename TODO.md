@@ -1,0 +1,24 @@
+game screen:
+
+- options dialog in-game:
+- toggle auto-merge fleets (default on)
+
+production / planets:
+
+- shift-click to set infinite shipyard production of a specific unit
+- ctrl-click to queue production of 5 of the specific unit
+
+fleet management:
+
+- always merge friendly fleets when meeting
+- fleet combat mid-flight on hyperlanes when intersecting
+
+research:
+
+- research ultimate weapon:
+  - 3x atomic bomb per game (destroys habitat, leaves planet uninhabitable)
+  - select a planet to bomb on research completion (dialog with galaxy map)
+  - 3x planetary laser per game (destroys planet)
+  - buildable ship, destroys attacked planet
+  - 3x suicide bomber scout (destroys entire enemy fleet in combat)
+    - buildable ship, destroys attacked fleet
