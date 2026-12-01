@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { startGameLoop } from '../loop'
 import { saveWhenLeaving } from '../persistence'
+import { keepScreenOn } from '../wakeLock'
 import type { GameSpeed } from '../game/types'
 import { useGameStore } from '../store/gameStore'
 import BattleReportView from './BattleReportView'
@@ -43,6 +44,8 @@ export default function GameScreen() {
   const pendingInvasion = useGameStore((s) => s.game?.pendingInvasions[0] ?? null)
 
   useEffect(() => startGameLoop(), [])
+  // Tablets and phones: the screen stays on while a game is shown.
+  useEffect(() => keepScreenOn(), [])
   useEffect(
     () =>
       saveWhenLeaving(

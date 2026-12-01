@@ -312,6 +312,10 @@ research (the tech tree, its effects and the research panel), and the computer r
     (`selectSystem(id, keepFleet)`), and the system panel then offers "Send … here".
   - **2D battles:** with units selected, a tap on empty ground moves them and a tap on an enemy
     attacks it; tapping one of your own selects it, and dragging draws a selection box as with a mouse.
+- **Screen stays on** (`keepScreenOn` in `wakeLock.ts`, used by `GameScreen`): on touch devices
+  (`pointer: coarse`) a game holds a Screen Wake Lock while the page is visible, requesting it
+  again after the page was hidden (the browser drops it then). Paused or not. Released on
+  leaving the game screen. Desktops and browsers without the API are left alone.
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
   Debug mode (dev builds, or `?debug=1` in the address once, `?debug=0` to turn it off; see
