@@ -17,12 +17,14 @@ export const EMPIRE_COLORS = [
 ] as const
 
 /** The player's colour unless they pick another. */
-export const DEFAULT_EMPIRE_COLOR: number = 0x38bdf8
+export const DEFAULT_EMPIRE_COLOR: number = 0xf87171
 
 export const MIN_RIVALS = 1
 export const MAX_RIVALS = 10
 /** Fewer rivals fit on small maps: on a tiny one, more would start next door to each other. */
 export const MAX_RIVALS_BY_SIZE: Record<GalaxySize, number> = { tiny: 1, small: 3, medium: 4, large: 7, galactic: 10 }
+/** The rival count the start screen picks for each size (about 12–14 systems per empire); the player can change it. */
+export const DEFAULT_RIVALS_BY_SIZE: Record<GalaxySize, number> = { tiny: 1, small: 2, medium: 3, large: 5, galactic: 8 }
 
 export const START_CREDITS = 200
 export const START_ALLOYS = 100

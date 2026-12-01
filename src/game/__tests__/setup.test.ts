@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_RIVALS_BY_SIZE,
   EMPIRE_COLORS,
   HOMEWORLD_BUILDINGS,
   HOMEWORLD_POPULATION,
   MAX_RIVALS,
   MAX_RIVALS_BY_SIZE,
+  MIN_RIVALS,
   START_ALLOYS,
   START_CREDITS,
   START_SHIPS,
@@ -137,5 +139,14 @@ describe('step', () => {
 
   it('replays identically from the same seed', () => {
     expect(stepMany(createGame(OPTIONS), 500)).toEqual(stepMany(createGame(OPTIONS), 500))
+  })
+})
+
+describe('rival presets', () => {
+  it('suggest a rival count each galaxy size allows', () => {
+    for (const size of GALAXY_SIZES) {
+      expect(DEFAULT_RIVALS_BY_SIZE[size]).toBeGreaterThanOrEqual(MIN_RIVALS)
+      expect(DEFAULT_RIVALS_BY_SIZE[size]).toBeLessThanOrEqual(MAX_RIVALS_BY_SIZE[size])
+    }
   })
 })

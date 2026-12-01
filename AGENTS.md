@@ -12,76 +12,100 @@ All names, factions, story, rules, numbers, visuals and audio are **original to 
 project**. Do not copy races, characters, ship or building names, artwork, UI layouts or
 text from any published game.
 
-> **Status:** early development. See [Implementation status](#implementation-status) for
-> what is built and where it differs from the plan. Everything not listed there is still
-> the plan for v1; update this file as the code takes shape.
+> **Status:** the first version (v1) is complete and playable from start to finish, and
+> some roadmap items are built too (2D fleet and ground battles, superweapons, touch
+> controls). [Game design](#game-design) describes the game as it is;
+> [Rules and decisions in detail](#rules-and-decisions-in-detail) has the exact rules and
+> where they live in the code. Keep this file in step with the code.
 
 ## Implementation status
 
-**Done:** project setup, galaxy generation (stars, hyperlanes, planets, surfaces,
-homeworlds), fog of war (colonies and fleets), the game loop with speed controls, fleets
-and movement (A*, move / stop / split / merge / colonise), the daily economy (staffing,
-production, tax, upkeep, population growth, bankruptcy), construction and shipyard
-queues, combat (battles, sieges, repairs, battle reports), invasion, the event log, saving
-and continuing games, and these screens: start screen (with Continue), galaxy map (with
-battle markers), top bar, system panel, fleet panel (including invading), planet view
-(build, demolish, cancel, shipbuilding, defense), the collapsible event log, the battle
-report dialog, a notice for rejected orders, victory / defeat with the end screen, and
-research (the tech tree, its effects and the research panel), and the computer rivals (AI).
+**Built:**
 
-**Not yet:** nothing in the v1 plan; see the Roadmap.
+- **Simulation:** galaxy generation (stars, hyperlanes, planets, surfaces, homeworlds), fog
+  of war, the game loop with speed controls, fleets and movement (A\*, move / stop / split /
+  merge / colonise), the daily economy (staffing, production, tax, upkeep, population
+  growth, bankruptcy), construction and shipyard queues (batches, continuous production),
+  combat (in systems and on hyperlanes, sieges, repairs, battle reports), invasion,
+  research (tech tree, effects, queue), superweapons, victory and defeat, and computer
+  rivals (AI).
+- **Playing it:** saving and continuing, options (auto-merge, autosave, auto-pause,
+  sharp graphics, simulated or 2D battles), auto-pause, 2D fleet battles and 2D ground
+  battles you command yourself, touch controls, and the screen kept on on tablets.
+- **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
+  system panel, fleet panel, planet view, research panel, event log, battle report, atomic
+  bomb targeting, notices for rejected orders, options and the end screen.
 
-**Decisions made while building** (not spelled out in the plan below):
+**Next:** see the [Roadmap](#roadmap). A known gap: long games pile up credits with nothing
+left to spend them on, for the player and the AI alike.
+
+## Rules and decisions in detail
+
+### Economy and colonies
 
 - **Start:** each empire also gets 200 credits, 100 alloys (`START_CREDITS`,
   `START_ALLOYS`) and one Scout (`START_SHIPS`), all in `src/game/data/empires.ts`.
-- **Sensors:** colonies see 1 lane, Scouts 2, other ships 1 (`SHIPS[…].sensorRange`). A
-  fleet in the middle of a lane sees from both of its ends.
-- **Batches:** Ctrl-click (Cmd-click) a ship in the shipyard panel queues 5 of it, as many
-  as the empire can pay for (ordinary `buildShip` orders; it stops at the first refusal).
-- **Continuous production** (Shift-click a ship in the shipyard panel; `setRepeatShip`):
-  `Colony.repeatShip` makes the daily update queue another of that ship whenever the
-  colony's ship queue is empty, paid as usual. When the empire can't pay, it waits and
-  tries the next day. Shift-clicking the same ship again (or "Stop") turns it off.
 - **Paying:** buildings and ships are paid in full when queued. Cancelling refunds in
   full. Demolishing refunds nothing.
 - **Population** is fractional (shown with one decimal). Each whole unit staffs one
   building. Over the cap (e.g. after demolishing a dome), population shrinks by the
   growth amount until it fits again.
 - **Staffing order:** the oldest buildings get workers first (`Tile.builtAt`, then tile
-  index), so the newest go unstaffed.
+  index), so the newest go unstaffed. A new colony's Shipyard often has no worker at
+  first: ships can be queued, but they don't progress (the shipyard panel says so).
 - **Bankruptcy:** while credits are negative at the daily update, buildings other than
   Trade Hubs are switched off in a seeded random order until the day's credit balance is
   no longer negative. Switched-off buildings neither produce nor cost upkeep, and
   construction and shipbuilding pause. A log entry marks going broke and recovering.
+- **Batches:** Ctrl-click (Cmd-click) a ship in the shipyard panel queues 5 of it, as many
+  as the empire can pay for (ordinary `buildShip` orders; it stops at the first refusal).
+- **Continuous production** (Shift-click a ship in the shipyard panel; `setRepeatShip`):
+  `Colony.repeatShip` makes the daily update queue another of that ship whenever the
+  colony's ship queue is empty, paid as usual. When the empire can't pay, it waits and
+  tries the next day. Shift-clicking the same ship again (or "Stop") turns it off.
+
+### Fleets and sight
+
+- **Sensors:** colonies see 1 lane, Scouts 2, other ships 1 (`SHIPS[…].sensorRange`). A
+  fleet in the middle of a lane sees from both of its ends. Sight is recomputed only when
+  something it depends on changes (`visibilityInputsChanged` in `visibility.ts`): colonies,
+  techs, or a fleet's owner, ships, system or lane.
 - **Movement:** speed is in lanes per day, so routes minimise lane count. A redirected
   fleet first finishes its current lane, unless the order sends it back where it came
-  from, in which case it turns around. "Stop" halts at the next system. A ship that
-  finishes building joins the last of its empire's fleets stopped above the planet (the
-  last in the system panel's list), or forms a new fleet if there is none. For the
+  from, in which case it turns around. "Stop" halts at the next system.
+- **New ships** join the last of their empire's fleets stopped above the planet (the
+  last in the system panel's list), or form a new fleet if there is none. For the
   player this is done by the store with `mergeFleets` orders (`newShipMerges` in
-  `game/autoMerge.ts`); the AI keeps its new ships separate, since it sorts its fleets by role.
+  `game/autoMerge.ts`); the AI keeps its new ships separate, since it sorts its fleets by
+  role.
 - **Fleet panel:** ships are grouped by type ("Frigate ×2", with the total hull of the
   group). Splitting uses a − n + counter per type and takes the most damaged ships of each
   type first, so damaged ships can be sent home for repairs. Fleets of one type are named
   the same way ("Troop Transport ×3").
-- **Commands:** `validateCommand(state, cmd)` returns a `GameMessage` or null, and
+- **Enemy arrivals:** when a fleet stops in a system, every other empire with a colony there
+  gets `log.enemyFleetArrived` (`moveFleets`; fleets passing through don't count).
+
+### Commands
+
+- `validateCommand(state, cmd)` returns a `GameMessage` or null, and
   `applyCommand(state, cmd)` returns the state unchanged for invalid commands. The store's
   `issue(cmd)` applies commands immediately rather than queueing them. That is still at a
   tick boundary, because the loop only steps between frames. Rejections show as a notice.
-- **Combat timing:** battles are fought once per game day, at the daily update, before the
-  economy (`dailyCombat` in `combat.ts`). Only docked fleets fight; fleets passing through
-  a system are not intercepted.
+
+### Combat
+
+- **Timing:** battles are fought once per game day, at the daily update, before the
+  economy (`dailyCombat` in `combat.ts`). Only docked fleets fight in systems; fleets
+  passing through a system are not intercepted.
 - **Battles on hyperlanes** (`engageOnLanes` after every tick's movement, fought in
   `dailyCombat`): two fleets of different empires on the same lane meet when their order
   along it flips during a tick (head-on or overtaking) or they come within 0.02 of a lane,
   provided one of them is armed. Both stop at the meeting point and a `LaneBattle` starts
   (`GameState.laneBattles`, with the lane, the point and the fleets); later fleets
   reaching it join in. Engaged fleets don't move. It is fought a round a day like an
-  in-system battle (same `battleRound`), but with ships only. When over, the report is filed
-  under the nearer system and the survivors carry on along their routes. Always
-  simulated (even with 2D battles on); `log.laneBattleStarted` auto-pauses. The map
-  shows a pulsing ring at the spot.
+  in-system battle (same `battleRound`), but with ships only. When over, the report is
+  filed under the nearer system and the survivors carry on along their routes. Always
+  simulated (even with 2D battles on). The map shows a pulsing ring at the spot.
 - **Who shoots whom:** ships fire at enemy ships and at enemy colonies that still have
   defense. Colonies fire at enemy ships only, with `PLANET_ATTACK_PER_DEFENSE` (0.2) ×
   their current defense, so two colonies in one system never fight each other. Unarmed
@@ -101,80 +125,228 @@ research (the tech tree, its effects and the research panel), and the computer r
   or several, it's a draw for those still armed. Every side gets a log entry with
   `params.report`, and clicking it in the event log opens the report.
 - **Invasion** (`invade` command): every Troop Transport in the fleet lands 5 troops.
-  Troops win only with *more* than population × 1. A captured colony keeps its buildings
+  Troops win only with _more_ than population × 1. A captured colony keeps its buildings
   and half its population, loses its queues, and starts at 0 defense.
   - **Survivors:** a won invasion costs one troop per defender, so 1 − defenders ÷ troops of
     the troops survive (rounded down). Every 5 survivors crew a transport again (the
     healthiest first), which stays in the fleet; the rest of the transports are used up.
   - **Failure:** all transports are lost, and the defenders lose one population per troop
     (to a minimum of 1).
-- **Research** (`research.ts`, `modifiers.ts`, tree and numbers in `data/techs.ts`):
-  - An empire works on one tech at a time (`Empire.researching`, set with the
-    `setResearch` command; `null` stops). Its labs' daily points are added at the daily
-    update, after production. Points made with no project are lost, and so is any surplus
-    beyond a finished tech's cost.
-  - Points already put into a tech are kept in `Empire.researchProgress` when switching to
-    another, so nothing is wasted by changing your mind.
-  - **Queue** (`Empire.researchQueue`, `queueResearch` / `unqueueResearch`): techs to research
-    after the current one. When a tech is done, the first queued tech that can be researched
-    becomes the project. Queueing a tech adds its prerequisites that are neither researched nor
-    planned first (`researchPath`), and starts the first at once if there is no project.
-    Removing a tech also removes the queued techs that need it. Choosing a tech with
-    `setResearch` takes it out of the queue; stopping (`null`) keeps the queue. The AI doesn't
-    use the queue.
-  - Every tech bonus is read through `modifiersOf(empire)` (or the helpers next to it), so a
-    new bonus needs one entry in `TECH_EFFECTS`, one in `Modifiers` and its text in
-    `techEffect.*`. Unlocks are the exception: a ship names the tech it needs
-    (`SHIPS[…].requires`), and the build command checks it.
-  - Long-Range Sensors adds one lane to every sensor range (colonies and ships see 2, Scouts
-    3). Planetary Shields multiplies the whole defense (base and batteries). Hardened Hulls
-    also strengthens ships already built, by scaling their current hull.
-  - Displays that show game numbers use the viewing empire's modifiers: the build
-    palette's effects, habitability in the planet view, the fleet panel's hull. The How to
-    play rules show the base numbers, plus a Research tab listing the tree.
-- **Superweapons** (a fourth research branch; rules in `superweapons.ts`, limits in
-  `data/ships.ts`):
-  - **The branch** opens after Targeting Computers: Suicide Bombers (300), Planetary Laser
-    (500), Atomic Bomb (800) (`SUPERWEAPON_COSTS`, `BRANCH_REQUIRES`). The AI doesn't
-    research or use it.
-  - **Limits:** at most 3 Suicide Bombers and 3 Planet Crackers per game
-    (`SHIP_LIMITS`). They count when queued (`Empire.superweaponsBuilt`, also by
-    continuous production), and cancelling gives one back. The shipyard shows how many are left.
-  - **Suicide Bomber:** when its empire's ships fight enemy ships (in a system or on a
-    lane), it detonates at the start of the round (`detonateBomber` in `combat.ts`): every
-    enemy ship there is destroyed, and so is the bomber. One goes off per round. It needs a
-    battle, so it never goes off against unarmed fleets alone. Battles with a bomber are
-    always simulated, never 2D.
-  - **Planet Cracker** (`firePlanetLaser` command, a "Destroy" button in the fleet panel,
-    clicked twice): docked in the planet's system, it shatters any planet but your own
-    colonies. The planet becomes `ruin: 'shattered'` (no surface, no colony) and the ship
-    is used up.
-  - **Atomic bombs:** finishing the tech gives `ATOMIC_BOMBS` (3) in `Empire.atomicBombs`.
-    `dropAtomicBomb` hits any enemy colony in a system the empire has charted: the colony
-    and its buildings are gone, and the planet is `ruin: 'irradiated'`. The targeting
-    dialog (`AtomicBombDialog`, a map of the charted systems plus a list) opens when the
-    research finishes, and later from the research panel.
-  - **Ruins** can never be colonised (`error.planetRuined`; the AI skips them). Losing a
-    last colony to either weapon eliminates the empire as usual.
-- **Auto-pause:** the store pauses when the player gets one of the log entries behind an
-  auto-pause option that is on (`shouldAutoPause`; the options and their entries are
-  `AUTO_PAUSE_OPTIONS` / `AUTO_PAUSE_EVENTS` in `settings.ts`): an enemy fleet reaches a colony
-  (`log.enemyFleetArrived`), a battle starts (`log.battleStarted`, `log.laneBattleStarted`), a
-  colony is besieged, a colony is lost, research is complete. All are on by default.
-  `log.enemyFleetArrived` is logged by `moveFleets` for every other empire with a colony in
-  the system where a fleet stops (not for fleets passing through).
-- **Victory and defeat** (`victory.ts`, checked after every tick and every command):
-  - An empire with no colonies left gets `eliminatedAt` (its tick). Everyone gets a
-    `log.empireEliminated` entry, its remaining fleets disband (so they can't besiege or
-    block anyone), and it can't give orders any more.
-  - The game ends with `outcome: { result, tick }`: defeat when the player is eliminated
-    (this wins over rivals falling at the same moment), victory when every rival is.
-  - From then on `step` returns the state unchanged and every command is rejected
-    (`error.gameOver`).
-  - The store pauses, drops the save and opens the end screen. The end screen shows days
-    played, systems owned, colonies, population, ships built and lost, and every empire's
-    status (`empireSummary`). "View the galaxy" closes it over the frozen map, and the top
-    bar's "Results" reopens it.
+
+### 2D battles
+
+The player fights some battles themselves in 2D, depending on two options (both off by
+default, so 2D is the default):
+
+- **Simulated fleet battles** off: the player commands ship battles in 2D.
+  - **Which battles:** ones where the player's ships meet enemy ships in a system and
+    someone is armed (`isShipBattle`). Rival-vs-rival battles, fleets against planets alone,
+    battles on hyperlanes and battles with a Suicide Bomber stay simulated.
+  - **In the simulation:** `step(state, aiControls, tacticalEmpire)`; the store passes
+    the player as `tacticalEmpire`. `dailyCombat` doesn't fight such a system that day.
+    It logs `battleStarted` and adds the system to `GameState.pendingBattles`. While any
+    battle waits, `step` returns the state unchanged, so time stands still. Fleets
+    stopped there can't be given orders (`error.fleetInBattle`), for the AI and the
+    player alike, so the battle keeps both sides.
+  - **The fight:** a real-time engine outside the deterministic simulation
+    (`src/tactical/engine.ts`, drawn by `draw.ts`, shown by `TacticalBattleView`).
+    Ships start in lines, armed ones in front. Each fires every second for 0.6 × its
+    daily attack, with a range of 230 (frigate) or 270 (cruiser) battlefield units,
+    and moves at speed × 400 units/s. Unarmed ships keep away from armed enemies, and
+    ships without orders engage the nearest enemy.
+  - **Controls:** click or drag selects, right-click moves or attacks (touch: see Touch
+    screens); Space pauses; 1× / 2×; Auto-resolve fights it out with every ship on its own.
+  - **Result:** sent back as `resolveBattle` with each ship's final hull.
+    `resolveShipBattle` applies the losses and records the battle like any other
+    (report, log). Hulls can only go down. Withdraw resolves the battle as it stands,
+    then the store orders the player's survivors to their nearest other colony.
+- **Simulated ground battles** off: the player fights invasions on the planet's surface in
+  2D, as the invader or the defender.
+  - **In the simulation:** the `invade` command has `tactical: true` (the fleet panel sets
+    it for the player; the AI sets it when invading the empire `step` was given as
+    `groundEmpire`, passed through `runAi` in the AI context). The invasion waits in
+    `GameState.pendingInvasions` (fleet and planet) and logs `troopsLanding` /
+    `invadersLanding`. While one waits, time stands still (`isWaiting` in `step.ts`), and
+    the landing fleet takes no orders (`error.fleetInBattle`).
+  - **The fight** (`src/tactical/ground.ts`, drawn by `groundDraw.ts`, shown by
+    `GroundBattleView`): the battlefield is the planet's surface grid, with its buildings.
+    One tank lands per transport (5 troops) on the edge away from the buildings; militia
+    (up to 40 units, sharing the population's troops) garrison the buildings. A unit's hit
+    points and damage scale with its troops. Defenders deal `DEFENDER_FIREPOWER` (8) ×
+    damage, tuned so results stay close to the simulated rule. They hold their posts until
+    an invader comes near any of them, then the whole garrison turns out. Rough ground
+    halves speed. Same controls as ship battles; the invader can also Retreat.
+  - **Result:** sent back as `resolveInvasion` with the troops and defenders left (which
+    can only go down), settled by `settleInvasion` like a simulated invasion: a win
+    captures the colony, survivors reboard, and on a loss or retreat the colony loses the
+    population that fell. A retreat logs `invasionRetreated`.
+
+### Research
+
+- **Where:** `research.ts`, `modifiers.ts`, the tree and numbers in `data/techs.ts`.
+- **One project at a time** (`Empire.researching`, set with the `setResearch` command;
+  `null` stops). Its labs' daily points are added at the daily update, after production.
+  Points made with no project are lost, and so is any surplus beyond a finished tech's cost.
+- **Points already put into a tech** are kept in `Empire.researchProgress` when switching
+  to another, so nothing is wasted by changing your mind.
+- **Queue** (`Empire.researchQueue`, `queueResearch` / `unqueueResearch`): techs to research
+  after the current one. When a tech is done, the first queued tech that can be researched
+  becomes the project. Queueing a tech adds its prerequisites that are neither researched nor
+  planned first (`researchPath`), and starts the first at once if there is no project.
+  Removing a tech also removes the queued techs that need it. Choosing a tech with
+  `setResearch` takes it out of the queue; stopping (`null`) keeps the queue. The AI doesn't
+  use the queue.
+- **Effects:** every tech bonus is read through `modifiersOf(empire)` (or the helpers next
+  to it), so a new bonus needs one entry in `TECH_EFFECTS`, one in `Modifiers` and its text
+  in `techEffect.*`. Unlocks are the exception: a ship names the tech it needs
+  (`SHIPS[…].requires`), and the build command checks it.
+- **Special cases:** Long-Range Sensors adds one lane to every sensor range (colonies and
+  ships see 2, Scouts 3). Planetary Shields multiplies the whole defense (base and
+  batteries). Hardened Hulls also strengthens ships already built, by scaling their current
+  hull.
+- **Displays** that show game numbers use the viewing empire's modifiers: the build
+  palette's effects, habitability in the planet view, the fleet panel's hull. The How to
+  play rules show the base numbers, plus a Research tab listing the tree.
+
+### Superweapons
+
+A fourth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
+
+- **The branch** opens after Targeting Computers: Suicide Bombers (300), Planetary Laser
+  (500, unlocks the Planet Cracker), Atomic Bomb (800) (`SUPERWEAPON_COSTS`,
+  `BRANCH_REQUIRES`). The AI doesn't research or use it.
+- **Limits:** at most 3 Suicide Bombers and 3 Planet Crackers per game
+  (`SHIP_LIMITS`). They count when queued (`Empire.superweaponsBuilt`, also by
+  continuous production), and cancelling gives one back. The shipyard shows how many are
+  left.
+- **Suicide Bomber:** when its empire's ships fight enemy ships (in a system or on a
+  lane), it detonates at the start of the round (`detonateBomber` in `combat.ts`): every
+  enemy ship there is destroyed, and so is the bomber. One goes off per round. It needs a
+  battle, so it never goes off against unarmed fleets alone. Battles with a bomber are
+  always simulated, never 2D.
+- **Planet Cracker** (`firePlanetLaser` command, a "Destroy" button in the fleet panel,
+  clicked twice): docked in the planet's system, it shatters any planet but your own
+  colonies. The planet becomes `ruin: 'shattered'` (no surface, no colony) and the ship
+  is used up.
+- **Atomic bombs:** finishing the tech gives `ATOMIC_BOMBS` (3) in `Empire.atomicBombs`.
+  `dropAtomicBomb` hits any enemy colony in a system the empire has charted: the colony
+  and its buildings are gone, and the planet is `ruin: 'irradiated'`. The targeting
+  dialog (`AtomicBombDialog`, a map of the charted systems plus a list) opens when the
+  research finishes, and later from the research panel.
+- **Ruins** can never be colonised (`error.planetRuined`; the AI skips them). Losing a
+  last colony to either weapon eliminates the empire as usual.
+
+### Victory and defeat
+
+`victory.ts`, checked after every tick and every command.
+
+- An empire with no colonies left gets `eliminatedAt` (its tick). Everyone gets a
+  `log.empireEliminated` entry, its remaining fleets disband (so they can't besiege or
+  block anyone), and it can't give orders any more.
+- The game ends with `outcome: { result, tick }`: defeat when the player is eliminated
+  (this wins over rivals falling at the same moment), victory when every rival is.
+- From then on `step` returns the state unchanged and every command is rejected
+  (`error.gameOver`).
+- The store pauses, drops the save and opens the end screen. The end screen shows days
+  played, systems owned, colonies, population, ships built and lost, and every empire's
+  status (`empireSummary`). "View the galaxy" closes it over the frozen map, and the top
+  bar's "Results" reopens it.
+
+### Computer rivals (AI)
+
+`src/game/ai/`, every number in `data/ai.ts`.
+
+- **Timing:** `step` calls `runAi` at the end of each daily update. Every AI empire
+  `observe`s every day; every `AI_TURN_DAYS` (5) days, each on its own day of the cycle,
+  it runs `aiTurn`. That makes six decisions in order, each seeing the result of the one
+  before: research, construction, shipyards, scouts, colony ships, military. It acts only
+  through `applyCommand`.
+- **No cheating:** what it knows of other empires is its memory (`GameState.ai`):
+  enemy colonies as last seen (owner, population, defense) and armed enemy forces seen
+  per system (forgotten after 30 days). Both are updated only from systems it can see.
+  It decides whether a planet is free only while it sees it (or by its memory).
+  Pathfinding uses the full lane map.
+- **Economy:**
+  - It always has a research project (`AI_RESEARCH_ORDER`).
+  - It builds one building per colony at a time, in this priority: Defense Batteries when
+    an enemy is near; a Trade Hub when income is thin; a Research Lab per colony; Trade
+    Hub or Mine by whichever of credits and alloys is short (`AI_ALLOYS_PER_CREDIT`); a
+    second Shipyard at a big colony once it has 3+ colonies; Habitat Domes when full.
+  - It keeps reserves (`AI_CREDIT_RESERVE`, `AI_ALLOY_RESERVE`).
+  - Its production is multiplied by difficulty (`AI_PRODUCTION`: 0.75 / 1 / 1.25).
+- **Shipyards:** each keeps 2 ships queued. The priority: warships if threatened,
+  Scouts (2, while space is uncharted), Troop Transports for the target (only once it
+  has `minAttackShips` warships to escort them), one Colony Ship at a time, then
+  warships up to `warships + warshipsPerColony × colonies`, plus one per
+  `AI_CREDITS_PER_EXTRA_WARSHIP` (1,500) credits in hand (at most `warships` more), as long
+  as it can pay their upkeep.
+- **Fleets:**
+  - Scouts chart the nearest uncharted system. With nothing left to chart, they watch
+    known enemy colonies from a neighbouring system, out of reach of planetary guns.
+  - Colony ships settle the best known free planet (habitability × room, less for
+    distance), one ship per target.
+  - Military fleets merge when stopped together, then each decides in this order:
+    1. Retreat if outmatched (`AI_RETREAT_RATIO`).
+    2. Invade if at the target with its defenses down and troops enough.
+    3. Break a siege of one of its own colonies that can't hold out alone
+       (`AI_SIEGE_BREAK_RATIO`).
+    4. Hold a siege at the target until troops arrive.
+    5. Defend a threatened colony.
+    6. Attack, from any of its colony systems (the capital, or one it is guarding).
+    7. Reinforce a siege in progress from the capital, unarmed Troop Transports included.
+    8. Otherwise wait at the capital.
+- **Attacking:**
+  - Its target is the cheapest known enemy colony: defense strength, defenders and
+    distance, chosen from `firstAttackDay` on. It keeps it only while a fleet is on its way
+    there or besieging it; otherwise it chooses again every turn.
+  - It sails with `minAttackShips` warships, troops enough to outnumber the population
+    it last saw, and `attackRatio(ctx)` × the estimated defense (the colony plus that
+    empire's forces seen nearby).
+  - **Boldness:** the ratio falls from the difficulty's `attackRatio` to
+    `AI_MIN_ATTACK_RATIO` (0.9) as its credits approach `AI_BOLD_CREDITS` (3,000).
+    Credits pile up while a war stands still, so equal rivals end up attacking.
+  - Strength is √(total attack × total hull) (`ai/strength.ts`).
+- **Difficulty** (`AI_AGGRESSION`): easy 2× / normal 1.5× / hard 1.2× strength needed,
+  a fleet size cap, and the first attack day (150 / 90 / 50), on top of the production
+  multiplier.
+- **Tuning results:** against a passive player it attacks at around day 190–230 and wins
+  within a day. Over 16 AI-vs-AI games of 1,500 days (sizes tiny to medium, 1–3 rivals,
+  all difficulties), rivals capture about 10 colonies a game, every game sees fighting,
+  and 4 of 16 end with a winner. Long games pile up unspent credits (100,000+).
+- **Tests:** rule tests use the AI-free `step` / `stepMany` from `__tests__/helpers.ts`, so
+  rivals don't interfere. `ai.test.ts` covers the AI itself and the bot simulations (AI vs
+  AI for 500 days, every state checked with a save round trip).
+
+### Options
+
+⚙ in the top bar, and next to Launch on the start screen (`OptionsDialog`). Player
+settings live in `src/settings.ts`, kept in localStorage (`sovereign-expanse.settings`,
+via `persistence.ts`), not in the saved game. Unknown or invalid stored values fall back to
+the defaults. Defaults are the same on every device.
+
+- **Save every** 10 / 25 / 100 game days (default 25): the autosave interval
+  (`settings.autosaveDays`, used by `isAutosaveDue` in the store's `advance`).
+- **Save when switching away** (default on): saving on window blur and on the page being
+  hidden (`settings.saveOnFocusLoss`, read by `saveWhenLeaving` at the moment it fires).
+  Closing or reloading the page (`pagehide`) always saves, whatever the option says.
+- **Merge fleets that meet** (default on): when one of the player's fleets arrives at a
+  system where another of theirs is stopped, the store merges them with ordinary
+  `mergeFleets` commands (`arrivalMerges` in `game/autoMerge.ts`). Only arrivals count,
+  so a fleet split on purpose stays split. The selection follows the merged fleet.
+- **Sharp graphics** (default on): the map and 2D battles draw at the screen's full pixel
+  density. Off, at 1 canvas pixel per CSS pixel (`renderResolution` in
+  `render/resolution.ts`; the map applies a change at once): far less for the GPU on
+  high-density screens such as tablets.
+- **Simulated fleet battles** and **Simulated ground battles** (both default off): see
+  2D battles.
+- **Pause the game when** (all on by default): one toggle per event in `settings.autoPause`
+  (`AUTO_PAUSE_OPTIONS`, and the log entries behind each in `AUTO_PAUSE_EVENTS`): an enemy
+  fleet reaches a colony (`log.enemyFleetArrived`), a battle starts (`log.battleStarted`,
+  `log.laneBattleStarted`), a colony is besieged, a colony is lost, research is complete.
+  The store's `shouldAutoPause` pauses when the player gets one of them.
+
+### Interface
+
 - **Event log:** collapsible, and collapsed on screens narrower than 768 px at the start
   (`eventLogOpen` in the store). Collapsed, it is a small "Events" button with a badge for
   unread entries (red if one is a warning). Opening or closing the log marks everything as
@@ -183,144 +355,33 @@ research (the tech tree, its effects and the research panel), and the computer r
 - **Screen layout:** the side panels (fleet, system) sit in the top-right corner and the
   event log in the bottom-left, so neither pushes the other aside. On narrow screens the
   panels stop above the collapsed log button, and the top bar wraps onto more rows.
-- **Computer rivals** (`src/game/ai/`, every number in `data/ai.ts`):
-  - **Timing:** `step` calls `runAi` at the end of each daily update. Every AI empire
-    `observe`s every day; every `AI_TURN_DAYS` (5) days, each on its own day of the cycle,
-    it runs `aiTurn`. That makes six decisions in order, each seeing the result of the one
-    before: research, construction, shipyards, scouts, colony ships, military. It acts only
-    through `applyCommand`.
-  - **No cheating:** what it knows of other empires is its memory (`GameState.ai`):
-    enemy colonies as last seen (owner, population, defense) and armed enemy forces seen
-    per system (forgotten after 30 days). Both are updated only from systems it can see.
-    It decides whether a planet is free only while it sees it (or by its memory).
-    Pathfinding uses the full lane map.
-  - **Economy:**
-    - It always has a research project (`AI_RESEARCH_ORDER`).
-    - It builds one building per colony at a time, in this priority: Defense Batteries when
-      an enemy is near; a Trade Hub when income is thin; a Research Lab per colony; Trade
-      Hub or Mine by whichever of credits and alloys is short (`AI_ALLOYS_PER_CREDIT`); a
-      second Shipyard at a big colony once it has 3+ colonies; Habitat Domes when full.
-    - It keeps reserves (`AI_CREDIT_RESERVE`, `AI_ALLOY_RESERVE`).
-  - **Shipyards:** each keeps 2 ships queued. The priority: warships if threatened,
-    Scouts (2, while space is uncharted), Troop Transports for the target (only once it
-    has `minAttackShips` warships to escort them), one Colony Ship at a time, then
-    warships up to `warships + warshipsPerColony × colonies`, plus one per
-    `AI_CREDITS_PER_EXTRA_WARSHIP` (1,500) credits in hand (at most `warships` more), as long
-    as it can pay their upkeep.
-  - **Fleets:**
-    - Scouts chart the nearest uncharted system. With nothing left to chart, they watch
-      known enemy colonies from a neighbouring system, out of reach of planetary guns.
-    - Colony ships settle the best known free planet (habitability × room, less for
-      distance), one ship per target.
-    - Military fleets merge when stopped together, then each decides in this order:
-      1. Retreat if outmatched (`AI_RETREAT_RATIO`).
-      2. Invade if at the target with its defenses down and troops enough.
-      3. Break a siege of one of its own colonies that can't hold out alone
-         (`AI_SIEGE_BREAK_RATIO`).
-      4. Hold a siege at the target until troops arrive.
-      5. Defend a threatened colony.
-      6. Attack, from any of its colony systems (the capital, or one it is guarding).
-      7. Reinforce a siege in progress from the capital, unarmed Troop Transports included.
-      8. Otherwise wait at the capital.
-  - **Attacking:**
-    - Its target is the cheapest known enemy colony: defense strength, defenders and
-      distance, chosen from `firstAttackDay` on. It keeps it only while a fleet is on its way
-      there or besieging it; otherwise it chooses again every turn.
-    - It sails with `minAttackShips` warships, troops enough to outnumber the population
-      it last saw, and `attackRatio(ctx)` × the estimated defense (the colony plus that
-      empire's forces seen nearby).
-    - **Boldness:** the ratio falls from the difficulty's `attackRatio` to
-      `AI_MIN_ATTACK_RATIO` (0.9) as its credits approach `AI_BOLD_CREDITS` (3,000).
-      Credits pile up while a war stands still, so equal rivals end up attacking.
-    - Strength is √(total attack × total hull) (`ai/strength.ts`).
-  - **Difficulty** (`AI_AGGRESSION`): easy 2× / normal 1.5× / hard 1.2× strength needed,
-    a fleet size cap, and the first attack day (150 / 90 / 50). It's on top of the
-    production multiplier.
-  - **Tuning results:** against a passive player it attacks at around day 190–230 and wins
-    within a day. AI-vs-AI games run for 1,500 days without errors (the bot tests run 500).
-    Over 16 games of 1,500 days (sizes tiny to medium, 1–3 rivals, all difficulties),
-    rivals now capture about 10 colonies a game, every game sees fighting, and 4 of 16 end
-    with a winner. Before the boldness and reinforcement rules, 1 of 16 ended. Long games
-    still pile up unspent credits (100,000+).
-  - **Tests:** rule tests use the AI-free `step` / `stepMany` from
-    `__tests__/helpers.ts`, so rivals don't interfere. `ai.test.ts` covers the AI itself
-    and the bot simulations (AI vs AI, every state checked with a save round trip).
-- **Options** (⚙ in the top bar, and next to Launch on the start screen; `OptionsDialog`): player settings in `src/settings.ts`,
-  kept in localStorage (`sovereign-expanse.settings`, via `persistence.ts`), not in the
-  saved game. Unknown or invalid stored values fall back to the defaults.
-  - **Merge fleets that meet** (default on): when one of the player's fleets arrives at a
-    system where another of theirs is stopped, the store merges them with ordinary
-    `mergeFleets` commands (`arrivalMerges` in `game/autoMerge.ts`). Only arrivals count,
-    so a fleet split on purpose stays split. The selection follows the merged fleet.
-  - **Save every** 10 / 25 / 100 game days (default 25): the autosave interval
-    (`settings.autosaveDays`, used by `isAutosaveDue` in the store's `advance`).
-  - **Save when switching away** (default on): saving on window blur and on the page being
-    hidden (`settings.saveOnFocusLoss`, read by `saveWhenLeaving` at the moment it fires).
-    Closing or reloading the page (`pagehide`) always saves, whatever the option says.
-  - **Pause the game when** (all on by default): one toggle per auto-pause event (see
-    Auto-pause above), kept in `settings.autoPause`.
-  - **Sharp graphics** (default on): the map and 2D battles draw at the screen's full pixel
-    density. Off, at 1 canvas pixel per CSS pixel (`renderResolution` in `render/resolution.ts`;
-    the map applies a change at once): far less for the GPU on high-density screens such as
-    tablets. The same default on every device.
-  - **Simulated fleet battles** (default off). Off, the player fights ship battles in 2D:
-    - **Which battles:** ones where the player's ships meet enemy ships and someone is
-      armed (`isShipBattle`). Rival-vs-rival battles, and fleets against planets alone,
-      stay simulated.
-    - **In the simulation:** `step(state, aiControls, tacticalEmpire)`; the store passes
-      the player as `tacticalEmpire`. `dailyCombat` doesn't fight such a system that day.
-      It logs `battleStarted` and adds the system to `GameState.pendingBattles`. While any
-      battle waits, `step` returns the state unchanged, so time stands still. Fleets
-      stopped there can't be given orders (`error.fleetInBattle`), for the AI and the
-      player alike, so the battle keeps both sides.
-    - **The fight:** a real-time engine outside the deterministic simulation
-      (`src/tactical/engine.ts`, drawn by `draw.ts`, shown by `TacticalBattleView`).
-      Ships start in lines, armed ones in front. Each fires every second for 0.6 × its
-      daily attack, with a range of 230 (frigate) or 270 (cruiser) battlefield units,
-      and moves at speed × 400 units/s. Unarmed ships keep away from armed enemies, and
-      ships without orders engage the nearest enemy.
-    - **Controls:** click or drag selects, right-click moves or attacks; Space pauses;
-      1× / 2×; Auto-resolve fights it out with every ship on its own.
-    - **Result:** sent back as `resolveBattle` with each ship's final hull.
-      `resolveShipBattle` applies the losses and records the battle like any other
-      (report, log). Hulls can only go down. Withdraw resolves the battle as it stands,
-      then the store orders the player's survivors to their nearest other colony.
-  - **Simulated ground battles** (default off). Off, the player fights invasions on the
-    planet's surface in 2D, as the invader or the defender:
-    - **In the simulation:** the `invade` command has `tactical: true` (the fleet panel sets it
-      for the player; the AI sets it when invading the empire `step` was given as
-      `groundEmpire`, passed through `runAi` in the AI context). The invasion waits in
-      `GameState.pendingInvasions` (fleet and planet) and logs `troopsLanding` /
-      `invadersLanding`. While one waits, time stands still (`isWaiting` in `step.ts`), and
-      the landing fleet takes no orders (`error.fleetInBattle`).
-    - **The fight** (`src/tactical/ground.ts`, drawn by `groundDraw.ts`, shown by
-      `GroundBattleView`): the battlefield is the planet's surface grid, with its buildings.
-      One tank lands per transport (5 troops) on the edge away from the buildings; militia
-      (up to 40 units, sharing the population's troops) garrison the buildings. A unit's hit
-      points and damage scale with its troops. Defenders deal `DEFENDER_FIREPOWER` (8) ×
-      damage, tuned so results stay close to the simulated rule. They hold their posts until
-      an invader comes near any of them, then the whole garrison turns out. Rough ground
-      halves speed. Same controls as ship battles; the invader can also Retreat.
-    - **Result:** sent back as `resolveInvasion` with the troops and defenders left (which
-      can only go down), settled by `settleInvasion` like a simulated invasion: a win
-      captures the colony, survivors reboard, and on a loss or retreat the colony loses the
-      population that fell. A retreat logs `invasionRetreated`.
+  Panels have solid, semi-transparent backgrounds (no `backdrop-blur`: re-blurring the map
+  every frame is too costly on tablets). Screens keep clear of camera cutouts and rounded
+  corners with the `pad-safe-*` utility (`index.css`; `viewport-fit=cover` in
+  `index.html`).
 - **Touch screens** (`pointerType` other than mouse):
-  - **Map:** taps hit stars and fleets within 1.5× the mouse distance (`TOUCH_HIT_SCALE`). A long
-    press (`LONG_PRESS_MS`, 450 ms, without moving) on a system orders the selected fleet there,
-    like a right-click. Tapping a system keeps the player's selected fleet selected
-    (`selectSystem(id, keepFleet)`), and the system panel then offers "Send … here".
-  - **2D battles:** with units selected, a tap on empty ground moves them and a tap on an enemy
-    attacks it; tapping one of your own selects it, and dragging draws a selection box as with a mouse.
-- **Screen stays on** (`keepScreenOn` in `wakeLock.ts`, used by `GameScreen`): on touch devices
-  (`pointer: coarse`) a game holds a Screen Wake Lock while the page is visible, requesting it
-  again after the page was hidden (the browser drops it then). Paused or not. Released on
-  leaving the game screen. Desktops and browsers without the API are left alone.
-- **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
-  on `window.__sovereignStore` (dev builds only).
-  Debug mode (dev builds, or `?debug=1` in the address once, `?debug=0` to turn it off; see
-  `debug.ts`) shows an FPS counter with the slowest frame of each half second (`FpsCounter`),
-  also in production builds, for measuring on devices like tablets.
+  - **Map:** taps hit stars and fleets within 1.5× the mouse distance (`TOUCH_HIT_SCALE`). A
+    long press (`LONG_PRESS_MS`, 450 ms, without moving) on a system orders the selected
+    fleet there, like a right-click. Tapping a system keeps the player's selected fleet
+    selected (`selectSystem(id, keepFleet)`), and the system panel then offers "Send …
+    here" (it also appears with a mouse, when a fleet is selected over an open system
+    panel).
+  - **2D battles:** with units selected, a tap on empty ground moves them and a tap on an
+    enemy attacks it; tapping one of your own selects it, and dragging draws a selection box
+    as with a mouse.
+  - **Screen stays on** (`keepScreenOn` in `wakeLock.ts`, used by `GameScreen`): on touch
+    devices (`pointer: coarse`) a game holds a Screen Wake Lock while the page is visible,
+    requesting it again after the page was hidden (the browser drops it then), paused or
+    not. Released on leaving the game screen. Desktops and browsers without the API are
+    left alone.
+- **Version:** the start screen shows `__APP_VERSION__`, set in `vite.config.ts` from git:
+  "build <commit count> · <short hash>", with "-dev" for the dev server or uncommitted
+  changes ("dev" without git). The build time is in its tooltip.
+- **Dev tools:** in dev builds, a "Reveal map" toggle in the top bar ignores fog of war, and
+  the store is on `window.__sovereignStore`. Debug mode (dev builds, or `?debug=1` in the
+  address once, `?debug=0` to turn it off; see `debug.ts`) logs to the console and shows an
+  FPS counter with the slowest frame of each half second (`FpsCounter`), also in production
+  builds, for measuring on devices like tablets.
 
 ## Tech stack
 
@@ -329,9 +390,10 @@ Same base as the sibling project `../birdhouse`, plus PixiJS for the map:
 - **Vite 8** + **React 19** + **TypeScript** (`create-vite`, `react-compiler-ts` template)
 - **React Compiler** via `@rolldown/plugin-babel` + `reactCompilerPreset()`
 - **PixiJS 8**: WebGL rendering of the galaxy map (stars, hyperlanes, fleets, fog of war).
-  Used imperatively from one React component (`GalaxyCanvas`); no `@pixi/react`.
+  Used imperatively from one React component (`GalaxyCanvas`); no `@pixi/react`. The 2D
+  battles draw on plain 2D canvases.
 - **Tailwind CSS v4** via `@tailwindcss/vite`: all HTML UI (panels, planet grid, research)
-- **zustand**: the app store (game state, UI selection, game speed)
+- **zustand**: the app store (game state, UI selection, game speed, options)
 - **i18next + react-i18next**: English (`en-us`) only for now
 - **vite-plugin-pwa**: installable, offline-capable PWA
 - **vite-plugin-mkcert**: local HTTPS for `dev` and `preview` (`https://localhost:8240`)
@@ -368,6 +430,8 @@ Requires Node.js 22.12+.
 - **Immutable updates.** Never mutate state; return new objects and reuse unchanged
   branches (structural sharing) so React and the renderer can compare by reference.
 - The AI uses the same `applyCommand` API as the player. It never touches state directly.
+- The 2D battles (`src/tactical/`) run outside the simulation, in real time, and hand their
+  result back as a command (`resolveBattle`, `resolveInvasion`).
 
 ### Time
 
@@ -376,34 +440,39 @@ Requires Node.js 22.12+.
   on every 10th tick.
 - Game speeds: paused, 1× (10 ticks/s ≈ 1 day per second), 2×, 4×.
 - The game loop (`src/loop.ts`, not in `src/game/`) uses `requestAnimationFrame` with a
-  fixed-timestep accumulator: it runs as many `step`s as real time requires (capped per
-  frame so a background tab doesn't freeze the page when it comes back), applies queued
-  commands at tick boundaries, then lets Pixi render.
-- The renderer interpolates fleet positions between ticks for smooth movement.
-- The map renders a frame only when something changed (camera, game state, selection,
-  hover, a resize): `GalaxyRenderer.update` returns whether to render, and `GalaxyCanvas` takes
-  Pixi's own per-frame render off the ticker. While time runs with fleets in flight it draws
-  every frame; with only pulsing rings (a selection, a battle) it draws at about 20 fps.
-- **Auto-pause** (each one can be turned off in the options): enemy fleet reaches your
-  colony, battle starts, colony besieged, colony lost, research complete.
+  fixed-timestep accumulator: it runs as many `step`s as real time requires, capped per
+  frame (`MAX_TICKS_PER_FRAME`) so a background tab doesn't freeze the page when it comes
+  back. Commands are applied by the store as they are issued, between frames.
+- The game pauses itself on important events (see Options → Pause the game when) and while
+  a 2D battle waits.
 
 ### State store and rendering
 
-- `src/store/gameStore.ts` (zustand) holds `game`, the speed, and UI-only state: the
-  selected system / planet / fleet and open panels. UI-only state is never saved.
+- `src/store/gameStore.ts` (zustand) holds `game`, the speed, the options and UI-only
+  state: the selected system / planet / fleet and open panels. UI-only state is never
+  saved.
 - HTML panels read the store with selectors. **Selectors return existing values only**;
-  derive new objects in components, or zustand re-renders forever.
-- `GalaxyCanvas` creates the Pixi `Application` once, reads the store every frame
-  (`useGameStore.getState()`, not a React subscription) and redraws only what changed.
-  Star and label objects are kept in a map keyed by system id. Fleets are redrawn into one
-  `Graphics` every frame, because they move and are interpolated between ticks with
-  `tickFraction()`. Pointer events on the canvas go to
-  store actions: left-click selects a fleet marker or system, right-click moves the
-  selected fleet.
+  derive new objects in components, or zustand re-renders forever (for a derived object,
+  `useShallow`, as the top bar does for its daily rates).
+- **Select narrowly.** `game` changes on every tick, so a component that selects all of it
+  re-renders 10–40 times a second. Always-visible parts (top bar, event log, notices)
+  select only what they show (`s.game?.log`, the day, …); `formatMessage` needs only
+  `NameSource` (planets, systems, empires).
+- `GalaxyCanvas` creates the Pixi `Application` once and reads the store every frame
+  (`useGameStore.getState()`, not a React subscription). `GalaxyRenderer.update` redraws
+  only the layers whose inputs changed and returns whether the frame needs rendering at
+  all; Pixi's own per-frame render is taken off the ticker. While time runs with fleets in
+  flight it renders every frame (fleets are interpolated between ticks with
+  `tickFraction()`); with only pulsing rings (a selection, a battle) about 20 fps; an idle
+  map not at all. While zooming, lanes scale with the map and are redrawn at the right
+  width once the zoom settles.
+- Star and label objects are kept in a map keyed by system id; fleets are drawn into one
+  `Graphics`. Pointer events on the canvas go to store actions: left-click (tap) selects a
+  fleet marker or system, right-click (long press) moves the selected fleet.
 - The planet surface is an HTML/CSS grid (Tailwind), not Pixi: it is small, and click
   handling and accessibility are easier in the DOM.
 
-## Game design (v1)
+## Game design
 
 Keep it **basic**. Fewer systems done well beat many half-done ones. All numbers are
 starting points for balancing and live in `src/game/data/` as typed constants, never
@@ -412,14 +481,17 @@ inline in logic.
 ### Galaxy
 
 - Sizes: tiny (6 systems), small (24), medium (40), large (60), galactic (100)
-  (`SYSTEM_COUNT`). Tiny maps allow 1 rival, the others 1–3 (`MAX_RIVALS_BY_SIZE`):
-  with more, homeworlds on six systems would start next door to each other.
+  (`SYSTEM_COUNT`). Rivals allowed per size (`MAX_RIVALS_BY_SIZE`): tiny 1, small 3, medium
+  4, large 7, galactic 10; with more, homeworlds would start next door to each other.
+  Choosing a size on the start screen sets the rival count to its preset
+  (`DEFAULT_RIVALS_BY_SIZE`: 1 / 1 / 2 / 4 / 7, about 12–14 systems per empire), which the
+  player can still change.
 - Generated from a seed: Poisson-disc star placement, then hyperlanes from a minimum
   spanning tree plus extra short edges (each system has 2–5 lanes, none crossing). To
   avoid dead ends, the lane builder relaxes its rules step by step: star clearance first,
   then the minimum angle between lanes. Small maps need the latter.
 - Each system has a star and 1–5 planets. Planet types: `terran`, `ocean`, `desert`,
-  `ice`, `barren`, `gas` (gas giants can't be colonised in v1).
+  `ice`, `barren`, `gas` (gas giants can't be colonised).
   Sizes: small (4×4 grid), medium (5×5), large (6×6).
 - Habitability by type (max population per buildable tile): terran 1.0, ocean 0.8,
   desert 0.6, ice 0.4, barren 0.2.
@@ -428,16 +500,17 @@ inline in logic.
 - Empires start on a medium terran homeworld, spread as far apart as possible, with a
   pre-built Habitat Dome, Mine, Trade Hub and Shipyard and population 4.
 - **Fog of war:** systems are `unknown` → `explored` (seen once: layout and planets) →
-  `visible` (within 1 lane of your colonies or fleets: you see fleets there now).
+  `visible` (in sensor range of your colonies or fleets: you see fleets there now; see
+  Sensors).
 
 ### Economy
 
 - **Empire stockpiles:** `credits` and `alloys`. **Research** is a flow (points per day),
   not stored.
 - **Population** per colony, shown as millions (fractional; each whole unit is one
-  worker). It grows by 2% of the
-  current value per day (minimum 0.05) up to the cap: habitability × buildable tiles +
-  housing from Habitat Domes. Each unit of population pays 0.2 credits per day in tax.
+  worker). It grows by 2% of the current value per day (minimum 0.05) up to the cap:
+  habitability × buildable tiles + housing from Habitat Domes. Each unit of population
+  pays 0.2 credits per day in tax.
 - **Buildings** take one tile, cost alloys and credits, take days to build (one
   construction at a time per colony, with a queue) and need workers. Each building
   employs 1 population; buildings without workers produce nothing (the newest go
@@ -453,13 +526,13 @@ inline in logic.
   | Defense Battery | 60 / 40        | 15   | +20 planetary defense in battles    |
 
 - Buildings can be demolished (no refund). Upkeep: 0.5 credits per building per day.
-- **Bankruptcy:** if credits go below 0, production halts in a random order of buildings
-  until upkeep is affordable, and the player gets a warning.
+- **Bankruptcy:** if credits go below 0, buildings switch off until the day's balance is
+  no longer negative, and the player gets a warning (see Economy and colonies above).
 
 ### Ships and fleets
 
-- No ship designer in v1. Fixed ship types, built at a colony with a Shipyard
-  (one at a time per shipyard, queued):
+- No ship designer. Fixed ship types, built at a colony with a Shipyard (one at a time per
+  shipyard, queued):
 
   | Ship            | Cost (cr / al) | Days | Hull | Attack | Speed (lanes/day) | Upkeep/day | Role                      |
   | --------------- | -------------- | ---- | ---- | ------ | ----------------- | ---------- | ------------------------- |
@@ -474,18 +547,21 @@ inline in logic.
 - A **fleet** is a group of ships at one system or moving along a lane; it moves at the
   speed of its slowest ship. Orders: move (A\* over hyperlanes), colonise planet, invade
   planet, merge, split. Fleets merge on their own only with the "Merge fleets that meet"
-  option (see Options).
+  option.
 - Colonising needs a Colony Ship at a system with no hostile fleets; the new colony
   starts with population 1 and no buildings.
 
 ### Combat
 
-- Auto-resolved, deterministic with the seeded RNG. A battle starts when fleets of
-  empires at war (in v1 every empire is at war with every other) are in the same system,
-  or a fleet is in a system with an enemy colony that has defense.
-- Each day of battle, every armed side deals its total attack (±20% random) as damage,
-  split across the enemy's ships and planetary defense, weighted by hull. Ships at 0 hull
-  are destroyed. Damaged ships repair 10% hull per day in a system with your Shipyard.
+- Every empire is at war with every other. A battle starts when fleets of different
+  empires are in the same system (or meet on a hyperlane), or a fleet is in a system with
+  an enemy colony that has defense.
+- **Simulated** (deterministic, with the seeded RNG): each day of battle, every armed side
+  deals its total attack (±20% random) as damage, split across the enemy's ships and
+  planetary defense, weighted by hull. Ships at 0 hull are destroyed. Damaged ships repair
+  10% hull per day in a system with your Shipyard.
+- **In 2D:** by default the player commands their own ship battles and invasions in real
+  time (see 2D battles); the options switch them to the simulated rules.
 - **Planetary defense** = 10 base + Defense Batteries. Once it is 0, the planet is
   **besieged**: production stops and Troop Transports can invade.
 - **Invasion:** each Troop Transport lands 5 troops; the planet defends with
@@ -495,71 +571,75 @@ inline in logic.
 
 ### Research
 
-- One active research project at a time; research points accumulate on it per day.
-- About 12 techs in three branches, each tier requiring the previous one in that branch
-  (plus the Superweapons branch, see Decisions above):
+- One active research project at a time, with a queue of techs to follow; research points
+  accumulate on the project per day.
+- 12 techs in three branches, each tier requiring the previous one in that branch
+  (plus the Superweapons branch):
   - **Economy:** Efficient Mining (mines +1 alloy), Orbital Trade (trade hubs +1 credit),
     Arcology Design (Habitat Domes +2 cap), Automated Labs (labs need no workers).
   - **Military:** Hardened Hulls (+20% hull), Targeting Computers (+20% attack),
     Cruiser Design (unlocks Cruiser), Planetary Shields (+50% planetary defense).
-  - **Expansion:** Improved Drives (+25% speed), Long-Range Sensors (visibility 2 lanes),
+  - **Expansion:** Improved Drives (+25% speed), Long-Range Sensors (+1 lane of sight),
     Frontier Medicine (colonies start at population 2, +1% growth), Xenoterraforming
     (barren and ice habitability +0.2).
 - Costs rise by tier: 60, 150, 300, 500 research.
 
-### Computer rivals (AI)
+### Computer rivals
 
 - Rule-based, in `src/game/ai/`. Each AI empire decides every 5 game days (at different
   offsets) and only issues commands through `applyCommand`.
-- Priorities, in order: keep credits positive → fill empty colony tiles (economy first,
-  then labs) → scout unexplored neighbours → colonise the best reachable planet →
-  keep a defence fleet sized to nearby threats → when its fleet is clearly stronger than
-  a neighbour's visible force, attack its weakest colony and invade.
-- The AI only knows what its own fog of war shows it. **No cheating** in v1.
-- Difficulty (easy / normal / hard) changes only a production multiplier (0.75 / 1 / 1.25)
+- It develops its colonies, scouts, settles the best planets it knows of, defends what is
+  threatened, and attacks the cheapest enemy colony it knows of once strong enough, then
+  besieges and invades it (details above).
+- It only knows what its own fog of war shows it. **No cheating.**
+- Difficulty (easy / normal / hard) changes a production multiplier (0.75 / 1 / 1.25)
   and how aggressive it is.
 
 ### Victory and defeat
 
 - **Victory:** every rival empire has lost all its colonies.
 - **Defeat:** you have lost all your colonies.
-- The end screen shows a summary: days played, systems owned, ships built and lost.
+- The end screen shows a summary: days played, systems owned, ships built and lost, and
+  every empire's status.
 
-## Screens (v1)
+## Screens
 
 - **Start screen** (over a slowly drifting starfield, `StarfieldBackground`: three
-  parallax layers whose drift direction wanders, still with reduced motion): the version at the top
-  (`__APP_VERSION__`, set in `vite.config.ts` from git: "build <commit count> · <short hash>", with
-  "-dev" for the dev server or uncommitted changes; the build time in its tooltip), new game
-  (empire name, colour, galaxy size, number of rivals,
-  difficulty, seed: random or typed), continue the saved game, and "How to play": a
-  tabbed rules dialog (`components/rules/`) covering the goal and flow of a game,
-  resources and research, colonies, fleets, combat and controls. Its numbers and the
-  building and ship tables come from `src/game/data/`, so it stays in step with the
-  rules: when a rule changes, update its text in `rules.*` in `en-us.json` too. (A
-  language switch comes with a second language.)
+  parallax layers whose drift direction wanders, still with reduced motion): the version
+  at the top, new game (empire name, colour, galaxy size, number of rivals, difficulty,
+  seed: random or typed), Options, continue the saved game, and "How to play": a tabbed
+  rules dialog (`components/rules/`) covering the goal and flow of a game, resources and
+  research, colonies, fleets, combat and controls. Its numbers and the building and ship
+  tables come from `src/game/data/`, so it stays in step with the rules: when a rule
+  changes, update its text in `rules.*` in `en-us.json` too. (A language switch comes with
+  a second language.)
 - **Galaxy map** (main screen, Pixi): pan (drag, or hold W A S D: `input.ts` tracks the
   held keys by physical position, the renderer moves the camera each frame), zoom (wheel /
-  pinch). Systems coloured
-  by owner (a colonised system's ring is split into one arc per planet, each in the colour
-  of the empire holding it, faint if nobody does), lanes, fleets with movement lines, fog of war (unexplored systems one lane from charted space get a dashed ring, and lanes into unexplored space are dashed). Top bar: credits, alloys,
-  research per day, date, speed controls (pause, 1×, 2×, 4×). Keys (in `GameScreen`):
-  Space pauses or resumes at the last speed used, 0 / 1 / 2 / 4 set the speed, R opens or
-  closes the research panel, Esc closes the topmost panel. Keys are ignored while typing
-  or with Ctrl / Alt / Cmd held, and speed keys do nothing once the game is over.
-- **System panel** (side): the selected system's planets; click one to open it.
+  pinch). Systems are coloured by owner: a colonised system's ring is split into one arc per
+  planet, each in the colour of the empire holding it, faint if nobody does. Lanes, fleets
+  with movement lines, and fog of war: unexplored systems one lane from charted space get a
+  dashed ring, and lanes into unexplored space are dashed.
+- **Top bar:** empire name (centres on the homeworld), the day, credits, alloys, research
+  per day and the current project, speed controls (pause, 1×, 2×, 4×), Options, Main menu
+  (and Results after the game ends). Keys (in `GameScreen`): Space pauses or resumes at the
+  last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, Esc
+  closes the topmost panel. Keys are ignored while typing or with Ctrl / Alt / Cmd held,
+  and speed keys do nothing once the game is over.
+- **System panel** (side): the selected system's planets (click one to open it) and the
+  fleets there.
 - **Planet view:** the surface grid; pick a building from a palette and click a tile;
   construction queue; ship build queue if it has a Shipyard; population, jobs and output.
-- **Fleet panel:** ships in the selected fleet, orders, split/merge.
+- **Fleet panel:** ships in the selected fleet, orders, split/merge, invade.
 - **Research panel** (opened from the research counter in the top bar): the current
   project with its progress and days left, and the queue under it (each entry removable),
   then the four branches as columns of tech cards (researched / researching / queued /
   available / locked, with any points already spent). Available and locked cards have a
   Queue button; queued ones show their place and a remove button.
 - **Event log:** timestamped, clickable entries that centre the map on what happened.
+- **2D battles:** full-screen views for ship battles and ground battles (see 2D battles).
 
-Desktop first (mouse and keyboard); the layout must still work on a tablet. Phones are
-a later goal.
+Desktop (mouse and keyboard) and tablets (touch) are both supported; the layout must work
+on both. A dedicated phone layout is a later goal.
 
 ## Conventions
 
@@ -572,58 +652,61 @@ a later goal.
   does it.
 - **Styling:** Tailwind utility classes only. Components are function components, one
   per file, PascalCase filenames.
+- **Same look on every device.** No per-device visual or quality modes; a visual trade-off
+  is either applied everywhere or offered as an option with one default for all. Input
+  handling (mouse vs touch) may differ.
 - **No hardcoded user-facing text.** Every string comes from `src/i18n/en-us.json`
   through `t()` (a test checks that every key used in components exists). English is the
   only language for now; a later language (e.g. Hungarian, `hu-hu.json`) must have
   exactly the same keys, with a test for that.
   `src/game/` never imports i18n: it emits `GameMessage = { key, params }` for the log
   and errors, translated in the UI.
-- **Tests:** every rule in `src/game/` gets vitest unit tests. Add a determinism test
-  (same seed + same commands → identical state after N ticks) and a bot simulation test
-  (AI vs AI games finish without errors).
-- **Persistence:** `src/persistence.ts` is the only code touching storage, and every call
-  is wrapped in try/catch. The game is saved to `localStorage`
-  (`sovereign-expanse.savedGame`) every 25 game days by default (an option: 10 / 25 / 100) and
-  whenever the page may stop
-  (`visibilitychange` → hidden, `pagehide`, `blur`). If saves outgrow localStorage,
-  move to IndexedDB (a medium galaxy is about 115 KB; a test keeps a large one under 1 MB).
-  `src/game/save.ts` owns the format `{ version: SAVE_VERSION, state }`;
-  **bump `SAVE_VERSION` whenever `GameState`'s shape changes**. Older saves are then
-  ignored (no migrations yet). Loading validates the structure and every id reference
-  (`deserializeGame` returns null for anything wrong); extend the checks in `save.ts`
-  together with `GameState`.
+- **Tests:** every rule in `src/game/` gets vitest unit tests. Keep the determinism test
+  (same seed + same commands → identical state after N ticks) and the bot simulation tests
+  (AI vs AI games run without errors) passing.
+- **Persistence:** `src/persistence.ts` is the only code touching storage for saves and
+  options, and every call is wrapped in try/catch. The game is saved to `localStorage`
+  (`sovereign-expanse.savedGame`). If saves outgrow localStorage, move to IndexedDB (a
+  medium galaxy is about 115 KB; a test keeps a large one under 1 MB).
+  - `src/game/save.ts` owns the format `{ version: SAVE_VERSION, state }`;
+    **bump `SAVE_VERSION` whenever `GameState`'s shape changes**. Older saves are then
+    ignored (no migrations yet). Loading validates the structure and every id reference
+    (`deserializeGame` returns null for anything wrong); extend the checks in `save.ts`
+    together with `GameState`.
   - There is one save slot. The store saves when a game starts (so a new game replaces
-    the old save), every `settings.autosaveDays` game days in `advance` (in idle time, `scheduleAutosave`: it saves
-    the game as it is by then, or nothing if the player has left it), and on "Main menu",
-    which needs no confirmation because it saves. `GameScreen` installs
-    `saveWhenLeaving`.
+    the old save), every `settings.autosaveDays` game days in `advance` (in idle time,
+    `scheduleAutosave`: it saves the game as it is by then, or nothing if the player has
+    left it), and on "Main menu", which needs no confirmation because it saves.
+    `GameScreen` installs `saveWhenLeaving` (`visibilitychange` → hidden, `pagehide`, and
+    `blur` if the option is on).
   - The start screen reads the save once and offers Continue. A continued game opens
     paused on the homeworld.
   - A finished game is never kept: `saveGame` clears the save instead when
     `state.outcome` is set. The store does this as soon as the game ends, and every later
     save attempt (leaving the page, "Main menu") does the same.
 - **Debug logging:** a silent logger hook in `src/game/logger.ts`, connected to the
-  console in dev (`localStorage.setItem('sovereign-expanse.debug', '1')` in production).
-  Log new games with their seed, so any game can be replayed.
+  console in debug mode (dev builds, `?debug=1`, or
+  `localStorage.setItem('sovereign-expanse.debug', '1')`). Log new games with their seed,
+  so any game can be replayed.
 - **PWA:** as in birdhouse: `registerType: 'autoUpdate'`, Workbox precache of the whole
   build, icons generated from one source image in `public/`. The service worker only runs
   in production builds (`npm run build && npm run preview`).
 
 ## Project structure
 
-Every planned file now exists.
-
 ```
 src/
-  main.tsx                 // entry: loads i18n, mounts <App/>
-  index.css                // @import "tailwindcss";
+  main.tsx                 // entry: loads i18n, starts debug logging, mounts <App/>
+  index.css                // Tailwind, and the pad-safe-* utility (safe areas)
+  vite-env.d.ts            // __APP_VERSION__, __BUILD_TIME__ (set in vite.config.ts)
   App.tsx                  // picks the screen from the store
   loop.ts                  // fixed-timestep game loop (rAF), speed, tickFraction() for the renderer
-  store/gameStore.ts       // zustand: game, speed, UI selection, issue(command), notice
+  store/gameStore.ts       // zustand: game, speed, options, UI selection, issue(command), notice,
+                           // auto-pause, autosave scheduling
   game/                    // PURE LOGIC: no React, no Pixi, no DOM
     types.ts               // ids, GameState, Empire, StarSystem, Planet, Fleet, Ship, Command, GameMessage
     rng.ts                 // seeded PRNG (mulberry32)
-    data/                  // buildings, ships, techs, planet types, name syllables (constants)
+    data/                  // buildings, ships, techs, planet types, AI tuning, name syllables (constants)
     galaxy/                // generate.ts (stars, planets, surfaces), lanes.ts, names.ts
     setup.ts               // createGame(options) => GameState, homeworld placement
     graph.ts               // hyperlane graph helpers (hop distances, systems in range)
@@ -631,13 +714,13 @@ src/
     commands.ts            // validateCommand, applyCommand
     step.ts                // step(state): movement; daily combat, economy, AI (runAi)
     economy.ts             // colonyReport/empireReport, daily production, growth, queues, bankruptcy
-    movement.ts            // fleet movement, pathfinding (A*)
-    combat.ts              // dailyCombat (battles, reports, defense regen, repairs), invade
-    research.ts            // projects: setResearch, daily points (addResearch), researchBlocker
+    movement.ts            // fleet movement, pathfinding (A*), enemy arrival log entries
+    combat.ts              // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
+    research.ts            // projects and queue, daily points (addResearch), researchBlocker
     superweapons.ts        // ship limits, Planet Cracker, atomic bombs (the bomber is in combat.ts)
     modifiers.ts           // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
-    visibility.ts          // fog of war
-    autoMerge.ts           // arrivalMerges: merge orders for fleets that meet (an option)
+    visibility.ts          // fog of war, and when it needs recomputing
+    autoMerge.ts           // arrivalMerges / newShipMerges: merge orders for the player's fleets
     victory.ts             // checkVictory (elimination, outcome), empireSummary for the end screen
     ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts,
                            // economy.ts (research, buildings, ships), fleets.ts (scouts, colonists,
@@ -645,29 +728,41 @@ src/
     save.ts                // versioned save format + validation
     logger.ts
     __tests__/
-  render/                  // Pixi: galaxyRenderer.ts (layers), camera.ts (pan/zoom), input.ts
-  components/              // React UI: GameScreen, TopBar, SystemPanel, FleetPanel, PlanetView
-                           // (SurfaceGrid, BuildPalette, ShipyardPanel, ShipQueue; CompactQueue for both queues, under the grid),
-                           // EventLog,
-                           // BattleReportView, EndScreen, Notice, OptionsDialog, AtomicBombDialog, tactical/ (TacticalBattleView, GroundBattleView), StartScreen, ContinueCard,
-                           // icons.ts, ui/, rules/ (How to play), research/ (ResearchPanel, TechCard)
+  render/                  // Pixi: galaxyRenderer.ts (layers, render-on-change), camera.ts (pan/zoom),
+                           // input.ts (mouse, touch, keys), resolution.ts (Sharp graphics)
   tactical/                // 2D battles: engine.ts + draw.ts (ships), ground.ts + groundDraw.ts (invasions)
+  components/              // React UI: GameScreen, GalaxyCanvas, TopBar, SystemPanel, FleetPanel,
+                           // PlanetView (SurfaceGrid, BuildPalette, ShipyardPanel, ShipQueue; CompactQueue
+                           // for both queues, under the grid), EventLog, BattleReportView, EndScreen,
+                           // Notice, OptionsDialog, AtomicBombDialog, FpsCounter, StartScreen,
+                           // ContinueCard, StarfieldBackground, icons.ts, ui/, rules/ (How to play),
+                           // research/ (ResearchPanel, TechCard), tactical/ (TacticalBattleView,
+                           // GroundBattleView)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
-  settings.ts              // the player's options: Settings, defaults, parseSettings
-  debug.ts
+  settings.ts              // the player's options: Settings, defaults, parseSettings, auto-pause events
+  wakeLock.ts              // keepScreenOn: Screen Wake Lock on touch devices
+  debug.ts                 // debug mode (console logging, FPS counter)
+  __tests__/               // store, persistence and wake lock tests
 public/                    // icon.svg: app icon source (PWA icons are generated from it)
 ```
 
-## Roadmap (after v1)
+## Roadmap
 
-Ideas, roughly in order; none of this is v1 scope.
+Ideas, roughly in order.
 
-1. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research.
-2. **Tactical battles:** optional real-time fleet battles you control, instead of auto-resolve.
-3. **Diplomacy:** peace, war, trade agreements, alliances with AI empires.
-4. **Species and traits:** playable factions with their own bonuses and preferred planets.
-5. **Ground combat** with unit types instead of the troop count.
-6. **Building adjacency bonuses**, planet morale, random events.
-7. **Espionage and heroes/officers** who lead fleets and govern colonies.
-8. **Phone layout**, sound and music.
+**Already built from the original roadmap:** real-time 2D fleet battles you command
+yourself, and invasions fought on the planet's surface (with one unit type a side).
+
+1. **Late-game economy:** something worth spending a large treasury on (upgrades, rushing
+   production, administration costs for big empires), so long games keep making decisions
+   and the AI can finish its wars.
+2. **Sound and music**, especially cues for the events that pause the game.
+3. **Species and traits:** playable factions with their own bonuses and preferred planets
+   (through `modifiersOf`); rivals get one each.
+4. **Diplomacy:** peace, war, trade agreements, alliances with AI empires.
+5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research.
+6. **Ground combat with unit types** instead of one tank per transport.
+7. **Building adjacency bonuses**, planet morale, random events.
+8. **Espionage and heroes/officers** who lead fleets and govern colonies.
+9. **Phone layout.**

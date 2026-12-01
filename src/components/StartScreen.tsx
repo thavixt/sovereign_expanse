@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SYSTEM_COUNT } from '../game/data/galaxy'
-import { DEFAULT_EMPIRE_COLOR, EMPIRE_COLORS, MAX_RIVALS, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from '../game/data/empires'
+import { DEFAULT_EMPIRE_COLOR, DEFAULT_RIVALS_BY_SIZE, EMPIRE_COLORS, MAX_RIVALS, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from '../game/data/empires'
 import { DIFFICULTIES, GALAXY_SIZES, type Difficulty, type GalaxySize } from '../game/types'
 import { cssColor } from '../i18n/message'
 import { loadSavedGame } from '../persistence'
@@ -25,7 +25,7 @@ export default function StartScreen() {
   const [empireName, setEmpireName] = useState('')
   const [empireColor, setEmpireColor] = useState<number>(DEFAULT_EMPIRE_COLOR)
   const [galaxySize, setGalaxySize] = useState<GalaxySize>('medium')
-  const [rivals, setRivals] = useState(2)
+  const [rivals, setRivals] = useState(DEFAULT_RIVALS_BY_SIZE.medium)
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
   const [seed, setSeed] = useState(randomSeed)
   // Read once when the start screen opens (quitting to the menu saves first).
@@ -113,7 +113,8 @@ export default function StartScreen() {
             }))}
             onChange={(size) => {
               setGalaxySize(size)
-              setRivals((n) => Math.min(n, MAX_RIVALS_BY_SIZE[size]))
+              // Each size comes with its usual number of rivals (still changeable).
+              setRivals(DEFAULT_RIVALS_BY_SIZE[size])
             }}
           />
         </div>
