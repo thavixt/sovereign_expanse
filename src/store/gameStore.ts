@@ -90,6 +90,27 @@ function retreatTarget(game: GameState, from: SystemId): SystemId | null {
   return options[0] ?? null
 }
 
+/** An autosave waits for idle time at most this long (ms). */
+const AUTOSAVE_IDLE_TIMEOUT = 2000
+let autosavePending = false
+
+/**
+ * Autosaves in the browser's idle time (soon after, at the latest), so writing the save
+ * doesn't make a frame stutter. It saves the game as it is by then; if the player has
+ * left it meanwhile (it was saved on the way out), there is nothing to do.
+ */
+function scheduleAutosave(): void {
+  if (autosavePending) return
+  autosavePending = true
+  const run = () => {
+    autosavePending = false
+    const { game } = useGameStore.getState()
+    if (game) saveGame(game, 'autosave')
+  }
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: AUTOSAVE_IDLE_TIMEOUT })
+  else setTimeout(run, 0)
+}
+
 /** True if the player got a log entry between `before` and `after` that pauses the game (see the options). */
 export function shouldAutoPause(before: GameState, after: GameState, autoPause: Settings['autoPause']): boolean {
   const keys = new Set(AUTO_PAUSE_OPTIONS.filter((option) => autoPause[option]).flatMap((option) => AUTO_PAUSE_EVENTS[option]))
@@ -213,7 +234,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       next = applyCommand(next, merge)
       if (merge.type === 'mergeFleets' && selectedFleetId === merge.otherFleetId) selectedFleetId = merge.fleetId
     }
-    if (isAutosaveDue(game, next, settings.autosaveDays)) saveGame(next, 'autosave')
+    if (isAutosaveDue(game, next, settings.autosaveDays)) scheduleAutosave()
     const pause = shouldAutoPause(game, next, settings.autoPause)
     // Atomic Bomb research done: pick a target right away.
     const bombsArrived = next.empires[next.playerId].atomicBombs > game.empires[game.playerId].atomicBombs

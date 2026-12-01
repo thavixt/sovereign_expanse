@@ -589,7 +589,8 @@ a later goal.
   (`deserializeGame` returns null for anything wrong); extend the checks in `save.ts`
   together with `GameState`.
   - There is one save slot. The store saves when a game starts (so a new game replaces
-    the old save), every `settings.autosaveDays` game days in `advance`, and on "Main menu",
+    the old save), every `settings.autosaveDays` game days in `advance` (in idle time, `scheduleAutosave`: it saves
+    the game as it is by then, or nothing if the player has left it), and on "Main menu",
     which needs no confirmation because it saves. `GameScreen` installs
     `saveWhenLeaving`.
   - The start screen reads the save once and offers Continue. A continued game opens

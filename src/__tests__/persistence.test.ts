@@ -145,10 +145,16 @@ describe('game store saving', () => {
     expect(loadSavedGame()).toEqual(useGameStore.getState().game)
 
     const interval = DEFAULT_SETTINGS.autosaveDays * TICKS_PER_DAY
+    // Autosaves wait for idle time (a timer here, without requestIdleCallback).
+    vi.useFakeTimers()
     useGameStore.getState().advance(interval - 1)
+    vi.runAllTimers()
     expect(loadSavedGame()!.tick).toBe(0)
     useGameStore.getState().advance(1)
+    expect(loadSavedGame()!.tick).toBe(0)
+    vi.runAllTimers()
     expect(loadSavedGame()!.tick).toBe(interval)
+    vi.useRealTimers()
 
     useGameStore.getState().advance(7)
     const beforeQuit = useGameStore.getState().game
