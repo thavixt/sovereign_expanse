@@ -6,7 +6,10 @@ import type { Empire, EmpireId, Fleet, GameMessage, GameState, Planet, PlanetId,
  * `tech` ids become their display names, `planet`, `system` and `empire` ids their names; the rest
  * pass through.
  */
-export function formatMessage(t: TFunction, msg: GameMessage, game: GameState): string {
+/** The parts of the state that names come from (they rarely change, unlike the whole state). */
+export type NameSource = Pick<GameState, 'planets' | 'systems' | 'empires'>
+
+export function formatMessage(t: TFunction, msg: GameMessage, game: NameSource): string {
   const params: Record<string, string | number> = {}
   for (const [name, value] of Object.entries(msg.params ?? {})) {
     if (name === 'building' || name === 'ship' || name === 'tech') params[name] = t(`${name}.${value}`)
@@ -50,7 +53,7 @@ export function romanNumeral(n: number): string {
 }
 
 /** "Velorax III": the system name and the planet's orbit (not translated). */
-export const planetName = (state: GameState, planet: Planet): string =>
+export const planetName = (state: Pick<GameState, 'systems'>, planet: Planet): string =>
   `${state.systems[planet.systemId].name} ${romanNumeral(planet.orbit + 1)}`
 
 /** A daily rate with its sign: "+3.2", "−0.5", "0". */

@@ -16,12 +16,18 @@ const WARNING_KEYS = new Set(['log.bankrupt', 'log.battleLost', 'log.colonyBesie
  */
 export default function EventLog() {
   const { t } = useTranslation()
-  const game = useGameStore((s) => s.game)
+  // Only what the log shows (and the names in it), so it doesn't re-render on every tick.
+  const log = useGameStore((s) => s.game?.log)
+  const playerId = useGameStore((s) => s.game?.playerId)
+  const planets = useGameStore((s) => s.game?.planets)
+  const systems = useGameStore((s) => s.game?.systems)
+  const empires = useGameStore((s) => s.game?.empires)
   const open = useGameStore((s) => s.eventLogOpen)
   const seenId = useGameStore((s) => s.logSeenId)
   const { focusSystem, selectSystem, openReport, toggleEventLog } = useGameStore.getState()
-  if (!game) return null
-  const all = game.log.filter((e) => e.empireId === game.playerId)
+  if (!log || !planets || !systems || !empires) return null
+  const names = { planets, systems, empires }
+  const all = log.filter((e) => e.empireId === playerId)
 
   if (!open) {
     const unread = all.filter((e) => e.id > seenId)
@@ -88,7 +94,7 @@ export default function EventLog() {
                 className="flex w-full gap-2 rounded-md px-2 py-1 text-left text-slate-300 enabled:hover:bg-slate-800 enabled:hover:text-white"
               >
                 <span className="shrink-0 text-xs leading-5 text-slate-500 tabular-nums">{t('log.day', { day: dayOf(entry.tick) })}</span>
-                <span className={WARNING_KEYS.has(entry.message.key) ? 'text-red-300' : ''}>{formatMessage(t, entry.message, game)}</span>
+                <span className={WARNING_KEYS.has(entry.message.key) ? 'text-red-300' : ''}>{formatMessage(t, entry.message, names)}</span>
               </button>
             </li>
           ))}

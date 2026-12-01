@@ -5,6 +5,7 @@ import { researchProgress } from '../game/research'
 import { dayOf } from '../game/step'
 import type { GameSpeed } from '../game/types'
 import { cssColor, empireName, formatRate } from '../i18n/message'
+import { useShallow } from 'zustand/react/shallow'
 import { useGameStore } from '../store/gameStore'
 import { ALLOYS_ICON, CREDITS_ICON, RESEARCH_ICON } from './icons'
 import Resource from './ui/Resource'
@@ -14,14 +15,20 @@ const SPEEDS: Exclude<GameSpeed, 0>[] = [1, 2, 4]
 export default function TopBar() {
   const { t } = useTranslation()
   const player = useGameStore((s) => (s.game ? s.game.empires[s.game.playerId] : null))
-  const tick = useGameStore((s) => s.game?.tick ?? 0)
-  const daysPassed = 1 + Math.floor(tick / 10);
+  // Narrow selections, so the bar re-renders when its numbers change, not on every tick.
+  const daysPassed = useGameStore((s) => dayOf(s.game?.tick ?? 0))
+  const outcome = useGameStore((s) => s.game?.outcome ?? null)
+  const report = useGameStore(
+    useShallow((s) => {
+      if (!s.game) return { credits: 0, alloys: 0, research: 0 }
+      const { credits, alloys, research } = empireReport(s.game, s.game.playerId)
+      return { credits, alloys, research }
+    }),
+  )
   const speed = useGameStore((s) => s.speed)
   const revealMap = useGameStore((s) => s.revealMap)
   const { setSpeed, togglePause, focusSystem, quitToMenu, toggleRevealMap, setEndScreenOpen, setResearchOpen, setOptionsOpen } = useGameStore.getState()
-  const game = useGameStore((s) => s.game)
-  if (!player || !game) return null
-  const report = empireReport(game, player.id)
+  if (!player) return null
 
   const button = 'rounded-md px-2.5 py-1 text-sm transition'
 
@@ -71,8 +78,8 @@ export default function TopBar() {
       </div>
 
       <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-        <span className="min-w-16 text-right text-sm tabular-nums text-slate-300">{t('topBar.day', { day: dayOf(tick) })}</span>
-        {game.outcome ? (
+        <span className="min-w-16 text-right text-sm tabular-nums text-slate-300">{t('topBar.day', { day: daysPassed })}</span>
+        {outcome ? (
           <>
             <span className="text-sm font-semibold text-amber-300">{t('topBar.gameOver')}</span>
             <button
