@@ -32,7 +32,7 @@ export default function EventLog() {
         onClick={toggleEventLog}
         aria-expanded={false}
         title={t('log.show')}
-        className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-700/70 bg-slate-900/35 py-1.5 pr-2.5 pl-3 text-sm text-slate-300 shadow-xl backdrop-blur hover:text-white"
+        className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-700/70 bg-slate-900/85 py-1.5 pr-2.5 pl-3 text-sm text-slate-300 shadow-xl hover:text-white"
       >
         <span aria-hidden="true">📜</span>
         {t('log.title')}
@@ -61,7 +61,7 @@ export default function EventLog() {
   return (
     <section
       aria-label={t('log.title')}
-      className="pointer-events-auto w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/35 text-sm shadow-xl backdrop-blur"
+      className="pointer-events-auto w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/85 text-sm shadow-xl"
     >
       <header className="flex items-center justify-between border-b border-slate-700/60 py-1 pr-1 pl-3">
         <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('log.title')}</h2>

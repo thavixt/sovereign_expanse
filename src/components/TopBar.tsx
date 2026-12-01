@@ -26,7 +26,7 @@ export default function TopBar() {
   const button = 'rounded-md px-2.5 py-1 text-sm transition'
 
   return (
-    <div className="pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/35 px-3 py-2 sm:px-4 text-slate-200 backdrop-blur">
+    <div className="pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-700/70 bg-slate-900/85 px-3 py-2 sm:px-4 text-slate-200">
       <button
         type="button"
         onClick={() => focusSystem(player.homeSystemId)}
