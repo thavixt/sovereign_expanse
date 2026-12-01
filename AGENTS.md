@@ -57,12 +57,14 @@ left to spend them on, for the player and the AI alike.
   Trade Hubs are switched off in a seeded random order until the day's credit balance is
   no longer negative. Switched-off buildings neither produce nor cost upkeep, and
   construction and shipbuilding pause. A log entry marks going broke and recovering.
-- **Batches:** Ctrl-click (Cmd-click) a ship in the shipyard panel queues 5 of it, as many
+- **Batches:** the ×5 button next to a ship in the shipyard panel (or Ctrl/Cmd-click on the
+  ship) queues 5 of it, as many
   as the empire can pay for (ordinary `buildShip` orders; it stops at the first refusal).
-- **Continuous production** (Shift-click a ship in the shipyard panel; `setRepeatShip`):
+- **Continuous production** (the ♾ button next to a ship in the shipyard panel, or
+  Shift-click on the ship; `setRepeatShip`):
   `Colony.repeatShip` makes the daily update queue another of that ship whenever the
   colony's ship queue is empty, paid as usual. When the empire can't pay, it waits and
-  tries the next day. Shift-clicking the same ship again (or "Stop") turns it off.
+  tries the next day. ♾ or Shift-click again (or "Stop" in the ship queue) turns it off.
 
 ### Fleets and sight
 
@@ -367,8 +369,14 @@ the defaults. Defaults are the same on every device.
     here" (it also appears with a mouse, when a fleet is selected over an open system
     panel).
   - **2D battles:** with units selected, a tap on empty ground moves them and a tap on an
-    enemy attacks it; tapping one of your own selects it, and dragging draws a selection box
-    as with a mouse.
+    enemy attacks it. Tapping one of your own adds it to the selection or takes it out (touch
+    has no Shift); dragging draws a selection box as with a mouse.
+  - **Shipyard:** every ship has ×5 and ♾ buttons (batch, continuous production), so nothing
+    needs Ctrl or Shift.
+  - **Queues** (`CompactQueue`): a waiting item shows its cancel mark on hover; on touch the
+    first tap shows it and a second tap cancels.
+  - **Surface grid:** a line under it describes the tile last tapped (or hovered with a
+    mouse), since tooltips don't exist on touch screens.
   - **Screen stays on** (`keepScreenOn` in `wakeLock.ts`, used by `GameScreen`): on touch
     devices (`pointer: coarse`) a game holds a Screen Wake Lock while the page is visible,
     requesting it again after the page was hidden (the browser drops it then), paused or

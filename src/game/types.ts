@@ -54,7 +54,7 @@ export const TECH_IDS = [
 export type TechId = (typeof TECH_IDS)[number]
 
 /** Generated empire names are "<name> <title>"; the title is translated in the UI. */
-export const EMPIRE_TITLES = ['concord', 'directorate', 'union', 'dominion', 'compact', 'league'] as const
+export const EMPIRE_TITLES = ['concord', 'directorate', 'union', 'dominion', 'compact', 'league', 'empire', 'separatists', 'kingdom', 'state'] as const
 export type EmpireTitle = (typeof EMPIRE_TITLES)[number]
 
 /** Game speed: 0 is paused; otherwise a multiplier of 10 ticks per second. */

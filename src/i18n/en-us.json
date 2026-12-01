@@ -164,7 +164,10 @@
     "besieged": "Besieged: production and construction have stopped.",
     "daysShort_one": "{{count}} day",
     "daysShort_other": "{{count}} days",
-    "shipButtonHint": "Click to build one, Ctrl-click to queue five. Shift-click to build continuously (Shift-click again to stop).",
+    "tileHint": "Tap or point at a tile to see what is on it.",
+    "shipButtonHint": "Tap or click a ship to build one, ×5 to queue five, ♾ to build it continuously (again to stop). With a keyboard: Ctrl-click for five, Shift-click for continuous.",
+    "buildFive": "Queue five {{ship}}s (as many as you can pay for)",
+    "buildContinuously": "Build {{ship}}s continuously (again to stop)",
     "repeating": "Building {{ship}} continuously",
     "stopRepeating": "Stop",
     "shipsLeft": "({{count}} left)"
@@ -559,7 +562,7 @@
     "selectAll": "Select all",
     "autoResolve": "Auto-resolve",
     "withdraw": "Withdraw",
-    "hint": "Click or drag to select your ships (Shift adds). Right-click to move them, right-click an enemy ship to attack it. On a touch screen, tap or drag to select, then tap where to go or an enemy to attack. Ships without orders engage the nearest enemy. Withdraw ends the battle and sends your ships to your nearest colony.",
+    "hint": "Click or drag to select your ships (Shift adds). Right-click to move them, right-click an enemy ship to attack it. On a touch screen, drag to select or tap your ships to add or remove them, then tap where to go or an enemy to attack. Ships without orders engage the nearest enemy. Withdraw ends the battle and sends your ships to your nearest colony.",
     "continue": "Continue"
   },
   "ruin": {
@@ -588,8 +591,8 @@
     "troops_one": "{{count}} troop",
     "troops_other": "{{count}} troops",
     "retreat": "Retreat",
-    "hintInvader": "Your tanks have landed. Click or drag to select, right-click to move or attack (on a touch screen, tap where to go or an enemy). Rough ground slows units down. Defenders hold their posts until you come close. Retreat takes the survivors back aboard.",
-    "hintDefender": "Enemy tanks have landed. Click or drag to select your militia, right-click to move or attack (on a touch screen, tap where to go or an enemy). Rough ground slows units down. Hold out: if any defenders remain, the colony stays yours.",
+    "hintInvader": "Your tanks have landed. Click or drag to select, right-click to move or attack (on a touch screen, tap your units to add or remove them, then tap where to go or an enemy). Rough ground slows units down. Defenders hold their posts until you come close. Retreat takes the survivors back aboard.",
+    "hintDefender": "Enemy tanks have landed. Click or drag to select your militia, right-click to move or attack (on a touch screen, tap your militia to add or remove them, then tap where to go or an enemy). Rough ground slows units down. Hold out: if any defenders remain, the colony stays yours.",
     "outcome": {
       "invaders": {
         "victory": "{{planet}} is ours!",

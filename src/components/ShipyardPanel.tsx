@@ -25,23 +25,24 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
   const repeat = planet.colony!.repeatShip
   const build = (ship: ShipType) => issue({ type: 'buildShip', empireId: empire.id, planetId: planet.id, ship })
   const setRepeat = (ship: ShipType | null) => issue({ type: 'setRepeatShip', empireId: empire.id, planetId: planet.id, ship })
-  // Click: one ship. Ctrl/Cmd-click: five (as many as can be paid for). Shift-click: build it
-  // continuously (or stop, if it already is).
-  const onShipClick = (ship: ShipType, e: React.MouseEvent) => {
-    if (e.ctrlKey || e.metaKey) {
-      for (let i = 0; i < BATCH_SIZE; i++) if (!build(ship)) break
-      return
-    }
-    if (!e.shiftKey) {
-      build(ship)
-      return
-    }
+  // Five (as many as can be paid for), and continuous building on or off. Each has its own
+  // button (for touch screens); Ctrl/Cmd- and Shift-click on a ship do the same.
+  const buildBatch = (ship: ShipType) => {
+    for (let i = 0; i < BATCH_SIZE; i++) if (!build(ship)) break
+  }
+  const toggleRepeat = (ship: ShipType) => {
     if (repeat === ship) {
       setRepeat(null)
       return
     }
     if (setRepeat(ship) && queue.length === 0) build(ship)
   }
+  const onShipClick = (ship: ShipType, e: React.MouseEvent) => {
+    if (e.ctrlKey || e.metaKey) buildBatch(ship)
+    else if (e.shiftKey) toggleRepeat(ship)
+    else build(ship)
+  }
+  const sideButton = 'w-9 shrink-0 rounded-lg border text-sm transition enabled:hover:border-sky-400 disabled:opacity-45'
 
   return (
     <section>
@@ -54,14 +55,13 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
             const locked = def.requires !== null && !empire.techs.includes(def.requires)
             const left = shipsLeft(empire, ship)
             return (
-              <li key={ship}>
+              <li key={ship} className="flex gap-1">
                 <button
                   type="button"
                   disabled={locked || left === 0}
                   onClick={(e) => onShipClick(ship, e)}
                   title={locked ? t('planet.locked', { tech: t(`tech.${def.requires}`) }) : t('planet.shipButtonHint')}
-                  aria-pressed={repeat === ship}
-                  className={`relative flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition enabled:hover:border-sky-400 disabled:opacity-45 ${repeat === ship ? 'border-violet-400 bg-violet-500/10' : 'border-slate-700'}`}
+                  className={`relative flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition enabled:hover:border-sky-400 disabled:opacity-45 ${repeat === ship ? 'border-violet-400 bg-violet-500/10' : 'border-slate-700'}`}
                 >
                   {repeat === ship && (
                     <span className="absolute top-1 right-1.5 text-xs text-violet-300" title={t('planet.repeating', { ship: t(`ship.${ship}`) })}>
@@ -80,6 +80,27 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
                       <Cost credits={def.credits} alloys={def.alloys} days={def.days} have={empire} />
                     )}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={locked || left === 0}
+                  onClick={() => buildBatch(ship)}
+                  aria-label={t('planet.buildFive', { ship: t(`ship.${ship}`) })}
+                  title={t('planet.buildFive', { ship: t(`ship.${ship}`) })}
+                  className={`${sideButton} border-slate-700 text-slate-300`}
+                >
+                  ×5
+                </button>
+                <button
+                  type="button"
+                  disabled={locked || (left === 0 && repeat !== ship)}
+                  onClick={() => toggleRepeat(ship)}
+                  aria-pressed={repeat === ship}
+                  aria-label={t('planet.buildContinuously', { ship: t(`ship.${ship}`) })}
+                  title={t('planet.buildContinuously', { ship: t(`ship.${ship}`) })}
+                  className={`${sideButton} ${repeat === ship ? 'border-violet-400 bg-violet-500/20 text-violet-200' : 'border-slate-700 text-slate-300'}`}
+                >
+                  ♾
                 </button>
               </li>
             )

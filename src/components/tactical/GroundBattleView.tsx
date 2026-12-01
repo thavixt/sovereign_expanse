@@ -145,7 +145,12 @@ export default function GroundBattleView({ invasion }: { invasion: PendingInvasi
         const p = toArena(view, press.x, press.y)
         const hit = groundUnitAt(battle, p.x, p.y)
         const ids = [...selectedRef.current]
-        if (hit && hit.side === battle.playerSide) selectedRef.current = new Set([...(keep ? selectedRef.current : []), hit.id])
+        // Touch has no Shift: a tap on one of your own adds it to the selection, or takes it out.
+        if (hit && hit.side === battle.playerSide && e.pointerType !== 'mouse') {
+          const next = new Set(selectedRef.current)
+          if (!next.delete(hit.id)) next.add(hit.id)
+          selectedRef.current = next
+        } else if (hit && hit.side === battle.playerSide) selectedRef.current = new Set([...(keep ? selectedRef.current : []), hit.id])
         // Touch has no right-click: with units selected, a tap orders them.
         else if (e.pointerType !== 'mouse' && ids.length > 0) {
           if (hit) orderGroundAttack(battle, ids, hit.id)

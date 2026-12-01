@@ -88,12 +88,12 @@ The full rules are under **How to play** on the start screen.
 | Send the selected fleet   | Right-click the destination system                                                   | Long-press it, or tap it and press "Send … here" |
 | Open a planet             | Click it in the system panel                                                         | Tap it in the system panel                       |
 | Build on a planet         | Pick a building in the planet view, then a free tile                                 | The same, with taps                              |
-| Queue five of a ship      | Ctrl-click it in the shipyard                                                        |                                                  |
-| Build a ship continuously | Shift-click it in the shipyard (again to stop)                                       |                                                  |
+| Queue five of a ship      | ×5 next to it in the shipyard, or Ctrl-click it                                      | ×5 next to it in the shipyard                    |
+| Build a ship continuously | ♾ next to it in the shipyard, or Shift-click it (again to stop)                      | ♾ next to it in the shipyard (again to stop)     |
 | Research                  | R or the research counter; "Research" or "Queue" on a tech                           | Tap the research counter                         |
 | Attack                    | Send warships to an enemy system                                                     |                                                  |
 | Invade                    | With the planet's defense at 0, "Invade" in the fleet panel (needs Troop Transports) |                                                  |
-| Command a 2D battle       | Click or drag to select, right-click to move or attack                               | Tap or drag to select, tap to move or attack     |
+| Command a 2D battle       | Click or drag to select (Shift adds), right-click to move or attack                  | Drag to select or tap to add / remove, then tap  |
 | Battle report             | Click the battle's result in the event log                                           | Tap it                                           |
 | Show / hide the event log | "Events" button bottom left / "Hide" on the open log                                 |                                                  |
 | Pause / resume            | Space (resumes at the last speed used)                                               | The top bar buttons                              |

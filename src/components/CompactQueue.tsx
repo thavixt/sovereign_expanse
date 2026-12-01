@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface Item {
@@ -17,10 +18,14 @@ interface Props {
 /**
  * A build queue (construction or shipyard) in one row: the item being built with its
  * progress meter and days left, then the waiting items as icons. Each can be cancelled
- * (full refund).
+ * (full refund). A waiting item shows its cancel mark on hover; on a touch screen (no hover)
+ * the first tap shows it and a second tap cancels, so a stray tap cancels nothing.
  */
 export default function CompactQueue({ items, onCancel }: Props) {
   const { t } = useTranslation()
+  // The waiting item whose cancel mark a tap revealed, and the kind of pointer that pressed last.
+  const [armed, setArmed] = useState<number | null>(null)
+  const pointer = useRef('')
   if (items.length === 0) return <p className="text-xs text-slate-500">{t('planet.queueEmpty')}</p>
   const [head, ...rest] = items
   const cancelLabel = (item: Item) => t('planet.cancelOrder', { name: item.name })
@@ -62,13 +67,28 @@ export default function CompactQueue({ items, onCancel }: Props) {
           <button
             key={i}
             type="button"
-            onClick={() => onCancel(i + 1)}
+            onPointerDown={(e) => (pointer.current = e.pointerType)}
+            onClick={() => {
+              const touch = pointer.current === 'touch' || pointer.current === 'pen'
+              pointer.current = ''
+              if (touch && armed !== i) {
+                setArmed(i)
+                return
+              }
+              setArmed(null)
+              onCancel(i + 1)
+            }}
+            onBlur={() => setArmed((a) => (a === i ? null : a))}
             title={`${item.name}: ${cancelLabel(item)}`}
             aria-label={cancelLabel(item)}
-            className="group relative flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-800/50 text-lg hover:bg-red-500/20 focus-visible:bg-red-500/20"
+            className={`group relative flex size-8 shrink-0 items-center justify-center rounded-md text-lg hover:bg-red-500/20 focus-visible:bg-red-500/20 ${armed === i ? 'bg-red-500/30 ring-1 ring-red-400' : 'bg-slate-800/50'}`}
           >
-            <span className="group-hover:opacity-30 group-focus-visible:opacity-30">{item.icon}</span>
-            <span className="absolute inset-0 hidden items-center justify-center text-xs text-red-200 group-hover:flex group-focus-visible:flex">✕</span>
+            <span className={`group-hover:opacity-30 group-focus-visible:opacity-30 ${armed === i ? 'opacity-30' : ''}`}>{item.icon}</span>
+            <span
+              className={`absolute inset-0 items-center justify-center text-xs text-red-200 group-hover:flex group-focus-visible:flex ${armed === i ? 'flex' : 'hidden'}`}
+            >
+              ✕
+            </span>
           </button>
         ) : (
           <span key={i} title={item.name} className="flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-800/50 text-lg">
