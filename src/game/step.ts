@@ -9,7 +9,7 @@ import { dailyEconomy } from './economy'
 import { moveFleets } from './movement'
 import type { Empire, EmpireId, GameState } from './types'
 import { checkVictory } from './victory'
-import { updateVisibility } from './visibility'
+import { updateVisibility, visibilityInputsChanged } from './visibility'
 
 /** 1-based day number of a tick. */
 export const dayOf = (tick: number) => Math.floor(tick / TICKS_PER_DAY) + 1
@@ -39,7 +39,8 @@ export function step(
     s = checkVictory(updateVisibility(s))
     s = runAi(s, aiControls, groundEmpire)
   }
-  return checkVictory(updateVisibility(s))
+  // Most ticks only move fleets along their lanes, which changes nobody's sight.
+  return checkVictory(visibilityInputsChanged(state, s) ? updateVisibility(s) : s)
 }
 
 export function stepMany(

@@ -28,6 +28,26 @@ export function visibleSystems(state: GameState, empireId: EmpireId): Set<System
   return visible
 }
 
+/**
+ * False when nothing `visibleSystems` depends on differs between the two states: the
+ * colonies (planets), the empires' techs (sensor ranges), and each fleet's owner, ships and
+ * where it sees from (its system and, in flight, the end of its lane). Then the knowledge
+ * from `before` still holds and needn't be recomputed (fleets only moving along a lane, the
+ * usual tick, change nothing).
+ */
+export function visibilityInputsChanged(before: GameState, after: GameState): boolean {
+  if (before.planets !== after.planets || before.empireOrder !== after.empireOrder) return true
+  for (const id of after.empireOrder) if (before.empires[id]?.techs !== after.empires[id].techs) return true
+  if (before.fleets === after.fleets) return false
+  const fleets = Object.values(after.fleets)
+  if (fleets.length !== Object.keys(before.fleets).length) return true
+  for (const f of fleets) {
+    const b = before.fleets[f.id]
+    if (!b || b.owner !== f.owner || b.ships !== f.ships || b.systemId !== f.systemId || b.path[0] !== f.path[0]) return true
+  }
+  return false
+}
+
 /** Recomputes every empire's knowledge. Empires whose knowledge didn't change keep their object. */
 export function updateVisibility(state: GameState): GameState {
   let changed = false

@@ -6,7 +6,8 @@ import { TICKS_PER_DAY } from '../data/time'
 import { warshipCap, warshipCount } from '../ai/economy'
 import { deserializeGame, serializeGame } from '../save'
 import { createGame } from '../setup'
-import { stepMany } from '../step'
+import { step, stepMany } from '../step'
+import { updateVisibility } from '../visibility'
 import { coloniesOf } from '../state'
 import type { EmpireId, GameOptions, GameState } from '../types'
 
@@ -109,5 +110,16 @@ describe('bot simulation (every empire computer-controlled)', () => {
     // Everyone developed (wars may take colonies away again later), and the empires fought.
     for (const id of s.empireOrder) expect(mostColonies.get(id), id).toBeGreaterThanOrEqual(2)
     expect(s.battleReports.length).toBeGreaterThan(0)
+  })
+})
+
+describe('fog of war updates', () => {
+  it('skipping the recomputation on quiet ticks never misses a change', () => {
+    // Every empire computer-controlled, so fleets move, fight and colonise throughout.
+    let s = createGame(options({ seed: 'fog-skip', galaxySize: 'small', rivals: 2 }))
+    for (let tick = 0; tick < 300 * DAY && !s.outcome; tick++) {
+      s = step(s, () => true)
+      expect(updateVisibility(s), `tick ${s.tick}`).toBe(s)
+    }
   })
 })
