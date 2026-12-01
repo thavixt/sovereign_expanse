@@ -1,5 +1,6 @@
-// Draws the galaxy map with PixiJS. `update` runs every frame with the current store state
-// and only redraws the layers whose inputs changed (compared by reference).
+// Draws the galaxy map with PixiJS. `update` runs every frame with the current store state,
+// redraws only the layers whose inputs changed (compared by reference) and says whether the
+// frame needs rendering at all: nothing is drawn while nothing changes.
 import { Application, Container, Graphics, Rectangle, Text, TextStyle, TilingSprite, type Texture } from 'pixi.js'
 import { STAR_COLORS } from '../game/data/galaxy'
 import { fleetSpeed } from '../game/movement'
@@ -31,6 +32,8 @@ const FLEET_SIZE = 15
 const FLEET_HIT_RADIUS = FLEET_SIZE * 1.4
 /** Zoom when a game starts, centred on the homeworld. */
 const START_ZOOM = 0.8
+/** With only pulsing rings animating, the map is drawn at most this often (ms): about 20 fps. */
+const ANIMATION_FRAME_MS = 50
 /** Keyboard panning speed, in screen px per second (the same at every zoom). */
 const KEY_PAN_SPEED = 700
 
@@ -86,6 +89,21 @@ export class GalaxyRenderer {
   private zoom = 0
   private owners = new Map<SystemId, EmpireId>()
   private focusNonce = -1
+  /** What the last drawn frame showed, to tell whether anything changed since. */
+  private drawn = {
+    x: NaN,
+    y: NaN,
+    zoom: NaN,
+    width: 0,
+    height: 0,
+    game: null as GameState | null,
+    selectedSystemId: null as SystemId | null,
+    selectedFleetId: null as FleetId | null,
+    hoveredSystemId: null as SystemId | null,
+    revealMap: false,
+  }
+  /** Time since the last drawn frame (ms). */
+  private sinceDrawn = Infinity
 
   constructor(app: Application) {
     this.app = app
@@ -94,14 +112,15 @@ export class GalaxyRenderer {
     this.world.addChild(this.lanes, this.fleetPaths, this.selection, this.systemLayer, this.fleetLayer)
   }
 
-  /** Called every frame. */
-  update(store: GameStore, deltaMs: number): void {
+  /** Called every frame. Returns true if the frame changed and must be rendered. */
+  update(store: GameStore, deltaMs: number): boolean {
     this.time += deltaMs
+    this.sinceDrawn += deltaMs
     const cam = this.camera
     cam.width = this.app.screen.width
     cam.height = this.app.screen.height
     const game = store.game
-    if (!game) return
+    if (!game) return false
 
     if (game.systems !== this.systems) this.rebuild(game)
     if (store.focusRequest && store.focusRequest.nonce !== this.focusNonce) {
@@ -132,8 +151,46 @@ export class GalaxyRenderer {
       this.drawSystems(game, zoomChanged)
     }
     this.player = player
+
+    // Anything new since the last drawn frame? Moving fleets glide between ticks, so while time
+    // runs they need every frame; pulsing rings alone get a lower frame rate.
+    const d = this.drawn
+    const changed =
+      d.x !== cam.x ||
+      d.y !== cam.y ||
+      d.zoom !== cam.zoom ||
+      d.width !== cam.width ||
+      d.height !== cam.height ||
+      d.game !== game ||
+      d.selectedSystemId !== store.selectedSystemId ||
+      d.selectedFleetId !== store.selectedFleetId ||
+      d.hoveredSystemId !== this.hoveredSystemId ||
+      d.revealMap !== store.revealMap
+    const gliding = store.speed > 0 && Object.values(game.fleets).some((f) => f.path.length > 0)
+    const pulsing = store.selectedSystemId !== null || store.selectedFleetId !== null || Object.keys(game.battles).length > 0 || game.laneBattles.length > 0
+    if (!changed && !gliding && !(pulsing && this.sinceDrawn >= ANIMATION_FRAME_MS)) return false
+
+    this.drawn = {
+      x: cam.x,
+      y: cam.y,
+      zoom: cam.zoom,
+      width: cam.width,
+      height: cam.height,
+      game,
+      selectedSystemId: store.selectedSystemId,
+      selectedFleetId: store.selectedFleetId,
+      hoveredSystemId: this.hoveredSystemId,
+      revealMap: store.revealMap,
+    }
+    this.sinceDrawn = 0
     this.drawSelection(game, store.selectedSystemId)
     this.drawFleets(game, store.selectedFleetId, store.speed > 0 ? tickFraction() : 0)
+    return true
+  }
+
+  /** The next update draws the frame whatever changed (e.g. after the canvas was resized). */
+  invalidate(): void {
+    this.drawn = { ...this.drawn, game: null }
   }
 
   /** Moves the camera while direction keys are held (W = up, so the view scrolls up). */

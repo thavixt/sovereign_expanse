@@ -376,6 +376,10 @@ Requires Node.js 22.12+.
   frame so a background tab doesn't freeze the page when it comes back), applies queued
   commands at tick boundaries, then lets Pixi render.
 - The renderer interpolates fleet positions between ticks for smooth movement.
+- The map renders a frame only when something changed (camera, game state, selection,
+  hover, a resize): `GalaxyRenderer.update` returns whether to render, and `GalaxyCanvas` takes
+  Pixi's own per-frame render off the ticker. While time runs with fleets in flight it draws
+  every frame; with only pulsing rings (a selection, a battle) it draws at about 20 fps.
 - **Auto-pause** (each one can be turned off in the options): enemy fleet reaches your
   colony, battle starts, colony besieged, colony lost, research complete.
 

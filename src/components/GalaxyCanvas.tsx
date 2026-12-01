@@ -31,6 +31,8 @@ export default function GalaxyCanvas() {
         app.canvas.classList.add('block', 'touch-none')
         host.appendChild(app.canvas)
         const renderer = new GalaxyRenderer(app)
+        // Pixi renders every frame by default; here a frame is rendered only when the map changed.
+        app.ticker.remove(app.render, app)
         const detach = attachMapInput(app.canvas, renderer, {
           onSelect: (target, touch) => {
             const store = useGameStore.getState()
@@ -50,8 +52,11 @@ export default function GalaxyCanvas() {
         const onTick = () => {
           // The "Sharp graphics" option (or a move to a screen of another density) changed.
           const resolution = renderResolution()
-          if (app.renderer.resolution !== resolution) app.renderer.resize(app.screen.width, app.screen.height, resolution)
-          renderer.update(useGameStore.getState(), app.ticker.deltaMS)
+          if (app.renderer.resolution !== resolution) {
+            app.renderer.resize(app.screen.width, app.screen.height, resolution)
+            renderer.invalidate()
+          }
+          if (renderer.update(useGameStore.getState(), app.ticker.deltaMS)) app.render()
         }
         app.ticker.add(onTick)
         cleanup = () => {
