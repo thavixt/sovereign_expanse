@@ -13,6 +13,8 @@ import { Camera } from './camera'
 
 const LANE_COLOR = 0x64748b
 const UNKNOWN_STAR_COLOR = 0x475569
+/** Unexplored systems next to charted space: worth sending a scout to. */
+const FRONTIER_COLOR = 0xa5b4c8
 const SELECTION_COLOR = 0x7dd3fc
 const BATTLE_COLOR = 0xf87171
 const LABEL_VISIBLE = 0xe2e8f0
@@ -37,7 +39,7 @@ interface SystemView {
   body: Graphics
   label: Text
   /** What the body and label were last drawn for. */
-  drawn: { knowledge: SystemKnowledge; owner: number | null; ring: string } | null
+  drawn: { knowledge: SystemKnowledge; frontier: boolean; owner: number | null; ring: string } | null
 }
 
 const labelStyle = new TextStyle({
@@ -296,8 +298,13 @@ export class GalaxyRenderer {
       const ka = this.knowledge(a)
       const kb = this.knowledge(b)
       if (ka === 'unknown' && kb === 'unknown') continue
-      const alpha = ka === 'visible' || kb === 'visible' ? 0.6 : ka !== 'unknown' && kb !== 'unknown' ? 0.4 : 0.15
       const [sa, sb] = [game.systems[a], game.systems[b]]
+      // Lanes into unexplored space are dashed: routes still to chart.
+      if (ka === 'unknown' || kb === 'unknown') {
+        this.dashedLine(g, sa.x, sa.y, sb.x, sb.y, 0.4, LANE_COLOR)
+        continue
+      }
+      const alpha = ka === 'visible' || kb === 'visible' ? 0.6 : 0.4
       g.moveTo(sa.x, sa.y).lineTo(sb.x, sb.y).stroke({ width, color: LANE_COLOR, alpha })
     }
   }
@@ -320,21 +327,50 @@ export class GalaxyRenderer {
     })
   }
 
+  /** Unexplored systems with a lane to a charted one. */
+  private frontier(game: GameState): Set<SystemId> {
+    const frontier = new Set<SystemId>()
+    for (const [a, b] of game.lanes) {
+      const ka = this.knowledge(a)
+      const kb = this.knowledge(b)
+      if (ka === 'unknown' && kb !== 'unknown') frontier.add(a)
+      if (kb === 'unknown' && ka !== 'unknown') frontier.add(b)
+    }
+    return frontier
+  }
+
+  /** A dashed circle: the marker of an unexplored frontier system. */
+  private dashedRing(g: Graphics, radius: number, color: number): void {
+    const dashes = 8
+    const span = (Math.PI * 2) / dashes
+    for (let i = 0; i < dashes; i++) {
+      const start = i * span
+      g.moveTo(Math.cos(start) * radius, Math.sin(start) * radius).arc(0, 0, radius, start, start + span * 0.55)
+    }
+    g.stroke({ width: 1.4, color, alpha: 0.75 })
+  }
+
   private drawSystems(game: GameState, zoomChanged: boolean): void {
     const scale = this.bodyScale
+    const frontierIds = this.frontier(game)
     for (const s of Object.values(game.systems)) {
       const view = this.views.get(s.id)!
       const knowledge = this.knowledge(s.id)
+      const frontier = frontierIds.has(s.id)
       const ownerId = knowledge === 'visible' ? this.owners.get(s.id) : undefined
       const owner = ownerId ? game.empires[ownerId].color : null
       // The ring: one arc per planet (in orbit order), in the colour of the empire holding it.
       const holders = knowledge === 'visible' ? s.planetIds.map((pid) => game.planets[pid].colony?.owner ?? null) : []
       const ringColors = holders.map((id) => (id ? game.empires[id].color : null))
       const ring = ringColors.join(',')
-      if (view.drawn?.knowledge !== knowledge || view.drawn.owner !== owner || view.drawn.ring !== ring) {
-        view.drawn = { knowledge, owner, ring }
+      if (view.drawn?.knowledge !== knowledge || view.drawn.frontier !== frontier || view.drawn.owner !== owner || view.drawn.ring !== ring) {
+        view.drawn = { knowledge, frontier, owner, ring }
         const g = view.body.clear()
-        if (knowledge === 'unknown') {
+        if (knowledge === 'unknown' && frontier) {
+          g.circle(0, 0, 13).fill({ color: FRONTIER_COLOR, alpha: 0.06 })
+          g.circle(0, 0, 3.5).fill({ color: FRONTIER_COLOR, alpha: 0.95 })
+          this.dashedRing(g, 9, FRONTIER_COLOR)
+        } else if (knowledge === 'unknown') {
           g.circle(0, 0, 2.5).fill({ color: UNKNOWN_STAR_COLOR, alpha: 0.9 })
         } else {
           const color = STAR_COLORS[s.star]

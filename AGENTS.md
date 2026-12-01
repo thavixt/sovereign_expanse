@@ -497,7 +497,7 @@ inline in logic.
   held keys by physical position, the renderer moves the camera each frame), zoom (wheel /
   pinch). Systems coloured
   by owner (a colonised system's ring is split into one arc per planet, each in the colour
-  of the empire holding it, faint if nobody does), lanes, fleets with movement lines, fog of war. Top bar: credits, alloys,
+  of the empire holding it, faint if nobody does), lanes, fleets with movement lines, fog of war (unexplored systems one lane from charted space get a dashed ring, and lanes into unexplored space are dashed). Top bar: credits, alloys,
   research per day, date, speed controls (pause, 1×, 2×, 4×). Keys (in `GameScreen`):
   Space pauses or resumes at the last speed used, 0 / 1 / 2 / 4 set the speed, R opens or
   closes the research panel, Esc closes the topmost panel. Keys are ignored while typing
