@@ -45,9 +45,6 @@ export default function TopBar() {
       </button>
 
       <div className="flex gap-5 text-sm tabular-nums">
-        <span>
-          Day {daysPassed}
-        </span>
         <Resource icon={CREDITS_ICON} name={t('topBar.credits')} value={player.credits} rate={report.credits} />
         <Resource icon={ALLOYS_ICON} name={t('topBar.alloys')} value={player.alloys} rate={report.alloys} />
         <button
