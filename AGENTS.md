@@ -383,8 +383,11 @@ the defaults. Defaults are the same on every device.
     not. Released on leaving the game screen. Desktops and browsers without the API are
     left alone.
 - **Version:** the start screen shows `__APP_VERSION__`, set in `vite.config.ts` from git:
-  "build <commit count> · <short hash>", with "-dev" for the dev server or uncommitted
-  changes ("dev" without git). The build time is in its tooltip.
+  "<commit date> · <short hash>" (e.g. "2026.12.01 · 8568976"), the same wherever the commit
+  is built, shallow clones included (Vercel fetches only 10 commits, so a commit count is
+  unusable). "-dev" marks the dev server and local builds with uncommitted changes; CI
+  builds (`CI` / `VERCEL` set) never get it. "dev" without git. The build time is in its
+  tooltip.
 - **Dev tools:** in dev builds, a "Reveal map" toggle in the top bar ignores fog of war, and
   the store is on `window.__sovereignStore`. Debug mode (dev builds, or `?debug=1` in the
   address once, `?debug=0` to turn it off; see `debug.ts`) logs to the console and shows an

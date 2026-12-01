@@ -16,15 +16,21 @@ function git(args: string): string | null {
 }
 
 /**
- * The version shown on the start screen: "build <commits on HEAD> · <short hash>", with
- * "-dev" for the dev server or uncommitted changes. Without git: "dev".
+ * The version shown on the start screen: "<commit date> · <short hash>", e.g.
+ * "2026.12.03 · 8568976". Both come from the commit itself, so they are the same wherever it
+ * is built, even in a shallow clone (Vercel fetches only the last 10 commits, so a commit
+ * count would be wrong there). The date is in the commit's own time zone, not the machine's.
+ * "-dev" marks the dev server, and local builds with uncommitted changes; CI builds (Vercel
+ * sets CI and VERCEL) are clean checkouts of a commit, whatever their install step leaves in
+ * the working tree. Without git: "dev".
  */
 function appVersion(command: 'build' | 'serve'): string {
-  const count = git('rev-list --count HEAD')
-  const hash = git('rev-parse --short HEAD')
-  if (!count || !hash) return 'dev'
-  const dirty = command === 'serve' || Boolean(git('status --porcelain'))
-  return `build ${count} · ${hash}${dirty ? '-dev' : ''}`
+  const date = git('log -1 --format=%cd --date=format:%y%m%d')
+  const hash = git('rev-parse --short=4 HEAD')
+  if (!date || !hash) return 'dev'
+  const ci = Boolean(process.env.CI || process.env.VERCEL)
+  const dirty = command === 'serve' || (!ci && Boolean(git('status --porcelain')))
+  return `${date}-${hash}${dirty ? '-dev' : ''}`
 }
 
 // https://vite.dev/config/

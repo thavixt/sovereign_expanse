@@ -41,12 +41,12 @@ export default function StartScreen() {
   const label = 'mb-1.5 block text-xs font-semibold tracking-wider text-slate-400 uppercase'
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center bg-slate-950 pad-safe-6 text-slate-100">
+    <div className="relative flex min-h-dvh items-center justify-center bg-slate-950 pad-safe-8 text-slate-100">
       <StarfieldBackground />
       {/* The blue glow from the top, over the stars. */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgb(12_74_110/0.75)_0%,transparent_60%)]" />
       <p
-        className="fixed inset-x-0 top-0 pad-safe-2 text-center text-xs text-slate-500 tabular-nums"
+        className="fixed inset-x-0 left-0 top-0 pad-safe-2 text-xs text-slate-500 tabular-nums"
         title={t('start.builtAt', { date: new Date(__BUILD_TIME__).toLocaleString() })}
       >
         {t('start.version', { version: __APP_VERSION__ })}
