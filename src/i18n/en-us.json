@@ -170,6 +170,7 @@
     "shipsLeft": "({{count}} left)"
   },
   "dev": {
+    "fps": "{{fps}} fps · slowest {{worst}} ms",
     "revealMap": "Reveal map"
   },
   "ship": {

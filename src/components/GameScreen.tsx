@@ -18,6 +18,11 @@ import TacticalBattleView from './tactical/TacticalBattleView'
 import PlanetView from './PlanetView'
 import SystemPanel from './SystemPanel'
 import TopBar from './TopBar'
+import FpsCounter from './FpsCounter'
+import { debugEnabled } from '../debug'
+
+/** Read once: the FPS counter shows in debug mode. */
+const SHOW_FPS = debugEnabled()
 
 const isTyping = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
 
@@ -104,6 +109,7 @@ export default function GameScreen() {
         <GroundBattleView key={`${pendingInvasion.fleetId}-${pendingInvasion.planetId}`} invasion={pendingInvasion} />
       )}
       <Notice />
+      {SHOW_FPS && <FpsCounter />}
       {endScreenOpen && <EndScreen />}
     </div>
   )

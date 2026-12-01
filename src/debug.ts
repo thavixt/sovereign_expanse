@@ -2,6 +2,8 @@
 // On automatically in `npm run dev`. In a production build (e.g. the installed app),
 // enable it from the browser console and reload:
 //   localStorage.setItem('sovereign-expanse.debug', '1')   // off: localStorage.removeItem('sovereign-expanse.debug')
+// or open the page once with ?debug=1 in the address (?debug=0 turns it off): handy on a
+// tablet. Debug mode also shows the FPS counter in a game.
 import { setGameLogger, type GameLogger } from './game/logger'
 
 const FLAG = 'sovereign-expanse.debug'
@@ -13,9 +15,13 @@ const consoleLogger: GameLogger = (level, message, data) => {
   console[level](...args)
 }
 
-function debugEnabled(): boolean {
+/** Dev builds, or the debug flag (set from the console or with ?debug=1 in the address). */
+export function debugEnabled(): boolean {
   if (import.meta.env.DEV) return true
   try {
+    const param = new URLSearchParams(window.location.search).get('debug')
+    if (param === '1') localStorage.setItem(FLAG, '1')
+    if (param === '0') localStorage.removeItem(FLAG)
     return localStorage.getItem(FLAG) === '1'
   } catch {
     return false

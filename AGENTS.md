@@ -310,6 +310,9 @@ research (the tech tree, its effects and the research panel), and the computer r
     attacks it; tapping one of your own selects it, and dragging draws a selection box as with a mouse.
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
+  Debug mode (dev builds, or `?debug=1` in the address once, `?debug=0` to turn it off; see
+  `debug.ts`) shows an FPS counter with the slowest frame of each half second (`FpsCounter`),
+  also in production builds, for measuring on devices like tablets.
 
 ## Tech stack
 
