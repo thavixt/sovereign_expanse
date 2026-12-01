@@ -42,7 +42,11 @@
     "union": "{{name}} Union",
     "dominion": "{{name}} Dominion",
     "compact": "{{name}} Compact",
-    "league": "{{name}} League"
+    "league": "{{name}} League",
+    "empire": "{{name}} Empire",
+    "separatists": "{{name}} Separatists",
+    "kingdom": "{{name}} Kingdom",
+    "state": "{{name}} State"
   },
   "topBar": {
     "credits": "Credits",
@@ -134,8 +138,8 @@
     "output": "Output per day",
     "build": "Build",
     "demolish": "Demolish",
-    "pickBuilding": "Pick a building, then click a free tile.",
-    "pickDemolish": "Click a building to demolish it (no refund).",
+    "pickBuilding": "Drag a building onto a free tile, or pick one and then tap tiles.",
+    "pickDemolish": "Tap buildings to demolish them (no refund), or drag Demolish onto one.",
     "construction": "Construction",
     "shipyard": "Shipyard",
     "shipQueue": "Ship queue",

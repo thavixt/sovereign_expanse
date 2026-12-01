@@ -87,7 +87,8 @@ The full rules are under **How to play** on the start screen.
 | Select a system or fleet  | Click it (fleets are the small arrows)                                               | Tap it                                           |
 | Send the selected fleet   | Right-click the destination system                                                   | Long-press it, or tap it and press "Send … here" |
 | Open a planet             | Click it in the system panel                                                         | Tap it in the system panel                       |
-| Build on a planet         | Pick a building in the planet view, then a free tile                                 | The same, with taps                              |
+| Build on a planet         | Drag a building onto a free tile, or pick it and click tiles                         | Hold and drag a building onto a tile, or pick it and tap tiles |
+| Demolish a building       | Drag Demolish onto it, or pick Demolish and click it                                 | The same, with taps                              |
 | Queue five of a ship      | ×5 next to it in the shipyard, or Ctrl-click it                                      | ×5 next to it in the shipyard                    |
 | Build a ship continuously | ♾ next to it in the shipyard, or Shift-click it (again to stop)                      | ♾ next to it in the shipyard (again to stop)     |
 | Research                  | R or the research counter; "Research" or "Queue" on a tech                           | Tap the research counter                         |

@@ -402,6 +402,7 @@ Same base as the sibling project `../birdhouse`, plus PixiJS for the map:
   battles draw on plain 2D canvases.
 - **Tailwind CSS v4** via `@tailwindcss/vite`: all HTML UI (panels, planet grid, research)
 - **zustand**: the app store (game state, UI selection, game speed, options)
+- **@dnd-kit/core**: drag and drop for placing buildings
 - **i18next + react-i18next**: English (`en-us`) only for now
 - **vite-plugin-pwa**: installable, offline-capable PWA
 - **vite-plugin-mkcert**: local HTTPS for `dev` and `preview` (`https://localhost:8240`)
@@ -635,8 +636,17 @@ inline in logic.
   and speed keys do nothing once the game is over.
 - **System panel** (side): the selected system's planets (click one to open it) and the
   fleets there.
-- **Planet view:** the surface grid; pick a building from a palette and click a tile;
-  construction queue; ship build queue if it has a Shipyard; population, jobs and output.
+- **Planet view:** the surface grid; the build palette, whose buildings (and Demolish) are
+  dragged onto tiles or picked and then clicked; construction queue; ship build queue if it
+  has a Shipyard; population, jobs and output. Drag and drop uses `@dnd-kit/core`: the
+  `DndContext` is in `PlanetView`, palette buttons are `DraggableTool`s, tiles are
+  `SurfaceTile` drop targets. A mouse drag starts after 6 px (so a click still picks the
+  tool) and a touch drag after a 180 ms hold (so a swipe still scrolls). While dragging,
+  tiles that would take the drop are outlined (`validateCommand`), and the one under the
+  pointer is ringed, red if the order would be refused. Dropping issues the same `build` /
+  `demolish` command as a click. The target is the tile under the pointer or finger
+  (`pointerWithin`), and the dragged label follows the pointer (`followPointer` in
+  `dragPointer.ts`): centred on a mouse, just above a finger so it isn't hidden.
 - **Fleet panel:** ships in the selected fleet, orders, split/merge, invade.
 - **Research panel** (opened from the research counter in the top bar): the current
   project with its progress and days left, and the queue under it (each entry removable),
@@ -740,7 +750,8 @@ src/
                            // input.ts (mouse, touch, keys), resolution.ts (Sharp graphics)
   tactical/                // 2D battles: engine.ts + draw.ts (ships), ground.ts + groundDraw.ts (invasions)
   components/              // React UI: GameScreen, GalaxyCanvas, TopBar, SystemPanel, FleetPanel,
-                           // PlanetView (SurfaceGrid, BuildPalette, ShipyardPanel, ShipQueue; CompactQueue
+                           // PlanetView (SurfaceGrid + SurfaceTile, BuildPalette + DraggableTool, ShipyardPanel,
+                           // ShipQueue; CompactQueue
                            // for both queues, under the grid), EventLog, BattleReportView, EndScreen,
                            // Notice, OptionsDialog, AtomicBombDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, icons.ts, ui/, rules/ (How to play),

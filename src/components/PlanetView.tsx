@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { DndContext, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BUILDINGS } from '../game/data/buildings'
 import { PLANET_COLORS } from '../game/data/planets'
 import { maxDefense } from '../game/combat'
+import { validateCommand } from '../game/commands'
 import { colonyReport, habitabilityFor } from '../game/economy'
 import { isBesieged } from '../game/state'
-import type { PlanetId } from '../game/types'
+import type { Command, PlanetId } from '../game/types'
 import { cssColor, empireName, formatRate, planetName } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
 import BuildPalette, { type SurfaceTool } from './BuildPalette'
 import CompactQueue from './CompactQueue'
+import { followPointer } from './dragPointer'
 import { ALLOYS_ICON, BUILDING_ICON, CREDITS_ICON, RESEARCH_ICON } from './icons'
 import ShipQueue from './ShipQueue'
 import ShipyardPanel from './ShipyardPanel'
@@ -21,6 +24,17 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
   const game = useGameStore((s) => s.game)
   const { openPlanet, issue } = useGameStore.getState()
   const [tool, setTool] = useState<SurfaceTool>(null)
+  // The tool being dragged from the palette (shown under the pointer), if any.
+  const [dragging, setDragging] = useState<SurfaceTool>(null)
+  // The last press started on the backdrop. A drag dropped outside the dialog ends with a click
+  // on the backdrop too, which must not close the view.
+  const pressedBackdrop = useRef(false)
+  // A mouse drag starts after a few pixels, so a click still picks the tool; a finger has to
+  // hold briefly, so swiping still scrolls the palette.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+  )
   if (!game) return null
 
   const planet = game.planets[planetId]
@@ -31,19 +45,35 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
   const buildable = planet.surface.filter((tile) => tile.terrain !== 'rough').length
   const shipyardTile = planet.surface.findIndex((tile) => tile.building === 'shipyard')
 
-  const onTileClick = (tile: number) => {
-    if (!tool) return
-    if (tool === 'demolish') {
-      if (planet.surface[tile].building) issue({ type: 'demolish', empireId: game.playerId, planetId, tile })
-    } else {
-      issue({ type: 'build', empireId: game.playerId, planetId, tile, building: tool })
-    }
+  /** The order a tool gives on a tile (null: nothing to do, e.g. demolishing an empty tile). */
+  const commandFor = (use: Exclude<SurfaceTool, null>, tile: number): Command | null => {
+    if (use !== 'demolish') return { type: 'build', empireId: game.playerId, planetId, tile, building: use }
+    return planet.surface[tile].building ? { type: 'demolish', empireId: game.playerId, planetId, tile } : null
+  }
+  const applyTool = (use: SurfaceTool, tile: number) => {
+    const command = use && commandFor(use, tile)
+    if (command) issue(command)
+  }
+  const canDrop = (use: Exclude<SurfaceTool, null>, tile: number) => {
+    const command = commandFor(use, tile)
+    return command !== null && validateCommand(game, command) === null
+  }
+  const onDragStart = (e: DragStartEvent) => setDragging((e.active.data.current?.tool as SurfaceTool) ?? null)
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragging(null)
+    const dropped = e.active.data.current?.tool as SurfaceTool
+    const tile = e.over?.data.current?.tile as number | undefined
+    if (dropped && tile !== undefined) applyTool(dropped, tile)
   }
 
   const stat = 'flex justify-between gap-3 text-sm'
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-slate-950/70 pad-safe-4" onClick={() => openPlanet(null)}>
+    <div
+      className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-slate-950/70 pad-safe-4"
+      onPointerDown={(e) => (pressedBackdrop.current = e.target === e.currentTarget)}
+      onClick={() => pressedBackdrop.current && openPlanet(null)}
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -74,85 +104,109 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
           </button>
         </header>
 
-        {planet.surface.length === 0 ? (
-          <p className="rounded-lg bg-slate-800/60 p-6 text-center text-sm text-slate-400">{planet.ruin === 'shattered' ? t('ruin.shatteredHint') : t('planet.noSurface')}</p>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="space-y-4">
-              <SurfaceGrid planet={planet} working={report?.working ?? null} onTileClick={mine && tool ? onTileClick : undefined} />
-              {colony && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <section>
-                    <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.construction')}</h3>
-                    <CompactQueue
-                      items={colony.construction.map((o) => ({
-                        icon: BUILDING_ICON[o.building],
-                        name: t(`building.${o.building}`),
-                        daysLeft: o.daysLeft,
-                        progress: 1 - o.daysLeft / BUILDINGS[o.building].days,
-                      }))}
-                      onCancel={mine ? (index) => issue({ type: 'cancelConstruction', empireId: game.playerId, planetId, index }) : undefined}
-                    />
-                  </section>
-                  {shipyardTile >= 0 && <ShipQueue planet={planet} editable={mine} />}
-                </div>
-              )}
-              {colony && report && owner && (
-                <div className="grid grid-cols-1 gap-x-6 gap-y-1 rounded-lg bg-slate-800/50 p-3 sm:grid-cols-2">
-                  <div className={stat}>
-                    <span className="text-slate-400">{t('planet.population')}</span>
-                    <span className="tabular-nums">
-                      {t('planet.populationValue', { pop: colony.population.toFixed(1), cap: Math.round(report.housing * 10) / 10 })}
-                    </span>
+        {/* Drops go to the tile under the pointer or finger, not the one the dragged label overlaps most. */}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={pointerWithin}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => setDragging(null)}
+        >
+          {planet.surface.length === 0 ? (
+            <p className="rounded-lg bg-slate-800/60 p-6 text-center text-sm text-slate-400">{planet.ruin === 'shattered' ? t('ruin.shatteredHint') : t('planet.noSurface')}</p>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="space-y-4">
+                <SurfaceGrid
+                  planet={planet}
+                  working={report?.working ?? null}
+                  onTileClick={mine ? (tile) => applyTool(tool, tile) : undefined}
+                  canDrop={mine ? canDrop : undefined}
+                />
+                {colony && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <section>
+                      <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.construction')}</h3>
+                      <CompactQueue
+                        items={colony.construction.map((o) => ({
+                          icon: BUILDING_ICON[o.building],
+                          name: t(`building.${o.building}`),
+                          daysLeft: o.daysLeft,
+                          progress: 1 - o.daysLeft / BUILDINGS[o.building].days,
+                        }))}
+                        onCancel={mine ? (index) => issue({ type: 'cancelConstruction', empireId: game.playerId, planetId, index }) : undefined}
+                      />
+                    </section>
+                    {shipyardTile >= 0 && <ShipQueue planet={planet} editable={mine} />}
                   </div>
-                  <div className={stat}>
-                    <span className="text-slate-400">{t('planet.workers')}</span>
-                    <span className={`tabular-nums ${report.workers < report.jobs ? 'text-amber-300' : ''}`}>
-                      {t('planet.workersValue', { workers: report.workers, jobs: report.jobs })}
-                    </span>
-                  </div>
-                  <div className={stat}>
-                    <span className="text-slate-400">{t('planet.defense')}</span>
-                    <span className={`tabular-nums ${colony.defense <= 0 ? 'text-red-300' : ''}`}>
-                      {t('planet.defenseValue', { value: Math.ceil(colony.defense), max: maxDefense(game, planet) })}
-                    </span>
-                  </div>
-                  {isBesieged(game, planet) && <p className="text-sm text-red-300 sm:col-span-2">{t('planet.besieged')}</p>}
-                  <div className={`${stat} sm:col-span-2`}>
-                    <span className="text-slate-400">{t('planet.output')}</span>
-                    <span className="flex gap-3 tabular-nums">
-                      <span title={t('topBar.credits')}>
-                        <span role="img" aria-label={t('topBar.credits')}>{CREDITS_ICON}</span> {formatRate(report.tax + report.credits - report.upkeep)}
+                )}
+                {colony && report && owner && (
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-1 rounded-lg bg-slate-800/50 p-3 sm:grid-cols-2">
+                    <div className={stat}>
+                      <span className="text-slate-400">{t('planet.population')}</span>
+                      <span className="tabular-nums">
+                        {t('planet.populationValue', { pop: colony.population.toFixed(1), cap: Math.round(report.housing * 10) / 10 })}
                       </span>
-                      <span title={t('topBar.alloys')}>
-                        <span role="img" aria-label={t('topBar.alloys')}>{ALLOYS_ICON}</span> {formatRate(report.alloys)}
+                    </div>
+                    <div className={stat}>
+                      <span className="text-slate-400">{t('planet.workers')}</span>
+                      <span className={`tabular-nums ${report.workers < report.jobs ? 'text-amber-300' : ''}`}>
+                        {t('planet.workersValue', { workers: report.workers, jobs: report.jobs })}
                       </span>
-                      <span title={t('topBar.research')}>
-                        <span className="text-violet-300">{RESEARCH_ICON}</span> {formatRate(report.research)}
+                    </div>
+                    <div className={stat}>
+                      <span className="text-slate-400">{t('planet.defense')}</span>
+                      <span className={`tabular-nums ${colony.defense <= 0 ? 'text-red-300' : ''}`}>
+                        {t('planet.defenseValue', { value: Math.ceil(colony.defense), max: maxDefense(game, planet) })}
                       </span>
-                    </span>
+                    </div>
+                    {isBesieged(game, planet) && <p className="text-sm text-red-300 sm:col-span-2">{t('planet.besieged')}</p>}
+                    <div className={`${stat} sm:col-span-2`}>
+                      <span className="text-slate-400">{t('planet.output')}</span>
+                      <span className="flex gap-3 tabular-nums">
+                        <span title={t('topBar.credits')}>
+                          <span role="img" aria-label={t('topBar.credits')}>{CREDITS_ICON}</span> {formatRate(report.tax + report.credits - report.upkeep)}
+                        </span>
+                        <span title={t('topBar.alloys')}>
+                          <span role="img" aria-label={t('topBar.alloys')}>{ALLOYS_ICON}</span> {formatRate(report.alloys)}
+                        </span>
+                        <span title={t('topBar.research')}>
+                          <span className="text-violet-300">{RESEARCH_ICON}</span> {formatRate(report.research)}
+                        </span>
+                      </span>
+                    </div>
                   </div>
+                )}
+              </div>
+
+              {colony && owner && (
+                <div className="space-y-5">
+                  {mine ? (
+                    <section>
+                      <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.build')}</h3>
+                      <BuildPalette empire={owner} tool={tool} onToolChange={setTool} />
+                    </section>
+                  ) : (
+                    <p className="text-sm text-slate-500">{t('planet.notYours')}</p>
+                  )}
+                  {shipyardTile >= 0 && report && (
+                    <ShipyardPanel planet={planet} empire={owner} working={report.working[shipyardTile]} editable={mine} />
+                  )}
                 </div>
               )}
             </div>
-
-            {colony && owner && (
-              <div className="space-y-5">
-                {mine ? (
-                  <section>
-                    <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.build')}</h3>
-                    <BuildPalette empire={owner} tool={tool} onToolChange={setTool} />
-                  </section>
-                ) : (
-                  <p className="text-sm text-slate-500">{t('planet.notYours')}</p>
-                )}
-                {shipyardTile >= 0 && report && (
-                  <ShipyardPanel planet={planet} empire={owner} working={report.working[shipyardTile]} editable={mine} />
-                )}
-              </div>
+          )}
+          {/* What is being dragged, under the pointer. */}
+          <DragOverlay dropAnimation={null} modifiers={[followPointer]}>
+            {dragging && (
+              <span
+                className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-sm shadow-xl ${dragging === 'demolish' ? 'border-red-400 bg-red-950/90 text-red-200' : 'border-sky-400 bg-slate-900/95'}`}
+              >
+                {dragging === 'demolish' ? t('planet.demolish') : <><span className="text-2xl">{BUILDING_ICON[dragging]}</span>{t(`building.${dragging}`)}</>}
+              </span>
             )}
-          </div>
-        )}
+          </DragOverlay>
+        </DndContext>
       </div>
     </div>
   )

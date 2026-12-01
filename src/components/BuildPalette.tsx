@@ -4,8 +4,9 @@ import { modifiersOf } from '../game/modifiers'
 import { BUILDING_TYPES, type BuildingType, type Empire } from '../game/types'
 import { BUILDING_ICON } from './icons'
 import Cost from './ui/Cost'
+import DraggableTool from './DraggableTool'
 
-/** What a click on a tile does: place a building, or demolish one. */
+/** What a click on a tile (or a drop on one) does: place a building, or demolish one. */
 export type SurfaceTool = BuildingType | 'demolish' | null
 
 /** Effect numbers for the empire, its techs included (e.g. Efficient Mining raises Mines). */
@@ -38,11 +39,11 @@ export default function BuildPalette({ empire, tool, onToolChange }: Props) {
           const selected = tool === b
           return (
             <li key={b}>
-              <button
-                type="button"
-                aria-pressed={selected}
+              <DraggableTool
+                tool={b}
+                selected={selected}
                 onClick={() => onToolChange(selected ? null : b)}
-                className={`flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left transition ${selected ? 'border-sky-400 bg-sky-500/15' : 'border-slate-700 hover:border-slate-500'}`}
+                className={`flex w-full cursor-grab items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left transition ${selected ? 'border-sky-400 bg-sky-500/15' : 'border-slate-700 hover:border-slate-500'}`}
               >
                 <span className="text-xl">{BUILDING_ICON[b]}</span>
                 <span className="min-w-0 flex-1">
@@ -52,19 +53,19 @@ export default function BuildPalette({ empire, tool, onToolChange }: Props) {
                   </span>
                   <span className="block text-xs text-slate-400">{t(`planet.effect.${b}`, params[b])}</span>
                 </span>
-              </button>
+              </DraggableTool>
             </li>
           )
         })}
       </ul>
-      <button
-        type="button"
-        aria-pressed={tool === 'demolish'}
+      <DraggableTool
+        tool="demolish"
+        selected={tool === 'demolish'}
         onClick={() => onToolChange(tool === 'demolish' ? null : 'demolish')}
-        className={`mt-2 w-full rounded-lg border px-2.5 py-1.5 text-sm transition ${tool === 'demolish' ? 'border-red-400 bg-red-500/15 text-red-200' : 'border-slate-700 text-slate-400 hover:border-red-400/60 hover:text-red-200'}`}
+        className={`mt-2 w-full cursor-grab rounded-lg border px-2.5 py-1.5 text-sm transition ${tool === 'demolish' ? 'border-red-400 bg-red-500/15 text-red-200' : 'border-slate-700 text-slate-400 hover:border-red-400/60 hover:text-red-200'}`}
       >
         {t('planet.demolish')}
-      </button>
+      </DraggableTool>
       <p className="mt-2 text-xs text-slate-500">{tool === 'demolish' ? t('planet.pickDemolish') : t('planet.pickBuilding')}</p>
     </div>
   )
