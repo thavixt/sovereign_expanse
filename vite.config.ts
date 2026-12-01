@@ -1,12 +1,38 @@
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
+import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import mkcert from 'vite-plugin-mkcert'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** Output of a git command, or null where git or the repository isn't available. */
+function git(args: string): string | null {
+  try {
+    return execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The version shown on the start screen: "build <commits on HEAD> · <short hash>", with
+ * "-dev" for the dev server or uncommitted changes. Without git: "dev".
+ */
+function appVersion(command: 'build' | 'serve'): string {
+  const count = git('rev-list --count HEAD')
+  const hash = git('rev-parse --short HEAD')
+  if (!count || !hash) return 'dev'
+  const dirty = command === 'serve' || Boolean(git('status --porcelain'))
+  return `build ${count} · ${hash}${dirty ? '-dev' : ''}`
+}
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion(command)),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
@@ -67,4 +93,4 @@ export default defineConfig({
   preview: {
     port: 8240,
   },
-})
+}))

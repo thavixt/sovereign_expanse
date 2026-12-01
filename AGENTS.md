@@ -513,7 +513,9 @@ inline in logic.
 ## Screens (v1)
 
 - **Start screen** (over a slowly drifting starfield, `StarfieldBackground`: three
-  parallax layers whose drift direction wanders, still with reduced motion): new game
+  parallax layers whose drift direction wanders, still with reduced motion): the version at the top
+  (`__APP_VERSION__`, set in `vite.config.ts` from git: "build <commit count> · <short hash>", with
+  "-dev" for the dev server or uncommitted changes; the build time in its tooltip), new game
   (empire name, colour, galaxy size, number of rivals,
   difficulty, seed: random or typed), continue the saved game, and "How to play": a
   tabbed rules dialog (`components/rules/`) covering the goal and flow of a game,
