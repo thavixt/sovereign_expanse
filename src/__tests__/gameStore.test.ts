@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TICKS_PER_DAY } from '../game/data/time'
 import { SHIPS } from '../game/data/ships'
-import { useGameStore } from '../store/gameStore'
+import { shouldAutoPause, useGameStore } from '../store/gameStore'
+import { logEvent } from '../game/state'
+import type { EmpireId } from '../game/types'
+import { DEFAULT_SETTINGS } from '../settings'
 
 const options = { seed: 'log', galaxySize: 'small', rivals: 1, difficulty: 'normal', empireName: 'Readers', empireColor: 0x38bdf8 } as const
 
@@ -51,5 +54,19 @@ describe('event log state', () => {
     useGameStore.getState().continueGame(saved)
     expect(playerEntries().length).toBeGreaterThan(0)
     expect(unread()).toBe(0)
+  })
+})
+
+describe('auto-pause', () => {
+  it('pauses only for the events turned on in the options', () => {
+    useGameStore.getState().newGame(options)
+    const before = useGameStore.getState().game!
+    const after = logEvent(before, before.playerId, { key: 'log.techResearched', params: { tech: 'efficientMining' } })
+    expect(shouldAutoPause(before, after, DEFAULT_SETTINGS.autoPause)).toBe(true)
+    expect(shouldAutoPause(before, after, { ...DEFAULT_SETTINGS.autoPause, techResearched: false })).toBe(false)
+    // Rivals' events never pause the game.
+    const rival = Object.keys(before.empires).find((id) => id !== before.playerId) as EmpireId
+    const theirs = logEvent(before, rival, { key: 'log.techResearched', params: { tech: 'efficientMining' } })
+    expect(shouldAutoPause(before, theirs, DEFAULT_SETTINGS.autoPause)).toBe(false)
   })
 })

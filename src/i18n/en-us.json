@@ -199,6 +199,7 @@
     "title": "Events",
     "day": "Day {{day}}",
     "fleetArrived": "A fleet arrived at {{system}}.",
+    "enemyFleetArrived": "A fleet of {{empire}} arrived at our colony in {{system}}.",
     "buildingComplete": "{{building}} completed on {{planet}}.",
     "shipBuilt": "{{ship}} launched at {{planet}}.",
     "colonyFounded": "New colony founded on {{planet}}.",
@@ -522,6 +523,15 @@
     "simulatedFleetBattles": "Simulated fleet battles",
     "simulatedFleetBattlesHint": "On: battles are fought out on their own, a round a day. Off: when your ships meet enemy ships, the game pauses and you command the battle yourself in 2D. Rival-against-rival battles and fights with planets stay simulated.",
     "simulatedGroundBattles": "Simulated ground battles",
+    "autoPause": "Pause the game when",
+    "autoPauseHint": "The game pauses itself when one of these happens to you.",
+    "autoPauseEvent": {
+      "enemyFleetArrived": "An enemy fleet reaches one of your colonies",
+      "battleStarted": "A battle starts",
+      "colonyBesieged": "A colony is besieged",
+      "colonyLost": "A colony is lost",
+      "techResearched": "Research is complete"
+    },
     "simulatedGroundBattlesHint": "On: invasions are decided at once by troop numbers. Off: when you invade, or a rival invades one of your colonies, the game pauses and you command the battle on the planet’s surface in 2D: tanks against militia."
   },
   "tactical": {

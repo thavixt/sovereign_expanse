@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGameStore } from '../store/gameStore'
-import { AUTOSAVE_INTERVALS } from '../settings'
+import { AUTO_PAUSE_OPTIONS, AUTOSAVE_INTERVALS } from '../settings'
 import SegmentedControl from './ui/SegmentedControl'
 import Toggle from './ui/Toggle'
 
@@ -83,6 +83,22 @@ export default function OptionsDialog() {
               label={t('options.simulatedGroundBattles')}
             />
           </OptionRow>
+          <li className="py-3">
+            <p className="text-sm font-medium text-slate-100">{t('options.autoPause')}</p>
+            <p className="text-xs text-slate-400">{t('options.autoPauseHint')}</p>
+            <ul className="mt-2 space-y-2">
+              {AUTO_PAUSE_OPTIONS.map((option) => (
+                <li key={option} className="flex items-center gap-4">
+                  <span className="min-w-0 flex-1 text-sm text-slate-300">{t(`options.autoPauseEvent.${option}`)}</span>
+                  <Toggle
+                    checked={settings.autoPause[option]}
+                    onChange={(v) => updateSettings({ autoPause: { ...settings.autoPause, [option]: v } })}
+                    label={t(`options.autoPauseEvent.${option}`)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </li>
         </ul>
       </div>
     </div>

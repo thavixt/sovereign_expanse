@@ -11,6 +11,7 @@ import {
   TECH_IDS,
   TERRAINS,
 } from '../../game/types'
+import { AUTO_PAUSE_OPTIONS } from '../../settings'
 import enUS from '../en-us.json'
 import { romanNumeral } from '../message'
 
@@ -48,6 +49,7 @@ describe('en-us dictionary', () => {
       ['researchBranch', ['economy', 'military', 'expansion', 'superweapons']],
       ['techEffect', TECH_IDS],
       ['ground.outcome.invaders', ['victory', 'defeat', 'draw']],
+      ['options.autoPauseEvent', AUTO_PAUSE_OPTIONS],
       ['ground.outcome.defenders', ['victory', 'defeat', 'draw']],
     ]
     for (const [group, values] of groups) for (const v of values) expect(hasKey(`${group}.${v}`), `${group}.${v}`).toBe(true)

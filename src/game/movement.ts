@@ -84,6 +84,11 @@ export function moveFleets(state: GameState): GameState {
     if (path.length === 0) {
       progress = 0
       s = logEvent(s, fleet.owner, { key: 'log.fleetArrived', params: { system: systemId } }, systemId)
+      // Every other empire with a colony there sees it come in.
+      const owners = new Set(state.systems[systemId].planetIds.map((id) => state.planets[id].colony?.owner))
+      for (const owner of owners) {
+        if (owner && owner !== fleet.owner) s = logEvent(s, owner, { key: 'log.enemyFleetArrived', params: { system: systemId, empire: fleet.owner } }, systemId)
+      }
     }
     s = withFleet(s, { ...fleet, systemId, path, progress })
   }

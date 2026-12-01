@@ -29,7 +29,7 @@ battle markers), top bar, system panel, fleet panel (including invading), planet
 report dialog, a notice for rejected orders, victory / defeat with the end screen, and
 research (the tech tree, its effects and the research panel), and the computer rivals (AI).
 
-**Not yet:** auto-pause settings (auto-pause itself works; see below) and settings.
+**Not yet:** nothing in the v1 plan; see the Roadmap.
 
 **Decisions made while building** (not spelled out in the plan below):
 
@@ -149,9 +149,13 @@ research (the tech tree, its effects and the research panel), and the computer r
     research finishes, and later from the research panel.
   - **Ruins** can never be colonised (`error.planetRuined`; the AI skips them). Losing a
     last colony to either weapon eliminates the empire as usual.
-- **Auto-pause:** the store pauses when the player gets a `log.battleStarted`,
-  `log.colonyBesieged`, `log.colonyLost`, `log.techResearched` or `log.laneBattleStarted` entry
-  (`AUTO_PAUSE_EVENTS`). Settings to turn them off are still to come.
+- **Auto-pause:** the store pauses when the player gets one of the log entries behind an
+  auto-pause option that is on (`shouldAutoPause`; the options and their entries are
+  `AUTO_PAUSE_OPTIONS` / `AUTO_PAUSE_EVENTS` in `settings.ts`): an enemy fleet reaches a colony
+  (`log.enemyFleetArrived`), a battle starts (`log.battleStarted`, `log.laneBattleStarted`), a
+  colony is besieged, a colony is lost, research is complete. All are on by default.
+  `log.enemyFleetArrived` is logged by `moveFleets` for every other empire with a colony in
+  the system where a fleet stops (not for fleets passing through).
 - **Victory and defeat** (`victory.ts`, checked after every tick and every command):
   - An empire with no colonies left gets `eliminatedAt` (its tick). Everyone gets a
     `log.empireEliminated` entry, its remaining fleets disband (so they can't besiege or
@@ -238,6 +242,8 @@ research (the tech tree, its effects and the research panel), and the computer r
   - **Save when switching away** (default on): saving on window blur and on the page being
     hidden (`settings.saveOnFocusLoss`, read by `saveWhenLeaving` at the moment it fires).
     Closing or reloading the page (`pagehide`) always saves, whatever the option says.
+  - **Pause the game when** (all on by default): one toggle per auto-pause event (see
+    Auto-pause above), kept in `settings.autoPause`.
   - **Simulated fleet battles** (default off). Off, the player fights ship battles in 2D:
     - **Which battles:** ones where the player's ships meet enemy ships and someone is
       armed (`isShipBattle`). Rival-vs-rival battles, and fleets against planets alone,
@@ -341,8 +347,8 @@ Requires Node.js 22.12+.
   frame so a background tab doesn't freeze the page when it comes back), applies queued
   commands at tick boundaries, then lets Pixi render.
 - The renderer interpolates fleet positions between ticks for smooth movement.
-- **Auto-pause** (each one can be turned off in settings): enemy fleet enters your system,
-  battle starts, colony lost, research complete.
+- **Auto-pause** (each one can be turned off in the options): enemy fleet reaches your
+  colony, battle starts, colony besieged, colony lost, research complete.
 
 ### State store and rendering
 

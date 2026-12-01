@@ -201,6 +201,11 @@ describe('options', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
     storage.setItem('sovereign-expanse.settings', 'not json')
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
+    // Auto-pause options: each one on its own, anything invalid falls back.
+    storage.setItem('sovereign-expanse.settings', '{"autoPause":{"techResearched":false,"colonyLost":"no"}}')
+    expect(loadSettings().autoPause).toEqual({ ...DEFAULT_SETTINGS.autoPause, techResearched: false })
+    storage.setItem('sovereign-expanse.settings', '{"autoPause":null}')
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
     vi.stubGlobal('localStorage', broken)
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
     expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow()

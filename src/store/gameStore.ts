@@ -9,7 +9,7 @@ import { isAutosaveDue, loadSettings, saveGame, saveSettings } from '../persiste
 import { arrivalMerges, newShipMerges } from '../game/autoMerge'
 import { hopDistances } from '../game/graph'
 import { coloniesOf, fleetsAt } from '../game/state'
-import type { Settings } from '../settings'
+import { AUTO_PAUSE_EVENTS, AUTO_PAUSE_OPTIONS, type Settings } from '../settings'
 import type { Command, FleetId, GameMessage, GameOptions, GameSpeed, GameState, PlanetId, ShipId, SystemId } from '../game/types'
 
 export interface GameStore {
@@ -89,13 +89,11 @@ function retreatTarget(game: GameState, from: SystemId): SystemId | null {
   return options[0] ?? null
 }
 
-/** Events that pause the game for the player (settings to turn each off come later). */
-const AUTO_PAUSE_EVENTS = new Set(['log.battleStarted', 'log.laneBattleStarted', 'log.colonyBesieged', 'log.colonyLost', 'log.techResearched'])
-
-/** True if the player got an auto-pause event between `before` and `after`. */
-function shouldAutoPause(before: GameState, after: GameState): boolean {
+/** True if the player got a log entry between `before` and `after` that pauses the game (see the options). */
+export function shouldAutoPause(before: GameState, after: GameState, autoPause: Settings['autoPause']): boolean {
+  const keys = new Set(AUTO_PAUSE_OPTIONS.filter((option) => autoPause[option]).flatMap((option) => AUTO_PAUSE_EVENTS[option]))
   const lastSeen = before.log.at(-1)?.id ?? -1
-  return after.log.some((e) => e.id > lastSeen && e.empireId === after.playerId && AUTO_PAUSE_EVENTS.has(e.message.key))
+  return after.log.some((e) => e.id > lastSeen && e.empireId === after.playerId && keys.has(e.message.key))
 }
 
 /** Id of the player's newest log entry (-1 if none). */
@@ -215,7 +213,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       if (merge.type === 'mergeFleets' && selectedFleetId === merge.otherFleetId) selectedFleetId = merge.fleetId
     }
     if (isAutosaveDue(game, next, settings.autosaveDays)) saveGame(next, 'autosave')
-    const pause = shouldAutoPause(game, next)
+    const pause = shouldAutoPause(game, next, settings.autoPause)
     // Atomic Bomb research done: pick a target right away.
     const bombsArrived = next.empires[next.playerId].atomicBombs > game.empires[game.playerId].atomicBombs
     // A selected fleet can disappear (colony ship used up, destroyed in battle).

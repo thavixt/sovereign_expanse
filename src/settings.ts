@@ -5,6 +5,19 @@
 export const AUTOSAVE_INTERVALS = [10, 25, 100] as const
 export type AutosaveDays = (typeof AUTOSAVE_INTERVALS)[number]
 
+/** Events that can pause the game for the player, each with its own option. */
+export const AUTO_PAUSE_OPTIONS = ['enemyFleetArrived', 'battleStarted', 'colonyBesieged', 'colonyLost', 'techResearched'] as const
+export type AutoPauseOption = (typeof AUTO_PAUSE_OPTIONS)[number]
+
+/** The log entries behind each auto-pause option. */
+export const AUTO_PAUSE_EVENTS: Record<AutoPauseOption, readonly string[]> = {
+  enemyFleetArrived: ['log.enemyFleetArrived'],
+  battleStarted: ['log.battleStarted', 'log.laneBattleStarted'],
+  colonyBesieged: ['log.colonyBesieged'],
+  colonyLost: ['log.colonyLost'],
+  techResearched: ['log.techResearched'],
+}
+
 export interface Settings {
   /** The game saves itself every this many game days. */
   autosaveDays: AutosaveDays
@@ -16,6 +29,8 @@ export interface Settings {
   simulatedFleetBattles: boolean
   /** Invasions (yours, and rivals' of your colonies) are simulated; off: you fight them on the ground in 2D. */
   simulatedGroundBattles: boolean
+  /** Which events pause the game. */
+  autoPause: Record<AutoPauseOption, boolean>
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,11 +39,12 @@ export const DEFAULT_SETTINGS: Settings = {
   autoMergeFleets: true,
   simulatedFleetBattles: false,
   simulatedGroundBattles: false,
+  autoPause: { enemyFleetArrived: true, battleStarted: true, colonyBesieged: true, colonyLost: true, techResearched: true },
 }
 
 /** Settings from stored JSON: every valid field is kept, anything missing or wrong falls back to its default. */
 export function parseSettings(text: string | null): Settings {
-  const settings = { ...DEFAULT_SETTINGS }
+  const settings = { ...DEFAULT_SETTINGS, autoPause: { ...DEFAULT_SETTINGS.autoPause } }
   if (!text) return settings
   try {
     const data: unknown = JSON.parse(text)
@@ -38,6 +54,10 @@ export function parseSettings(text: string | null): Settings {
     if (typeof stored.simulatedFleetBattles === 'boolean') settings.simulatedFleetBattles = stored.simulatedFleetBattles
     if (typeof stored.simulatedGroundBattles === 'boolean') settings.simulatedGroundBattles = stored.simulatedGroundBattles
     if (typeof stored.saveOnFocusLoss === 'boolean') settings.saveOnFocusLoss = stored.saveOnFocusLoss
+    if (typeof stored.autoPause === 'object' && stored.autoPause !== null) {
+      const pause = stored.autoPause as Record<string, unknown>
+      for (const option of AUTO_PAUSE_OPTIONS) if (typeof pause[option] === 'boolean') settings.autoPause[option] = pause[option]
+    }
     if ((AUTOSAVE_INTERVALS as readonly unknown[]).includes(stored.autosaveDays)) settings.autosaveDays = stored.autosaveDays as AutosaveDays
   } catch {
     // unreadable: defaults

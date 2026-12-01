@@ -5,7 +5,7 @@ import { hopDistances } from '../graph'
 import { findPath, fleetSpeed } from '../movement'
 import type { SystemId } from '../types'
 import { knowledgeOf } from '../visibility'
-import { edit, newGame, playerFleets, run, SEEDS, stepMany } from './helpers'
+import { edit, homeworld, newGame, playerFleets, run, SEEDS, stepMany } from './helpers'
 
 /** A system exactly `hops` lanes from `from`. */
 function systemAtHops(s: ReturnType<typeof newGame>, from: SystemId, hops: number): SystemId {
@@ -56,6 +56,20 @@ describe('fleet movement', () => {
     expect(s.fleets[scout.id]).toMatchObject({ systemId: target, path: [], progress: 0 })
     expect(s.log.some((e) => e.empireId === s.playerId && e.message.key === 'log.fleetArrived')).toBe(true)
     expect(knowledgeOf(s.empires[s.playerId], target)).toBe('visible')
+  })
+
+  it('tells an empire when another empire’s fleet arrives at one of its colonies', () => {
+    let s = newGame()
+    const home = homeworld(s)
+    const next = s.systems[home.systemId].neighbours[0]
+    const rival = Object.keys(s.empires).find((id) => id !== s.playerId)!
+    const fleet = Object.values(s.fleets).find((f) => f.owner === rival)!
+    s = edit(s, (d) => {
+      d.fleets[fleet.id] = { ...fleet, systemId: next, path: [home.systemId], progress: 0.95 }
+    })
+    s = stepMany(s, 1)
+    const entry = s.log.find((e) => e.message.key === 'log.enemyFleetArrived')
+    expect(entry).toMatchObject({ empireId: s.playerId, systemId: home.systemId, message: { params: { empire: rival } } })
   })
 
   it('uses the slowest ship', () => {
