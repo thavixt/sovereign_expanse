@@ -32,6 +32,13 @@ const FLEET_SIZE = 15
 const FLEET_HIT_RADIUS = FLEET_SIZE * 1.4
 /** Zoom when a game starts, centred on the homeworld. */
 const START_ZOOM = 0.8
+/**
+ * While zooming, lanes scale with the map instead of being rebuilt every frame: they are
+ * redrawn at the right width once the zoom has held still this long (ms), or at once when it
+ * has changed by more than LANE_REDRAW_ZOOM since they were drawn.
+ */
+const LANE_SETTLE_MS = 150
+const LANE_REDRAW_ZOOM = 1.25
 /** With only pulsing rings animating, the map is drawn at most this often (ms): about 20 fps. */
 const ANIMATION_FRAME_MS = 50
 /** Keyboard panning speed, in screen px per second (the same at every zoom). */
@@ -104,6 +111,9 @@ export class GalaxyRenderer {
   }
   /** Time since the last drawn frame (ms). */
   private sinceDrawn = Infinity
+  /** The zoom the lanes were last drawn for, and how long the zoom has held still (ms). */
+  private lanesZoom = 0
+  private zoomStill = 0
 
   constructor(app: Application) {
     this.app = app
@@ -139,23 +149,31 @@ export class GalaxyRenderer {
 
     const player = game.empires[game.playerId]
     const zoomChanged = cam.zoom !== this.zoom
+    this.zoomStill = zoomChanged ? 0 : this.zoomStill + deltaMs
     const knowledgeChanged = player.knowledge !== this.knowledgeRef || store.revealMap !== this.reveal || game.planets !== this.planets
     if (game.planets !== this.planets) this.owners = systemOwners(game.planets)
+    this.player = player
     if (knowledgeChanged || zoomChanged) {
-      this.player = player
       this.knowledgeRef = player.knowledge
       this.reveal = store.revealMap
       this.planets = game.planets
       this.zoom = cam.zoom
-      this.drawLanes(game)
       this.drawSystems(game, zoomChanged)
     }
-    this.player = player
+    // Lanes: at once for new knowledge; while zooming only after a big step or once it settles.
+    const zoomStep = Math.max(cam.zoom / this.lanesZoom, this.lanesZoom / cam.zoom)
+    const lanesStale = this.lanesZoom !== cam.zoom && (zoomStep > LANE_REDRAW_ZOOM || this.zoomStill >= LANE_SETTLE_MS)
+    const lanesRedrawn = knowledgeChanged || lanesStale
+    if (lanesRedrawn) {
+      this.lanesZoom = cam.zoom
+      this.drawLanes(game)
+    }
 
     // Anything new since the last drawn frame? Moving fleets glide between ticks, so while time
     // runs they need every frame; pulsing rings alone get a lower frame rate.
     const d = this.drawn
     const changed =
+      lanesRedrawn ||
       d.x !== cam.x ||
       d.y !== cam.y ||
       d.zoom !== cam.zoom ||
