@@ -531,6 +531,8 @@
     "autosaveDays_other": "{{count}}",
     "saveOnFocusLoss": "Save when switching away",
     "saveOnFocusLossHint": "Save the game when this window loses focus or the tab is hidden. Closing or reloading the page always saves.",
+    "sharpGraphics": "Sharp graphics",
+    "sharpGraphicsHint": "Draw the map and battles at your screen’s full sharpness. Turn it off if the game runs choppily on a tablet or phone: the map looks a little softer, but the device has far less to draw.",
     "simulatedFleetBattles": "Simulated fleet battles",
     "simulatedFleetBattlesHint": "On: battles are fought out on their own, a round a day. Off: when your ships meet enemy ships, the game pauses and you command the battle yourself in 2D. Rival-against-rival battles and fights with planets stay simulated.",
     "simulatedGroundBattles": "Simulated ground battles",

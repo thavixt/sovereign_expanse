@@ -259,6 +259,10 @@ research (the tech tree, its effects and the research panel), and the computer r
     Closing or reloading the page (`pagehide`) always saves, whatever the option says.
   - **Pause the game when** (all on by default): one toggle per auto-pause event (see
     Auto-pause above), kept in `settings.autoPause`.
+  - **Sharp graphics** (default on): the map and 2D battles draw at the screen's full pixel
+    density. Off, at 1 canvas pixel per CSS pixel (`renderResolution` in `render/resolution.ts`;
+    the map applies a change at once): far less for the GPU on high-density screens such as
+    tablets. The same default on every device.
   - **Simulated fleet battles** (default off). Off, the player fights ship battles in 2D:
     - **Which battles:** ones where the player's ships meet enemy ships and someone is
       armed (`isShipBattle`). Rival-vs-rival battles, and fleets against planets alone,

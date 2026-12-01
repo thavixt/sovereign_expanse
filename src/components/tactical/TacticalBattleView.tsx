@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { EmpireId, ShipId, SystemId } from '../../game/types'
 import { cssColor, empireName } from '../../i18n/message'
 import { useGameStore } from '../../store/gameStore'
+import { renderResolution } from '../../render/resolution'
 import { drawBattle, fitView, toArena, type View } from '../../tactical/draw'
 import {
   autoResolve,
@@ -76,7 +77,7 @@ export default function TacticalBattleView({ systemId }: { systemId: SystemId })
     let press: { x: number; y: number } | null = null
 
     const resize = () => {
-      const dpr = window.devicePixelRatio || 1
+      const dpr = renderResolution()
       canvas.width = Math.round(canvas.clientWidth * dpr)
       canvas.height = Math.round(canvas.clientHeight * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)

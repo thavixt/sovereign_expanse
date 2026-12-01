@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { PendingInvasion } from '../../game/types'
 import { cssColor, empireName, planetName } from '../../i18n/message'
 import { useGameStore } from '../../store/gameStore'
+import { renderResolution } from '../../render/resolution'
 import { fitView, toArena, type View } from '../../tactical/draw'
 import type { BattleEnd } from '../../tactical/engine'
 import {
@@ -76,7 +77,7 @@ export default function GroundBattleView({ invasion }: { invasion: PendingInvasi
     let press: { x: number; y: number } | null = null
 
     const resize = () => {
-      const dpr = window.devicePixelRatio || 1
+      const dpr = renderResolution()
       canvas.width = Math.round(canvas.clientWidth * dpr)
       canvas.height = Math.round(canvas.clientHeight * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)

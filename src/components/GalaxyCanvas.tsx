@@ -2,6 +2,7 @@ import { Application } from 'pixi.js'
 import { useEffect, useRef } from 'react'
 import { GalaxyRenderer } from '../render/galaxyRenderer'
 import { attachMapInput } from '../render/input'
+import { renderResolution } from '../render/resolution'
 import { useGameStore } from '../store/gameStore'
 
 /**
@@ -19,7 +20,7 @@ export default function GalaxyCanvas() {
     let cleanup = () => {}
 
     void app
-      .init({ resizeTo: host, antialias: true, background: 0x020617, resolution: window.devicePixelRatio, autoDensity: true })
+      .init({ resizeTo: host, antialias: true, background: 0x020617, resolution: renderResolution(), autoDensity: true })
       .then(() => {
         ready = true
         // React Strict Mode unmounts before an async init finishes: tear down here instead.
@@ -46,7 +47,12 @@ export default function GalaxyCanvas() {
             }
           },
         })
-        const onTick = () => renderer.update(useGameStore.getState(), app.ticker.deltaMS)
+        const onTick = () => {
+          // The "Sharp graphics" option (or a move to a screen of another density) changed.
+          const resolution = renderResolution()
+          if (app.renderer.resolution !== resolution) app.renderer.resize(app.screen.width, app.screen.height, resolution)
+          renderer.update(useGameStore.getState(), app.ticker.deltaMS)
+        }
         app.ticker.add(onTick)
         cleanup = () => {
           app.ticker.remove(onTick)
