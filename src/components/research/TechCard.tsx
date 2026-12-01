@@ -14,6 +14,12 @@ interface Props {
   onResearch?: () => void
   /** Stop researching it (only while it is the current project). */
   onStop?: () => void
+  /** Its place in the research queue (1 = next), if it is queued. */
+  queuePosition?: number
+  /** Add it to the queue (with its missing prerequisites). */
+  onQueue?: () => void
+  /** Take it out of the queue. */
+  onUnqueue?: () => void
 }
 
 const STATUS_CLASS: Record<TechStatus, string> = {
@@ -22,15 +28,20 @@ const STATUS_CLASS: Record<TechStatus, string> = {
   available: 'border-slate-600 bg-slate-800/50',
   locked: 'border-slate-800 bg-slate-900/60 opacity-60',
 }
+/** A queued tech (available or locked): planned, so shown in full. */
+const QUEUED_CLASS = 'border-dashed border-sky-500/60 bg-slate-800/50'
 
 /** One technology in the tree: its name, effect, cost and what can be done with it. */
-export default function TechCard({ tech, status, progress, onResearch, onStop }: Props) {
+export default function TechCard({ tech, status, progress, onResearch, onStop, queuePosition, onQueue, onUnqueue }: Props) {
   const { t } = useTranslation()
   const def = TECHS[tech]
   const share = Math.min(1, progress / def.cost)
 
+  const queued = queuePosition !== undefined
+  const queueButton = 'rounded-md border border-slate-600 px-2 py-0.5 text-slate-300 hover:border-sky-400 hover:text-white'
+
   return (
-    <div className={`rounded-lg border p-2.5 text-sm ${STATUS_CLASS[status]}`}>
+    <div className={`rounded-lg border p-2.5 text-sm ${queued ? QUEUED_CLASS : STATUS_CLASS[status]}`}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold text-slate-100">{t(`tech.${tech}`)}</span>
         <span className="shrink-0 text-xs text-slate-500">{t('research.tier', { tier: def.tier })}</span>
@@ -60,15 +71,36 @@ export default function TechCard({ tech, status, progress, onResearch, onStop }:
               ? t('research.progress', { points: Math.floor(progress), cost: def.cost })
               : t('research.cost', { cost: def.cost })}
         </span>
-        {status === 'locked' && def.requires && <span className="text-slate-500">{t('research.locked', { tech: t(`tech.${def.requires}`) })}</span>}
-        {status === 'available' && onResearch && (
-          <button
-            type="button"
-            onClick={onResearch}
-            className="rounded-md bg-sky-500 px-2.5 py-1 font-semibold text-slate-950 hover:bg-sky-400"
-          >
-            {progress > 0 ? t('research.resume') : t('research.start')}
-          </button>
+        {status === 'locked' && def.requires && !queued && (
+          <span className="text-slate-500">{t('research.locked', { tech: t(`tech.${def.requires}`) })}</span>
+        )}
+        {queued && (
+          <span className="flex items-center gap-1.5">
+            <span className="font-semibold text-sky-300">{t('research.queued', { position: queuePosition })}</span>
+            {onUnqueue && (
+              <button type="button" onClick={onUnqueue} aria-label={t('research.unqueue', { tech: t(`tech.${tech}`) })} className={queueButton}>
+                ✕
+              </button>
+            )}
+          </span>
+        )}
+        {(status === 'available' || status === 'locked') && (
+          <span className="flex items-center gap-1.5">
+            {!queued && onQueue && (
+              <button type="button" onClick={onQueue} title={t('research.queueHint')} className={queueButton}>
+                {t('research.queue')}
+              </button>
+            )}
+            {status === 'available' && onResearch && (
+              <button
+                type="button"
+                onClick={onResearch}
+                className="rounded-md bg-sky-500 px-2.5 py-1 font-semibold text-slate-950 hover:bg-sky-400"
+              >
+                {progress > 0 ? t('research.resume') : t('research.start')}
+              </button>
+            )}
+          </span>
         )}
         {status === 'researching' && (
           <span className="flex items-center gap-2">

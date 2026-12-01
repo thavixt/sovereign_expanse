@@ -194,3 +194,45 @@ describe('tech effects', () => {
     expect(habitabilityFor('gas', player)).toBe(0)
   })
 })
+
+describe('research queue', () => {
+  const queue = (s: GameState, tech: TechId) => run(s, { type: 'queueResearch', empireId: s.playerId, tech })
+  const unqueue = (s: GameState, tech: TechId) => run(s, { type: 'unqueueResearch', empireId: s.playerId, tech })
+  const player = (s: GameState) => s.empires[s.playerId]
+
+  it('queues a tech after its missing prerequisites, starting the first if nothing is researched', () => {
+    let s = queue(newGame(), 'arcologyDesign')
+    expect(player(s).researching).toBe('efficientMining')
+    expect(player(s).researchQueue).toEqual(['orbitalTrade', 'arcologyDesign'])
+    // Already planned techs aren't added twice; others go to the end.
+    s = queue(s, 'hardenedHulls')
+    expect(player(s).researchQueue).toEqual(['orbitalTrade', 'arcologyDesign', 'hardenedHulls'])
+    expect(() => queue(s, 'orbitalTrade')).toThrow(/techQueued/)
+    expect(() => queue(s, 'efficientMining')).toThrow(/techQueued/)
+    expect(() => queue(withTechs(s, ['hardenedHulls']), 'hardenedHulls')).toThrow(/techResearched/)
+  })
+
+  it('starts the next queued tech when the current one is done', () => {
+    let s = withLabs(newGame(), 3)
+    s = queue(queue(s, 'efficientMining'), 'hardenedHulls')
+    const perDay = empireReport(s, s.playerId).research
+    s = stepMany(s, Math.ceil(TECHS.efficientMining.cost / perDay) * DAY)
+    expect(player(s).techs).toContain('efficientMining')
+    expect(player(s).researching).toBe('hardenedHulls')
+    expect(player(s).researchQueue).toEqual([])
+    expect(deserializeGame(serializeGame(s))).toEqual(s)
+  })
+
+  it('removes a tech with the queued techs that need it', () => {
+    let s = queue(queue(newGame(), 'arcologyDesign'), 'hardenedHulls')
+    s = unqueue(s, 'orbitalTrade')
+    expect(player(s).researchQueue).toEqual(['hardenedHulls'])
+    expect(() => unqueue(s, 'orbitalTrade')).toThrow(/notFound/)
+  })
+
+  it('choosing a queued tech now takes it out of the queue', () => {
+    let s = queue(queue(newGame(), 'efficientMining'), 'hardenedHulls')
+    s = run(s, { type: 'setResearch', empireId: s.playerId, tech: 'hardenedHulls' })
+    expect(player(s)).toMatchObject({ researching: 'hardenedHulls', researchQueue: [] })
+  })
+})

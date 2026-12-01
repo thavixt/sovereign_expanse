@@ -128,6 +128,7 @@ export function createGame(rawOptions: GameOptions): GameState {
       techs: [],
       researching: null,
       researchProgress: {},
+      researchQueue: [],
       bankrupt: false,
       shipsBuilt: 0,
       shipsLost: 0,

@@ -22,6 +22,12 @@ export default function ResearchPanel() {
   const editable = !game.outcome
   const close = () => setResearchOpen(false)
   const choose = (tech: TechId | null) => issue({ type: 'setResearch', empireId: empire.id, tech })
+  const queue = (tech: TechId) => issue({ type: 'queueResearch', empireId: empire.id, tech })
+  const unqueue = (tech: TechId) => issue({ type: 'unqueueResearch', empireId: empire.id, tech })
+  const queuePosition = (tech: TechId) => {
+    const i = empire.researchQueue.indexOf(tech)
+    return i < 0 ? undefined : i + 1
+  }
 
   const statusOf = (tech: TechId): TechStatus =>
     hasTech(empire, tech) ? 'researched' : tech === current ? 'researching' : researchBlocker(empire, tech) ? 'locked' : 'available'
@@ -81,6 +87,31 @@ export default function ResearchPanel() {
               {t('research.none')}. {perDay > 0 ? t('research.noneWarning') : t('research.noLabs')}
             </p>
           )}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
+            <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('research.queueTitle')}</span>
+            {empire.researchQueue.length === 0 ? (
+              <span className="text-xs text-slate-500">{t('research.queueEmpty')}</span>
+            ) : (
+              <ol className="flex flex-wrap items-center gap-1.5">
+                {empire.researchQueue.map((tech, i) => (
+                  <li key={tech} className="flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/60 py-0.5 pr-1 pl-2">
+                    <span className="text-slate-500 tabular-nums">{i + 1}.</span>
+                    <span>{t(`tech.${tech}`)}</span>
+                    {editable && (
+                      <button
+                        type="button"
+                        onClick={() => unqueue(tech)}
+                        aria-label={t('research.unqueue', { tech: t(`tech.${tech}`) })}
+                        className="px-1 text-slate-500 hover:text-white"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
         </section>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 md:grid-cols-2 lg:grid-cols-4">
@@ -100,6 +131,9 @@ export default function ResearchPanel() {
                         progress={researchProgress(empire, tech)}
                         onResearch={editable ? () => choose(tech) : undefined}
                         onStop={editable ? () => choose(null) : undefined}
+                        queuePosition={queuePosition(tech)}
+                        onQueue={editable ? () => queue(tech) : undefined}
+                        onUnqueue={editable ? () => unqueue(tech) : undefined}
                       />
                     </li>
                   )

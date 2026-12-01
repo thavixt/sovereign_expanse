@@ -115,6 +115,13 @@ research (the tech tree, its effects and the research panel), and the computer r
     beyond a finished tech's cost.
   - Points already put into a tech are kept in `Empire.researchProgress` when switching to
     another, so nothing is wasted by changing your mind.
+  - **Queue** (`Empire.researchQueue`, `queueResearch` / `unqueueResearch`): techs to research
+    after the current one. When a tech is done, the first queued tech that can be researched
+    becomes the project. Queueing a tech adds its prerequisites that are neither researched nor
+    planned first (`researchPath`), and starts the first at once if there is no project.
+    Removing a tech also removes the queued techs that need it. Choosing a tech with
+    `setResearch` takes it out of the queue; stopping (`null`) keeps the queue. The AI doesn't
+    use the queue.
   - Every tech bonus is read through `modifiersOf(empire)` (or the helpers next to it), so a
     new bonus needs one entry in `TECH_EFFECTS`, one in `Modifiers` and its text in
     `techEffect.*`. Unlocks are the exception: a ship names the tech it needs
@@ -528,8 +535,10 @@ inline in logic.
   construction queue; ship build queue if it has a Shipyard; population, jobs and output.
 - **Fleet panel:** ships in the selected fleet, orders, split/merge.
 - **Research panel** (opened from the research counter in the top bar): the current
-  project with its progress and days left, then the four branches as columns of tech
-  cards (researched / researching / available / locked, with any points already spent).
+  project with its progress and days left, and the queue under it (each entry removable),
+  then the four branches as columns of tech cards (researched / researching / queued /
+  available / locked, with any points already spent). Available and locked cards have a
+  Queue button; queued ones show their place and a remove button.
 - **Event log:** timestamped, clickable entries that centre the map on what happened.
 
 Desktop first (mouse and keyboard); the layout must still work on a tablet. Phones are

@@ -17,6 +17,49 @@ export function researchBlocker(empire: Empire, tech: TechId): ResearchBlocker |
   return null
 }
 
+/**
+ * What researching `tech` takes: its prerequisites the empire doesn't have yet, the deepest
+ * first, then the tech itself ([] if it is already researched).
+ */
+export function researchPath(empire: Empire, tech: TechId): TechId[] {
+  const path: TechId[] = []
+  for (let t: TechId | null = tech; t && !hasTech(empire, t); t = TECHS[t].requires) path.unshift(t)
+  return path
+}
+
+/** Starts the first queued tech that can be researched now (prerequisites come first in the queue), or none. */
+function startNext(empire: Empire): Empire {
+  const i = empire.researchQueue.findIndex((tech) => researchBlocker(empire, tech) === null)
+  if (i < 0) return { ...empire, researching: null }
+  return { ...empire, researching: empire.researchQueue[i], researchQueue: empire.researchQueue.filter((_, j) => j !== i) }
+}
+
+const withEmpire = (state: GameState, empire: Empire): GameState => ({ ...state, empires: { ...state.empires, [empire.id]: empire } })
+
+/** Makes `tech` the current project (null: none). The queue stays, without that tech. */
+export function setResearch(state: GameState, empireId: EmpireId, tech: TechId | null): GameState {
+  const empire = state.empires[empireId]
+  return withEmpire(state, { ...empire, researching: tech, researchQueue: empire.researchQueue.filter((t) => t !== tech) })
+}
+
+/**
+ * Adds `tech` to the end of the queue, after its prerequisites that are neither researched
+ * nor planned. With no current project, the first of them starts at once.
+ */
+export function queueResearch(state: GameState, empireId: EmpireId, tech: TechId): GameState {
+  const empire = state.empires[empireId]
+  const planned = new Set<TechId | null>([empire.researching, ...empire.researchQueue])
+  const queued = { ...empire, researchQueue: [...empire.researchQueue, ...researchPath(empire, tech).filter((t) => !planned.has(t))] }
+  return withEmpire(state, queued.researching ? queued : startNext(queued))
+}
+
+/** Takes `tech` out of the queue, together with the queued techs that need it. */
+export function unqueueResearch(state: GameState, empireId: EmpireId, tech: TechId): GameState {
+  const empire = state.empires[empireId]
+  const researchQueue = empire.researchQueue.filter((t) => !researchPath(empire, t).includes(tech))
+  return withEmpire(state, { ...empire, researchQueue })
+}
+
 /** Points the empire has put into a tech so far (kept when it switches projects). */
 export const researchProgress = (empire: Empire, tech: TechId): number => empire.researchProgress[tech] ?? 0
 
@@ -28,8 +71,8 @@ export function researchDaysLeft(empire: Empire, perDay: number): number | null 
 
 /**
  * Adds a day's research points to the empire's current project and finishes it when the
- * points reach its cost. Points made with no project selected are lost, as is any surplus
- * beyond a finished project's cost. A finished tech applies at once; Hardened Hulls also
+ * points reach its cost; the next tech in its queue then becomes the project. Points made
+ * with no project selected are lost, as is any surplus beyond a finished project's cost. A finished tech applies at once; Hardened Hulls also
  * strengthens the empire's existing ships.
  */
 export function addResearch(state: GameState, empireId: EmpireId, points: number): GameState {
@@ -46,7 +89,7 @@ export function addResearch(state: GameState, empireId: EmpireId, points: number
   delete remaining[tech]
   let s: GameState = {
     ...state,
-    empires: { ...state.empires, [empireId]: { ...empire, techs: [...empire.techs, tech], researching: null, researchProgress: remaining } },
+    empires: { ...state.empires, [empireId]: startNext({ ...empire, techs: [...empire.techs, tech], researchProgress: remaining }) },
   }
   // Atomic Bomb research gives the bombs themselves.
   if (tech === 'atomicBomb') {

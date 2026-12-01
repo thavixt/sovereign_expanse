@@ -162,6 +162,8 @@ export interface Empire {
   researching: TechId | null
   /** Points already put into unfinished techs (kept when switching projects). */
   researchProgress: Partial<Record<TechId, number>>
+  /** Techs to research after the current one, in order: the first is started when it is done. */
+  researchQueue: TechId[]
   /** Credits were negative at the last daily update: production is cut back. */
   bankrupt: boolean
   shipsBuilt: number
@@ -342,6 +344,10 @@ export type Command =
   /** Drops one of the empire's atomic bombs on an enemy colony it knows of. */
   | { type: 'dropAtomicBomb'; empireId: EmpireId; planetId: PlanetId }
   | { type: 'setResearch'; empireId: EmpireId; tech: TechId | null }
+  /** Adds a tech to the end of the research queue, after any of its prerequisites not yet planned. */
+  | { type: 'queueResearch'; empireId: EmpireId; tech: TechId }
+  /** Takes a tech out of the research queue, with the queued techs that need it. */
+  | { type: 'unqueueResearch'; empireId: EmpireId; tech: TechId }
   /** The result of a battle fought in 2D: the final hull of the ships that fought (0 or less: destroyed). */
   | { type: 'resolveBattle'; empireId: EmpireId; systemId: SystemId; hulls: Record<ShipId, number> }
   | { type: 'splitFleet'; empireId: EmpireId; fleetId: FleetId; shipIds: ShipId[] }

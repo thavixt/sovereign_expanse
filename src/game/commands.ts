@@ -5,7 +5,7 @@ import { BUILDINGS } from './data/buildings'
 import { BASE_DEFENSE } from './data/combat'
 import { TECHS } from './data/techs'
 import { modifiersOf } from './modifiers'
-import { researchBlocker } from './research'
+import { queueResearch, researchBlocker, setResearch, unqueueResearch } from './research'
 import { COLONISABLE } from './data/planets'
 import { SHIPS } from './data/ships'
 import { routeTo } from './movement'
@@ -136,6 +136,14 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       const blocker = researchBlocker(empire, cmd.tech)
       return blocker ? err(blocker, blocker === 'techLocked' ? { tech: TECHS[cmd.tech].requires! } : { tech: cmd.tech }) : null
     }
+    case 'queueResearch': {
+      if (!TECHS[cmd.tech]) return err('unknownTech')
+      if (empire.techs.includes(cmd.tech)) return err('techResearched', { tech: cmd.tech })
+      if (empire.researching === cmd.tech || empire.researchQueue.includes(cmd.tech)) return err('techQueued', { tech: cmd.tech })
+      return null
+    }
+    case 'unqueueResearch':
+      return empire.researchQueue.includes(cmd.tech) ? null : err('notFound')
     case 'resolveBattle': {
       if (!state.pendingBattles.includes(cmd.systemId)) return err('noPendingBattle')
       const there = new Map(fleetsAt(state, cmd.systemId).flatMap((f) => f.ships.map((sh) => [sh.id, sh.hull] as const)))
@@ -285,7 +293,11 @@ function apply(state: GameState, cmd: Command): GameState {
     case 'resolveBattle':
       return resolveShipBattle(state, cmd.systemId, cmd.hulls)
     case 'setResearch':
-      return { ...state, empires: { ...state.empires, [empire.id]: { ...empire, researching: cmd.tech } } }
+      return setResearch(state, empire.id, cmd.tech)
+    case 'queueResearch':
+      return queueResearch(state, empire.id, cmd.tech)
+    case 'unqueueResearch':
+      return unqueueResearch(state, empire.id, cmd.tech)
     case 'splitFleet': {
       const fleet = state.fleets[cmd.fleetId]
       const ids = new Set(cmd.shipIds)

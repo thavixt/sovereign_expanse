@@ -267,6 +267,7 @@
     "unknownTech": "There is no such technology.",
     "techResearched": "{{tech}} is already researched.",
     "techLocked": "Research {{tech}} first.",
+    "techQueued": "{{tech}} is already planned.",
     "noPendingBattle": "There is no battle waiting here.",
     "invalidBattleResult": "That battle result doesn’t match the ships in the system.",
     "fleetInBattle": "That fleet is in a battle waiting to be fought.",
@@ -459,7 +460,7 @@
       "researchHow": "R, or the research counter in the top bar"
     },
     "research": {
-      "intro": "Open the Research panel from the research counter in the top bar and pick one technology to work on. Your labs’ daily points go into it until it is done; then pick the next one. The first three branches have four tiers each, and a tier can only be researched after the one before it. Points already put into a tech are kept if you switch to another, but points made while no project is selected are lost. The game pauses when a project is done.",
+      "intro": "Open the Research panel from the research counter in the top bar and pick one technology to work on. Your labs’ daily points go into it until it is done; then pick the next one. The first three branches have four tiers each, and a tier can only be researched after the one before it. You can also queue techs: when the current one is done, the next in the queue starts on its own, and queueing a tech that needs others queues those first. Points already put into a tech are kept if you switch to another, but points made while no project is selected are lost. The game pauses when a project is done.",
       "costs": "Costs by tier: {{costs}} research.",
       "superweapons": "The Superweapons branch opens once {{requires}} is researched, and its three techs cost {{costs}}. Each superweapon can be used only a few times per game: at most {{bombers}} Suicide Bombers and {{crackers}} Planet Crackers can be ordered, and the Atomic Bomb tech gives {{bombs}} bombs. A Suicide Bomber goes off when its fleet fights enemy ships, destroying all of them and itself (such battles are always simulated). A Planet Cracker in a planet’s system can shatter it. A bomb can be dropped from the Research panel on any enemy colony you know of. Bombed and shattered planets can never be settled again."
     }
@@ -507,6 +508,12 @@
     "resume": "Continue",
     "pause": "Stop",
     "locked": "Needs {{tech}}",
+    "queue": "Queue",
+    "queueHint": "Research it after what is planned (its prerequisites are queued first)",
+    "queued": "#{{position}} in queue",
+    "unqueue": "Remove {{tech}} from the queue",
+    "queueTitle": "Queue",
+    "queueEmpty": "Nothing queued. Queue techs to research them one after another.",
     "topBarNone": "No project",
     "close": "Close"
   },
