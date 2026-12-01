@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { AI_AGGRESSION } from '../data/ai'
+import { AI_AGGRESSION, AI_BOLD_CREDITS, AI_CREDITS_PER_EXTRA_WARSHIP, AI_MIN_ATTACK_RATIO } from '../data/ai'
+import { contextFor } from '../ai/context'
+import { attackRatio } from '../ai/fleets'
 import { TICKS_PER_DAY } from '../data/time'
-import { warshipCount } from '../ai/economy'
+import { warshipCap, warshipCount } from '../ai/economy'
 import { deserializeGame, serializeGame } from '../save'
 import { createGame } from '../setup'
 import { stepMany } from '../step'
@@ -62,6 +64,19 @@ describe('computer rivals', () => {
         }
       }
     }
+  })
+
+  it('grow bolder and build more warships as credits pile up', () => {
+    const s = createGame(options({ difficulty: 'normal' }))
+    const id = rival(s)
+    const withCredits = (credits: number) => contextFor({ ...s, empires: { ...s.empires, [id]: { ...s.empires[id], credits } } }, id)
+    const { attackRatio: base, warships } = AI_AGGRESSION.normal
+    expect(attackRatio(withCredits(0))).toBe(base)
+    expect(attackRatio(withCredits(AI_BOLD_CREDITS / 2))).toBeCloseTo((base + AI_MIN_ATTACK_RATIO) / 2)
+    expect(attackRatio(withCredits(AI_BOLD_CREDITS * 10))).toBe(AI_MIN_ATTACK_RATIO)
+    const cap = warshipCap(withCredits(0))
+    expect(warshipCap(withCredits(AI_CREDITS_PER_EXTRA_WARSHIP * 2))).toBe(cap + 2)
+    expect(warshipCap(withCredits(AI_CREDITS_PER_EXTRA_WARSHIP * 1000))).toBe(cap + warships)
   })
 
   it('play the same game from the same seed', () => {

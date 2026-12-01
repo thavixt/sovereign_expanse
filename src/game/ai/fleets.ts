@@ -1,5 +1,5 @@
 // AI decisions about fleets: exploring, colonising, defending, attacking and invading.
-import { AI_AGGRESSION, AI_RETREAT_RATIO, AI_SIEGE_BREAK_RATIO } from '../data/ai'
+import { AI_AGGRESSION, AI_BOLD_CREDITS, AI_MIN_ATTACK_RATIO, AI_RETREAT_RATIO, AI_SIEGE_BREAK_RATIO } from '../data/ai'
 import { TICKS_PER_DAY } from '../data/time'
 import { defendingTroops, invasionTroops } from '../combat'
 import { findPath } from '../movement'
@@ -77,10 +77,22 @@ function targetStrength(ctx: AiContext, planetId: PlanetId): number {
   return colonyStrength(seen.defense) + fleets
 }
 
-/** Keeps the current target while it is still a known enemy colony; otherwise picks the weakest one it knows of. */
+/** The strength it needs over a target's: its difficulty's ratio, falling as its credits pile up. */
+export function attackRatio(ctx: AiContext): number {
+  const base = AI_AGGRESSION[ctx.state.options.difficulty].attackRatio
+  const wealth = Math.min(1, Math.max(0, ctx.empire.credits) / AI_BOLD_CREDITS)
+  return Math.min(base, base - (base - AI_MIN_ATTACK_RATIO) * wealth)
+}
+
+/**
+ * Keeps the current target while it is still a known enemy colony and a fleet is on its way
+ * there or besieging it; otherwise picks the cheapest one it knows of (so it doesn't wait
+ * forever on a target that has grown too strong).
+ */
 function chooseTarget(ctx: AiContext): PlanetId | null {
   const { memory } = ctx
-  if (memory.target && memory.colonies[memory.target]) return memory.target
+  const committed = (id: PlanetId) => ctx.fleets.military.some((f) => destinationOf(f) === memory.colonies[id].systemId)
+  if (memory.target && memory.colonies[memory.target] && committed(memory.target)) return memory.target
   if (ctx.state.tick / TICKS_PER_DAY < AI_AGGRESSION[ctx.state.options.difficulty].firstAttackDay) return null
   // Cheapest first: little defense, few defenders to outnumber (each needs a share of a transport), close by.
   const cost = (id: PlanetId) => targetStrength(ctx, id) + memory.colonies[id].population + 2 * (ctx.hops.get(memory.colonies[id].systemId) ?? Infinity)
@@ -120,6 +132,7 @@ export function planMilitary(ctxIn: AiContext): GameState {
   let s = mergeMilitary(ctxIn.state, ctxIn)
   let ctx = contextFor(s, ctxIn.empire.id, ctxIn.groundEmpire)
   const aggression = AI_AGGRESSION[s.options.difficulty]
+  const ownSystems = new Set(ctx.colonies.map((p) => p.systemId))
 
   const target = chooseTarget(ctx)
   if (target !== ctx.memory.target) {
@@ -178,20 +191,22 @@ export function planMilitary(ctxIn: AiContext): GameState {
       continue
     }
 
-    // Attack: from the capital, with enough warships, troops and strength.
-    if (seen && target && current.systemId === ctx.capital) {
+    // Attack: from one of its colonies (the capital, or one it is guarding), with enough
+    // warships, troops and strength.
+    if (seen && target && ownSystems.has(current.systemId)) {
       const warships = current.ships.filter((sh) => isWarship(sh.type)).length
       const troopsOk = invasionTroops(current) > seen.population
-      const strongEnough = strength >= aggression.attackRatio * targetStrength(ctx, target)
+      const strongEnough = strength >= attackRatio(ctx) * targetStrength(ctx, target)
       if (warships >= aggression.minAttackShips && troopsOk && strongEnough) {
         s = move(s, current, seen.systemId)
         continue
       }
     }
 
-    // Reinforce a siege in progress with anything idle at the capital.
+    // Reinforce a siege in progress with anything idle at the capital, troops included (they
+    // are what the siege is waiting for).
     const besieging = seen && ctx.fleets.military.some((f) => f.id !== current.id && destinationOf(f) === seen.systemId)
-    if (seen && besieging && current.systemId === ctx.capital && strength > 0) {
+    if (seen && besieging && current.systemId === ctx.capital && (strength > 0 || invasionTroops(current) > 0)) {
       s = move(s, current, seen.systemId)
       continue
     }

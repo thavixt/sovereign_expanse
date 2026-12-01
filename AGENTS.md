@@ -197,8 +197,9 @@ research (the tech tree, its effects and the research panel), and the computer r
   - **Shipyards:** each keeps 2 ships queued. The priority: warships if threatened,
     Scouts (2, while space is uncharted), Troop Transports for the target (only once it
     has `minAttackShips` warships to escort them), one Colony Ship at a time, then
-    warships up to `warships + warshipsPerColony × colonies`, as long as it can pay their
-    upkeep.
+    warships up to `warships + warshipsPerColony × colonies`, plus one per
+    `AI_CREDITS_PER_EXTRA_WARSHIP` (1,500) credits in hand (at most `warships` more), as long
+    as it can pay their upkeep.
   - **Fleets:**
     - Scouts chart the nearest uncharted system. With nothing left to chart, they watch
       known enemy colonies from a neighbouring system, out of reach of planetary guns.
@@ -211,22 +212,29 @@ research (the tech tree, its effects and the research panel), and the computer r
          (`AI_SIEGE_BREAK_RATIO`).
       4. Hold a siege at the target until troops arrive.
       5. Defend a threatened colony.
-      6. Attack from the capital.
-      7. Reinforce a siege in progress.
+      6. Attack, from any of its colony systems (the capital, or one it is guarding).
+      7. Reinforce a siege in progress from the capital, unarmed Troop Transports included.
       8. Otherwise wait at the capital.
   - **Attacking:**
     - Its target is the cheapest known enemy colony: defense strength, defenders and
-      distance, chosen from `firstAttackDay` on.
+      distance, chosen from `firstAttackDay` on. It keeps it only while a fleet is on its way
+      there or besieging it; otherwise it chooses again every turn.
     - It sails with `minAttackShips` warships, troops enough to outnumber the population
-      it last saw, and `attackRatio` × the estimated defense (the colony plus that empire's
-      forces seen nearby).
+      it last saw, and `attackRatio(ctx)` × the estimated defense (the colony plus that
+      empire's forces seen nearby).
+    - **Boldness:** the ratio falls from the difficulty's `attackRatio` to
+      `AI_MIN_ATTACK_RATIO` (0.9) as its credits approach `AI_BOLD_CREDITS` (3,000).
+      Credits pile up while a war stands still, so equal rivals end up attacking.
     - Strength is √(total attack × total hull) (`ai/strength.ts`).
   - **Difficulty** (`AI_AGGRESSION`): easy 2× / normal 1.5× / hard 1.2× strength needed,
     a fleet size cap, and the first attack day (150 / 90 / 50). It's on top of the
     production multiplier.
   - **Tuning results:** against a passive player it attacks at around day 190–230 and wins
-    within a day. AI-vs-AI games run for 1,500 days without errors (the bot tests run 500),
-    but equal rivals often stalemate, since neither gets the strength edge it waits for.
+    within a day. AI-vs-AI games run for 1,500 days without errors (the bot tests run 500).
+    Over 16 games of 1,500 days (sizes tiny to medium, 1–3 rivals, all difficulties),
+    rivals now capture about 10 colonies a game, every game sees fighting, and 4 of 16 end
+    with a winner. Before the boldness and reinforcement rules, 1 of 16 ended. Long games
+    still pile up unspent credits (100,000+).
   - **Tests:** rule tests use the AI-free `step` / `stepMany` from
     `__tests__/helpers.ts`, so rivals don't interfere. `ai.test.ts` covers the AI itself
     and the bot simulations (AI vs AI, every state checked with a save round trip).

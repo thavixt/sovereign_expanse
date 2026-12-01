@@ -1,6 +1,7 @@
 // AI decisions about research, buildings and ships.
 import {
   AI_AGGRESSION,
+  AI_CREDITS_PER_EXTRA_WARSHIP,
   AI_ALLOY_RESERVE,
   AI_ALLOYS_PER_CREDIT,
   AI_BATTERIES_WHEN_THREATENED,
@@ -99,7 +100,9 @@ export function transportsNeeded(ctx: AiContext): number {
 /** Warships it may have at most, for its difficulty and size. */
 export const warshipCap = (ctx: AiContext): number => {
   const a = AI_AGGRESSION[ctx.state.options.difficulty]
-  return a.warships + a.warshipsPerColony * ctx.colonies.length
+  // Money in hand buys more: a war chest is no use unspent.
+  const extra = Math.min(a.warships, Math.floor(Math.max(0, ctx.empire.credits) / AI_CREDITS_PER_EXTRA_WARSHIP))
+  return a.warships + a.warshipsPerColony * ctx.colonies.length + extra
 }
 
 /** What a shipyard with an empty queue should build next, or null. */

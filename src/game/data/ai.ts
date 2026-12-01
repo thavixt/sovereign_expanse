@@ -47,6 +47,16 @@ export const AI_AGGRESSION: Record<
   hard: { attackRatio: 1.2, warships: 8, warshipsPerColony: 3, minAttackShips: 3, firstAttackDay: 50 },
 }
 
+/**
+ * A rich AI grows bolder: as its credits approach AI_BOLD_CREDITS, the strength it needs to
+ * attack falls from its difficulty's `attackRatio` to AI_MIN_ATTACK_RATIO. Credits pile up
+ * when the war stands still, so this breaks stalemates between equal rivals.
+ */
+export const AI_BOLD_CREDITS = 3000
+export const AI_MIN_ATTACK_RATIO = 0.9
+/** One more warship over its cap for every this many credits in hand (at most its difficulty's `warships` more). */
+export const AI_CREDITS_PER_EXTRA_WARSHIP = 1500
+
 /** A fleet goes back to break a siege of one of its colonies when at least this × the besieging force. */
 export const AI_SIEGE_BREAK_RATIO = 0.8
 /** A fleet on the attack turns back when it is weaker than this × the enemy force where it is. */
