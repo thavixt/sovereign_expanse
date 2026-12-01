@@ -70,3 +70,23 @@ describe('auto-pause', () => {
     expect(shouldAutoPause(before, theirs, DEFAULT_SETTINGS.autoPause)).toBe(false)
   })
 })
+
+describe('selection', () => {
+  it('keeps the player’s fleet selected when a system is tapped on a touch screen', () => {
+    useGameStore.getState().newGame(options)
+    const game = useGameStore.getState().game!
+    const fleet = Object.values(game.fleets).find((f) => f.owner === game.playerId)!
+    const other = game.systems[fleet.systemId].neighbours[0]
+    useGameStore.getState().selectFleet(fleet.id)
+    useGameStore.getState().selectSystem(other, true)
+    expect(useGameStore.getState()).toMatchObject({ selectedSystemId: other, selectedFleetId: fleet.id })
+    // A click (mouse) selects the system alone.
+    useGameStore.getState().selectSystem(other)
+    expect(useGameStore.getState().selectedFleetId).toBeNull()
+    // Rivals' fleets are never kept.
+    const rivalFleet = Object.values(game.fleets).find((f) => f.owner !== game.playerId)!
+    useGameStore.getState().selectFleet(rivalFleet.id)
+    useGameStore.getState().selectSystem(other, true)
+    expect(useGameStore.getState().selectedFleetId).toBeNull()
+  })
+})

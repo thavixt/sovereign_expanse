@@ -286,6 +286,13 @@ research (the tech tree, its effects and the research panel), and the computer r
       can only go down), settled by `settleInvasion` like a simulated invasion: a win
       captures the colony, survivors reboard, and on a loss or retreat the colony loses the
       population that fell. A retreat logs `invasionRetreated`.
+- **Touch screens** (`pointerType` other than mouse):
+  - **Map:** taps hit stars and fleets within 1.5× the mouse distance (`TOUCH_HIT_SCALE`). A long
+    press (`LONG_PRESS_MS`, 450 ms, without moving) on a system orders the selected fleet there,
+    like a right-click. Tapping a system keeps the player's selected fleet selected
+    (`selectSystem(id, keepFleet)`), and the system panel then offers "Send … here".
+  - **2D battles:** with units selected, a tap on empty ground moves them and a tap on an enemy
+    attacks it; tapping one of your own selects it, and dragging draws a selection box as with a mouse.
 - **Dev tools:** a "Reveal map" toggle in the top bar ignores fog of war, and the store is
   on `window.__sovereignStore` (dev builds only).
 

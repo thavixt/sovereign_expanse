@@ -23,6 +23,8 @@ const LABEL_EXPLORED = 0x94a3b8
 const FREE_PLANET_COLOR = 0x94a3b8
 /** Clicks within this many screen px of a star select it. */
 const HIT_RADIUS = 20
+/** Hit areas grow by this much for taps: a finger is less precise than a mouse. */
+const TOUCH_HIT_SCALE = 1.5
 /** Fleet marker size (map units at zoom 1; scaled like the stars). Spacing, offset and click area follow it. */
 const FLEET_SIZE = 15
 /** Clicks within this many screen px of a fleet marker select it (fleets win over stars). */
@@ -148,10 +150,10 @@ export class GalaxyRenderer {
   }
 
   /** The system under a screen point, if any. */
-  systemAt(sx: number, sy: number): SystemId | null {
+  systemAt(sx: number, sy: number, touch = false): SystemId | null {
     if (!this.systems) return null
     let best: SystemId | null = null
-    let bestDist = HIT_RADIUS
+    let bestDist = HIT_RADIUS * (touch ? TOUCH_HIT_SCALE : 1)
     for (const s of Object.values(this.systems)) {
       const p = this.camera.worldToScreen(s.x, s.y)
       const d = Math.hypot(p.x - sx, p.y - sy)
@@ -161,9 +163,9 @@ export class GalaxyRenderer {
   }
 
   /** The fleet marker under a screen point, if any. */
-  fleetAt(sx: number, sy: number): FleetId | null {
+  fleetAt(sx: number, sy: number, touch = false): FleetId | null {
     let best: FleetId | null = null
-    let bestDist = FLEET_HIT_RADIUS
+    let bestDist = FLEET_HIT_RADIUS * (touch ? TOUCH_HIT_SCALE : 1)
     for (const m of this.fleetMarkers) {
       const d = Math.hypot(m.x - sx, m.y - sy)
       if (d < bestDist) [best, bestDist] = [m.id, d]

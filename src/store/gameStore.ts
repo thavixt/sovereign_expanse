@@ -59,7 +59,8 @@ export interface GameStore {
    * at a tick boundary. Returns false (and shows the reason) if it was rejected.
    */
   issue: (command: Command) => boolean
-  selectSystem: (id: SystemId | null) => void
+  /** `keepFleet`: keep the player's selected fleet selected (taps on touch screens). */
+  selectSystem: (id: SystemId | null, keepFleet?: boolean) => void
   selectFleet: (id: FleetId | null) => void
   openPlanet: (id: PlanetId | null) => void
   focusSystem: (id: SystemId) => void
@@ -244,7 +245,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     return true
   },
 
-  selectSystem: (id) => set({ selectedSystemId: id, selectedFleetId: null, selectedPlanetId: null }),
+  selectSystem: (id, keepFleet = false) => {
+    const { game, selectedFleetId } = get()
+    const keep = keepFleet && game && selectedFleetId && game.fleets[selectedFleetId]?.owner === game.playerId
+    set({ selectedSystemId: id, selectedFleetId: keep ? selectedFleetId : null, selectedPlanetId: null })
+  },
 
   selectFleet: (id) => set({ selectedFleetId: id }),
 

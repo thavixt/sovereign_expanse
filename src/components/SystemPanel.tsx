@@ -15,7 +15,7 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
   const game = useGameStore((s) => s.game)
   const revealMap = useGameStore((s) => s.revealMap)
   const selectedFleetId = useGameStore((s) => s.selectedFleetId)
-  const { selectSystem, selectFleet, openPlanet } = useGameStore.getState()
+  const { selectSystem, selectFleet, openPlanet, issue } = useGameStore.getState()
   if (!game) return null
 
   const system = game.systems[systemId]
@@ -24,6 +24,9 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
   const known = knowledge !== 'unknown'
   // Other empires' fleets only while the system is in sensor range.
   const fleets = fleetsAt(game, systemId).filter((f) => f.owner === game.playerId || knowledge === 'visible')
+  // The player's selected fleet, if it isn't already here or on its way.
+  const selected = selectedFleetId ? game.fleets[selectedFleetId] : undefined
+  const sendable = selected?.owner === game.playerId && (selected.path.at(-1) ?? selected.systemId) !== systemId ? selected : null
 
   return (
     <aside className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/30 text-slate-200 shadow-xl backdrop-blur">
@@ -47,6 +50,18 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
 
       {game.battles[systemId] && (knowledge === 'visible' || game.battles[systemId].sides.some((s) => s.empireId === game.playerId)) && (
         <p className="border-b border-red-500/30 bg-red-500/10 px-4 py-1.5 text-sm font-semibold text-red-300">⚔ {t('system.battle')}</p>
+      )}
+
+      {sendable && (
+        <div className="border-b border-slate-700/70 p-2">
+          <button
+            type="button"
+            onClick={() => issue({ type: 'moveFleet', empireId: game.playerId, fleetId: sendable.id, to: systemId })}
+            className="w-full rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-500"
+          >
+            {t('system.sendFleet', { fleet: fleetLabel(t, sendable) })}
+          </button>
+        </div>
       )}
 
       {known ? (

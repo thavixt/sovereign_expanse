@@ -31,10 +31,12 @@ export default function GalaxyCanvas() {
         host.appendChild(app.canvas)
         const renderer = new GalaxyRenderer(app)
         const detach = attachMapInput(app.canvas, renderer, {
-          onSelect: (target) => {
+          onSelect: (target, touch) => {
             const store = useGameStore.getState()
             if ('fleetId' in target) store.selectFleet(target.fleetId)
-            else store.selectSystem(target.systemId)
+            // On a touch screen, tapping a system keeps your selected fleet, so the system panel
+            // can offer to send it there (there is no right-click).
+            else store.selectSystem(target.systemId, touch && target.systemId !== null)
           },
           onCommand: (systemId) => {
             const { game, selectedFleetId, issue } = useGameStore.getState()

@@ -1,5 +1,5 @@
-// Map input: drag to pan, wheel or pinch to zoom, click to select, right-click to order the
-// selected fleet, and WASD (held) to move the camera.
+// Map input: drag to pan, wheel or pinch to zoom, click to select, right-click (or a long press
+// on a touch screen) to order the selected fleet, and WASD (held) to move the camera.
 import type { FleetId, SystemId } from '../game/types'
 import type { GalaxyRenderer, PanDirection } from './galaxyRenderer'
 
@@ -10,11 +10,13 @@ const isTyping = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e
 
 /** A press that moves less than this (screen px) is a click, not a drag. */
 const CLICK_SLOP = 5
+/** Holding a finger still on a system this long (ms) orders the selected fleet there. */
+const LONG_PRESS_MS = 450
 
 export interface MapInputHandlers {
-  /** Left click: a fleet marker if one is under the pointer, else a system or empty space. */
-  onSelect: (target: { fleetId: FleetId } | { systemId: SystemId | null }) => void
-  /** Right click on a system. */
+  /** Left click or tap: a fleet marker if one is under the pointer, else a system or empty space. */
+  onSelect: (target: { fleetId: FleetId } | { systemId: SystemId | null }, touch: boolean) => void
+  /** Right click or long press on a system. */
   onCommand: (systemId: SystemId) => void
 }
 
@@ -24,6 +26,10 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
   let dragged = false
   let pressStart = { x: 0, y: 0 }
   let pinchDistance = 0
+  let longPress: ReturnType<typeof setTimeout> | undefined
+  /** The long press already gave its order: the release does nothing. */
+  let ordered = false
+  const cancelLongPress = () => clearTimeout(longPress)
 
   const local = (e: PointerEvent | WheelEvent) => {
     const rect = canvas.getBoundingClientRect()
@@ -40,8 +46,19 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
     pointers.set(e.pointerId, p)
     if (pointers.size === 1) {
       dragged = false
+      ordered = false
       pressStart = p
+      if (e.pointerType !== 'mouse') {
+        longPress = setTimeout(() => {
+          const systemId = renderer.systemAt(p.x, p.y, true)
+          if (dragged || pointers.size !== 1 || !systemId) return
+          ordered = true
+          navigator.vibrate?.(15)
+          handlers.onCommand(systemId)
+        }, LONG_PRESS_MS)
+      }
     } else if (pointers.size === 2) {
+      cancelLongPress()
       dragged = true // a pinch is never a click
       pinchDistance = pinch().distance
     }
@@ -64,7 +81,10 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
       renderer.camera.panBy((p.x - prev.x) / 2, (p.y - prev.y) / 2)
       return
     }
-    if (!dragged && Math.hypot(p.x - pressStart.x, p.y - pressStart.y) > CLICK_SLOP) dragged = true
+    if (!dragged && Math.hypot(p.x - pressStart.x, p.y - pressStart.y) > CLICK_SLOP) {
+      dragged = true
+      cancelLongPress()
+    }
     if (dragged) {
       canvas.style.cursor = 'grabbing'
       renderer.camera.panBy(p.x - prev.x, p.y - prev.y)
@@ -74,12 +94,14 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
   const onPointerUp = (e: PointerEvent) => {
     if (!pointers.delete(e.pointerId)) return
     if (pointers.size > 0) return
+    cancelLongPress()
     canvas.style.cursor = 'default'
-    if (dragged) return
+    if (dragged || ordered || e.type === 'pointercancel') return
     const p = local(e)
+    const touch = e.pointerType !== 'mouse'
     if (e.button === 0) {
-      const fleetId = renderer.fleetAt(p.x, p.y)
-      handlers.onSelect(fleetId ? { fleetId } : { systemId: renderer.systemAt(p.x, p.y) })
+      const fleetId = renderer.fleetAt(p.x, p.y, touch)
+      handlers.onSelect(fleetId ? { fleetId } : { systemId: renderer.systemAt(p.x, p.y, touch) }, touch)
     } else if (e.button === 2) {
       const systemId = renderer.systemAt(p.x, p.y)
       if (systemId) handlers.onCommand(systemId)
@@ -132,5 +154,6 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
     window.removeEventListener('keyup', onKeyUp)
     window.removeEventListener('blur', releaseAll)
     releaseAll()
+    cancelLongPress()
   }
 }
