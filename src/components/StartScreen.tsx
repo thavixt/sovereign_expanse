@@ -7,6 +7,7 @@ import { cssColor } from '../i18n/message'
 import { loadSavedGame } from '../persistence'
 import { useGameStore } from '../store/gameStore'
 import ContinueCard from './ContinueCard'
+import FullscreenButton from './FullscreenButton'
 import OptionsDialog from './OptionsDialog'
 import RulesModal from './rules/RulesModal'
 import StarfieldBackground from './StarfieldBackground'
@@ -51,6 +52,9 @@ export default function StartScreen() {
       >
         {t('start.version', { version: __APP_VERSION__ })}
       </p>
+      <div className="fixed right-0 top-0 z-10 pad-safe-2">
+        <FullscreenButton />
+      </div>
       <form onSubmit={start} className="relative w-full max-w-md space-y-5 rounded-2xl border border-slate-700/70 bg-slate-900/85 p-7 shadow-2xl">
         <header className="text-center">
           <h1 className="text-3xl font-bold tracking-wide text-sky-300">{t('app.title')}</h1>

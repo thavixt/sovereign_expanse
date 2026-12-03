@@ -92,11 +92,8 @@ export default defineConfig(({ command }) => ({
     },
   },
   server: {
-    port: 8240,
+    port: 8345,
     host: true,
     open: true,
-  },
-  preview: {
-    port: 8240,
   },
 }))

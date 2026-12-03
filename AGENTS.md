@@ -618,7 +618,8 @@ inline in logic.
 
 - **Start screen** (over a slowly drifting starfield, `StarfieldBackground`: three
   parallax layers whose drift direction wanders, still with reduced motion): the version
-  at the top, new game (empire name, colour, galaxy size, number of rivals, difficulty,
+  at the top, a fullscreen button top right (browser tabs only: hidden in the installed app,
+  which opens full screen anyway; `fullscreen.ts`, `FullscreenButton`), new game (empire name, colour, galaxy size, number of rivals, difficulty,
   seed: random or typed), Options, continue the saved game, and "How to play": a tabbed
   rules dialog (`components/rules/`) covering the goal and flow of a game, resources and
   research, colonies, fleets, combat and controls. Its numbers and the building and ship
@@ -764,6 +765,7 @@ src/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
   settings.ts              // the player's options: Settings, defaults, parseSettings, auto-pause events
   wakeLock.ts              // keepScreenOn: Screen Wake Lock on touch devices
+  fullscreen.ts            // Fullscreen API for the start screen's button; isInstalledApp (PWA display modes)
   debug.ts                 // debug mode (console logging, FPS counter)
   __tests__/               // store, persistence and wake lock tests
 public/                    // icon.svg: app icon source (PWA icons are generated from it)
