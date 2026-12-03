@@ -502,7 +502,9 @@ inline in logic.
   spanning tree plus extra short edges (each system has 2–5 lanes, none crossing). To
   avoid dead ends, the lane builder relaxes its rules step by step: star clearance first,
   then the minimum angle between lanes. Small maps need the latter.
-- Each system has a star and 1–5 planets. Planet types: `terran`, `ocean`, `desert`,
+- Each system has a star and one planet (`PLANETS_PER_SYSTEM`; the data model still allows
+  several, as `StarSystem.planetIds`). About 1 system in 10 holds a gas giant and can't be
+  settled. Planet types: `terran`, `ocean`, `desert`,
   `ice`, `barren`, `gas` (gas giants can't be colonised).
   Sizes: small (4×4 grid), medium (5×5), large (6×6).
 - Habitability by type (max population per buildable tile): terran 1.0, ocean 0.8,

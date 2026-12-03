@@ -18,7 +18,8 @@ export const EXTRA_LANE_CHANCE = 0.75
 /** A lane may not pass closer than this (Ă— MIN_STAR_DISTANCE) to a third star. */
 export const LANE_STAR_CLEARANCE = 0.3
 
-export const PLANETS_PER_SYSTEM = { min: 1, max: 5 } as const
+// One planet per system keeps the game simple: a system and its planet are one place.
+export const PLANETS_PER_SYSTEM = { min: 1, max: 1 } as const
 
 export const STAR_WEIGHTS: Record<StarType, number> = {
   yellow: 3,
