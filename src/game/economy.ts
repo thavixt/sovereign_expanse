@@ -1,15 +1,17 @@
 // The daily economy: staffing, production, tax and upkeep, bankruptcy, population growth,
 // and the construction and shipyard queues. Runs once per game day (see step.ts).
-import { BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from './data/buildings'
-import { AI_PRODUCTION, MIN_GROWTH, TAX_PER_POP } from './data/economy'
+import { ADJACENCY, BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from './data/buildings'
+import { ADMINISTRATION, AI_PRODUCTION, MIN_GROWTH, RUSH_COST_FACTOR, TAX_PER_POP } from './data/economy'
 import { HABITABILITY } from './data/planets'
+import { BASE_MORALE, MORALE, MORALE_OUTPUT_PER_POINT } from './data/morale'
 import { SHIPS } from './data/ships'
 import { countLimitedShip, shipLimitReached } from './superweapons'
 import { Rng } from './rng'
-import { addFleet, coloniesOf, isBesieged, logEvent, newShips, withPlanet } from './state'
+import { routeTo } from './movement'
+import { addFleet, coloniesOf, hostileArmedFleetAt, isBesieged, logEvent, newShips, withFleet, withPlanet } from './state'
 import { modifiersOf, type Modifiers } from './modifiers'
 import { addResearch } from './research'
-import type { BuildingType, Colony, Empire, EmpireId, GameState, Planet, PlanetId, PlanetType } from './types'
+import type { BuildingType, Colony, Empire, EmpireId, FleetId, GameState, Planet, PlanetId, PlanetType, RushQueue } from './types'
 
 /** Tiles (by index) whose buildings are switched off for the day, per planet. */
 export type IdledBuildings = ReadonlyMap<PlanetId, ReadonlySet<number>>
@@ -30,7 +32,17 @@ export interface ColonyReport {
   research: number
   defense: number
   upkeep: number
+  /** 0–100 (see data/morale.ts), and what made it so. */
+  morale: number
+  moraleFactors: MoraleFactor[]
 }
+
+/** One reason for a colony's morale, with its points. */
+export interface MoraleFactor {
+  reason: MoraleReason
+  points: number
+}
+export type MoraleReason = 'capital' | 'roomy' | 'crowded' | 'unemployment' | 'defended' | 'enemyFleet' | 'besieged' | 'sprawl'
 
 export interface EmpireReport {
   population: number
@@ -39,6 +51,8 @@ export interface EmpireReport {
   production: { credits: number; alloys: number; research: number }
   buildingUpkeep: number
   shipUpkeep: number
+  /** For colonies beyond the first few (ADMINISTRATION). */
+  administration: number
   /** Net daily change. */
   credits: number
   alloys: number
@@ -62,12 +76,54 @@ export function housingOf(planet: Planet, empire: Pick<Empire, 'techs'>): number
 const needsWorker = (building: BuildingType, mods: Modifiers) =>
   BUILDINGS[building].workers > 0 && (building !== 'researchLab' || mods.labsNeedWorkers)
 
+/** The tiles sharing a side with tile `index` of a square surface. */
+export function neighbourTiles(planet: Planet, index: number): number[] {
+  const side = Math.round(Math.sqrt(planet.surface.length))
+  const [row, col] = [Math.floor(index / side), index % side]
+  const out: number[] = []
+  if (row > 0) out.push(index - side)
+  if (row < side - 1) out.push(index + side)
+  if (col > 0) out.push(index - 1)
+  if (col < side - 1) out.push(index + 1)
+  return out
+}
+
+/** Whether the building on tile `index` has a neighbour that gives it its adjacency bonus (ADJACENCY). */
+export function hasAdjacencyBonus(planet: Planet, index: number): boolean {
+  const building = planet.surface[index]?.building
+  const rule = building ? ADJACENCY[building] : null
+  return rule !== null && neighbourTiles(planet, index).some((n) => planet.surface[n].building === rule.next)
+}
+
+/** A colony's morale and its reasons (see data/morale.ts). */
+function moraleOf(
+  state: GameState,
+  planet: Planet,
+  people: { population: number; housing: number; workers: number; jobs: number; defended: boolean },
+): { morale: number; factors: MoraleFactor[] } {
+  const owner = planet.colony!.owner
+  const factors: MoraleFactor[] = []
+  const add = (reason: MoraleReason, points: number) => points !== 0 && factors.push({ reason, points })
+  if (planet.systemId === state.empires[owner].homeSystemId) add('capital', MORALE.capital)
+  if (people.population >= people.housing - 1e-9) add('crowded', MORALE.crowded)
+  else if (people.population <= people.housing * MORALE.roomyShare) add('roomy', MORALE.roomy)
+  if (people.workers - people.jobs >= MORALE.idleWorkers) add('unemployment', MORALE.unemployment)
+  if (people.defended) add('defended', MORALE.defended)
+  if (isBesieged(state, planet)) add('besieged', MORALE.besieged)
+  else if (hostileArmedFleetAt(state, planet.systemId, owner)) add('enemyFleet', MORALE.enemyFleet)
+  const excess = coloniesOf(state, owner).length - ADMINISTRATION.freeColonies
+  if (excess > 0) add('sprawl', Math.max(MORALE.sprawlMin, MORALE.sprawlPerColony * excess))
+  const morale = Math.max(0, Math.min(100, BASE_MORALE + factors.reduce((sum, f) => sum + f.points, 0)))
+  return { morale, factors }
+}
+
+/** What a colony's buildings produce at this morale, as a multiplier. */
+export const moraleOutput = (morale: number): number => 1 + (morale - BASE_MORALE) * MORALE_OUTPUT_PER_POINT
+
 export function colonyReport(state: GameState, planet: Planet, idled: ReadonlySet<number> = NOTHING_IDLED): ColonyReport {
   const colony = planet.colony!
   const empire = state.empires[colony.owner]
   const mods = modifiersOf(empire)
-  // A besieged colony's buildings produce nothing (its Defense Batteries still count).
-  const multiplier = isBesieged(state, planet) ? 0 : empire.isPlayer ? 1 : AI_PRODUCTION[state.options.difficulty]
   const workers = Math.floor(colony.population + 1e-9)
 
   // Staffing: the oldest buildings get workers first.
@@ -76,37 +132,48 @@ export function colonyReport(state: GameState, planet: Planet, idled: ReadonlySe
     .filter(({ t }) => t.building && needsWorker(t.building, mods))
     .sort((a, b) => a.t.builtAt - b.t.builtAt || a.i - b.i)
   const staffed = new Set(needWorkers.slice(0, workers).map(({ i }) => i))
+  const working = planet.surface.map((t, i) => t.building !== null && !idled.has(i) && (!needsWorker(t.building, mods) || staffed.has(i)))
+  const housing = housingOf(planet, empire)
+  const defended = planet.surface.some((t, i) => t.building === 'defenseBattery' && working[i])
+  const { morale, factors } = moraleOf(state, planet, { population: colony.population, housing, workers, jobs: needWorkers.length, defended })
+
+  // A besieged colony's buildings produce nothing (its Defense Batteries still count).
+  const difficulty = empire.isPlayer ? 1 : AI_PRODUCTION[state.options.difficulty]
+  const multiplier = isBesieged(state, planet) ? 0 : difficulty * moraleOutput(morale)
 
   const report: ColonyReport = {
     workers,
     jobs: needWorkers.length,
-    working: planet.surface.map(() => false),
-    housing: housingOf(planet, empire),
+    working,
+    housing,
     tax: colony.population * TAX_PER_POP,
     credits: 0,
     alloys: 0,
     research: 0,
     defense: 0,
     upkeep: 0,
+    morale,
+    moraleFactors: factors,
   }
   planet.surface.forEach((tile, i) => {
     if (!tile.building || idled.has(i)) return
     report.upkeep += BUILDING_UPKEEP
-    const working = !needsWorker(tile.building, mods) || staffed.has(i)
-    report.working[i] = working
-    if (!working) return
+    if (!working[i]) return
+    const adjacency = hasAdjacencyBonus(planet, i) ? ADJACENCY[tile.building]!.bonus : 0
     switch (tile.building) {
       case 'mine':
-        report.alloys += ((tile.terrain === 'ore' ? BUILDING_OUTPUT.mineAlloysOnOre : BUILDING_OUTPUT.mineAlloys) + mods.mineBonus) * multiplier
+        report.alloys +=
+          ((tile.terrain === 'ore' ? BUILDING_OUTPUT.mineAlloysOnOre : BUILDING_OUTPUT.mineAlloys) + mods.mineBonus + adjacency) * multiplier
         break
       case 'tradeHub':
-        report.credits += (BUILDING_OUTPUT.tradeHubCredits + mods.tradeBonus) * multiplier
+        report.credits += (BUILDING_OUTPUT.tradeHubCredits + mods.tradeBonus + adjacency) * multiplier
         break
       case 'researchLab':
-        report.research += BUILDING_OUTPUT.researchLabResearch * multiplier
+        report.research += (BUILDING_OUTPUT.researchLabResearch + adjacency) * multiplier
         break
       case 'defenseBattery':
-        report.defense += BUILDING_OUTPUT.defenseBatteryDefense
+        // Defense isn't production: morale doesn't change it.
+        report.defense += BUILDING_OUTPUT.defenseBatteryDefense + adjacency
         break
       case 'habitatDome':
       case 'shipyard':
@@ -116,6 +183,10 @@ export function colonyReport(state: GameState, planet: Planet, idled: ReadonlySe
   return report
 }
 
+/** Daily administration cost of an empire with this many colonies. */
+export const administrationCost = (colonies: number): number =>
+  ADMINISTRATION.perExcessSquared * Math.max(0, colonies - ADMINISTRATION.freeColonies) ** 2
+
 export function empireReport(state: GameState, empireId: EmpireId, idled: IdledBuildings = new Map()): EmpireReport {
   const report: EmpireReport = {
     population: 0,
@@ -123,6 +194,7 @@ export function empireReport(state: GameState, empireId: EmpireId, idled: IdledB
     production: { credits: 0, alloys: 0, research: 0 },
     buildingUpkeep: 0,
     shipUpkeep: 0,
+    administration: 0,
     credits: 0,
     alloys: 0,
     research: 0,
@@ -139,7 +211,8 @@ export function empireReport(state: GameState, empireId: EmpireId, idled: IdledB
   for (const fleet of Object.values(state.fleets)) {
     if (fleet.owner === empireId) for (const ship of fleet.ships) report.shipUpkeep += SHIPS[ship.type].upkeep
   }
-  report.credits = report.tax + report.production.credits - report.buildingUpkeep - report.shipUpkeep
+  report.administration = administrationCost(coloniesOf(state, empireId).length)
+  report.credits = report.tax + report.production.credits - report.buildingUpkeep - report.shipUpkeep - report.administration
   report.alloys = report.production.alloys
   report.research = report.production.research
   return report
@@ -195,7 +268,12 @@ function advanceQueues(state: GameState, planet: Planet, report: ColonyReport): 
     } else {
       colony = { ...colony, shipQueue: colony.shipQueue.slice(1) }
       const [ships, s1] = newShips(s, [order.ship], owner)
-      ;[, s] = addFleet(s1, owner, planet.systemId, ships)
+      let fleetId: FleetId
+      ;[fleetId, s] = addFleet(s1, owner, planet.systemId, ships)
+      // A rally point sends the new ship on its way at once.
+      const rally = colony.rallyPoint ? s.planets[colony.rallyPoint] : undefined
+      const route = rally && rally.systemId !== planet.systemId ? routeTo(s, s.fleets[fleetId], rally.systemId) : null
+      if (route) s = withFleet(s, { ...s.fleets[fleetId], ...route })
       const empire = s.empires[owner]
       s = { ...s, empires: { ...s.empires, [owner]: { ...empire, shipsBuilt: empire.shipsBuilt + 1 } } }
       s = logEvent(s, owner, { key: 'log.shipBuilt', params: { ship: order.ship, planet: planet.id } }, planet.systemId)
@@ -247,4 +325,16 @@ export function dailyEconomy(state: GameState): GameState {
     }
   }
   return { ...s, rng: rng.state }
+}
+
+/**
+ * Credits to rush the head of a colony's queue, so it is finished at the next daily update:
+ * RUSH_COST_FACTOR × its full price (credits + alloys) × the share of its days still left
+ * after tomorrow. Null when there is nothing to rush (empty, or done tomorrow anyway).
+ */
+export function rushCost(colony: Colony, queue: RushQueue): number | null {
+  const head = queue === 'construction' ? colony.construction[0] : colony.shipQueue[0]
+  if (!head || head.daysLeft <= 1) return null
+  const def = 'building' in head ? BUILDINGS[head.building] : SHIPS[head.ship]
+  return Math.ceil((RUSH_COST_FACTOR * (def.credits + def.alloys) * (head.daysLeft - 1)) / def.days)
 }

@@ -7,6 +7,7 @@ import { TECHS } from './data/techs'
 import { modifiersOf } from './modifiers'
 import { queueResearch, researchBlocker, setResearch, unqueueResearch } from './research'
 import { COLONISABLE } from './data/planets'
+import { rushCost } from './economy'
 import { SHIPS } from './data/ships'
 import { routeTo } from './movement'
 import { countLimitedShip, dropAtomicBomb, firePlanetLaser, shipLimitReached } from './superweapons'
@@ -79,6 +80,14 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (isMessage(planet)) return planet
       return planet.colony!.construction[cmd.index] ? null : err('notFound')
     }
+    case 'rush': {
+      const planet = ownColony(state, cmd)
+      if (isMessage(planet)) return planet
+      const cost = rushCost(planet.colony!, cmd.queue)
+      if (cost === null) return err('nothingToRush')
+      if (empire.credits < cost) return err('notEnoughCredits', { cost })
+      return null
+    }
     case 'demolish': {
       const planet = ownColony(state, cmd)
       if (isMessage(planet)) return planet
@@ -104,6 +113,17 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!planet.surface.some((t) => t.building === 'shipyard')) return err('noShipyard')
       const def = SHIPS[cmd.ship]
       if (def.requires && !empire.techs.includes(def.requires)) return err('needsTech', { tech: def.requires })
+      return null
+    }
+    case 'setRallyPoint': {
+      const planet = ownColony(state, cmd)
+      if (isMessage(planet)) return planet
+      if (cmd.target === null) return null
+      if (!planet.surface.some((t) => t.building === 'shipyard')) return err('noShipyard')
+      const target = state.planets[cmd.target]
+      if (!target) return err('notFound')
+      if (!empire.knowledge[target.systemId]) return err('systemUnknown')
+      if (target.systemId === planet.systemId) return err('rallyHere')
       return null
     }
     case 'moveFleet': {
@@ -232,6 +252,16 @@ function apply(state: GameState, cmd: Command): GameState {
       const construction = colony.construction.filter((_, i) => i !== cmd.index)
       return withColony(pay(state, empire, BUILDINGS[order.building], -1), planet, { ...colony, construction })
     }
+    case 'rush': {
+      const planet = state.planets[cmd.planetId]
+      const colony = planet.colony!
+      const paid = pay(state, empire, { credits: rushCost(colony, cmd.queue)!, alloys: 0 })
+      const rushed =
+        cmd.queue === 'construction'
+          ? { ...colony, construction: [{ ...colony.construction[0], daysLeft: 1 }, ...colony.construction.slice(1)] }
+          : { ...colony, shipQueue: [{ ...colony.shipQueue[0], daysLeft: 1 }, ...colony.shipQueue.slice(1)] }
+      return withColony(paid, planet, rushed)
+    }
     case 'demolish': {
       const planet = state.planets[cmd.planetId]
       const surface = planet.surface.map((t, i) => (i === cmd.tile ? { ...t, building: null, builtAt: 0 } : t))
@@ -256,6 +286,10 @@ function apply(state: GameState, cmd: Command): GameState {
       const planet = state.planets[cmd.planetId]
       return withColony(state, planet, { ...planet.colony!, repeatShip: cmd.ship })
     }
+    case 'setRallyPoint': {
+      const planet = state.planets[cmd.planetId]
+      return withColony(state, planet, { ...planet.colony!, rallyPoint: cmd.target })
+    }
     case 'moveFleet': {
       const fleet = state.fleets[cmd.fleetId]
       return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)! })
@@ -277,6 +311,7 @@ function apply(state: GameState, cmd: Command): GameState {
         construction: [],
         shipQueue: [],
         repeatShip: null,
+        rallyPoint: null,
         defense: BASE_DEFENSE,
       }
       s = withPlanet(s, { ...planet, colony })

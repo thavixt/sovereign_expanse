@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ADJACENCY } from '../game/data/buildings'
 import { PLANET_SIZE_SIDE } from '../game/data/planets'
+import { hasAdjacencyBonus } from '../game/economy'
 import type { Planet } from '../game/types'
 import type { SurfaceTool } from './BuildPalette'
 import SurfaceTile from './SurfaceTile'
@@ -32,9 +34,10 @@ export default function SurfaceGrid({ planet, working, onTileClick, canDrop }: P
     const terrain = t(`terrain.${tile.terrain}`)
     const queued = queue.find((o) => o.tile === i)
     if (tile.building) {
-      return working && !working[i]
-        ? t('planet.unstaffed', { building: t(`building.${tile.building}`) })
-        : t('planet.tileWithBuilding', { building: t(`building.${tile.building}`), terrain })
+      if (working && !working[i]) return t('planet.unstaffed', { building: t(`building.${tile.building}`) })
+      const text = t('planet.tileWithBuilding', { building: t(`building.${tile.building}`), terrain })
+      const rule = ADJACENCY[tile.building]
+      return rule && hasAdjacencyBonus(planet, i) ? `${text} ${t('planet.adjacencyActive', { next: t(`building.${rule.next}`) })}` : text
     }
     return queued ? t('planet.queuedOn', { building: t(`building.${queued.building}`), terrain }) : t('planet.tile', { terrain })
   }
@@ -51,6 +54,7 @@ export default function SurfaceGrid({ planet, working, onTileClick, canDrop }: P
               index={i}
               description={describe(i)}
               idle={Boolean(tile.building && working && !working[i])}
+              bonus={hasAdjacencyBonus(planet, i)}
               queued={queuedAt >= 0 ? { ...queue[queuedAt], first: queuedAt === 0 } : null}
               onClick={
                 onTileClick &&

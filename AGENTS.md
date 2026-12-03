@@ -25,10 +25,11 @@ text from any published game.
 - **Simulation:** galaxy generation (stars, hyperlanes, planets, surfaces, homeworlds), fog
   of war, the game loop with speed controls, fleets and movement (A\*, move / stop / split /
   merge / colonise), the daily economy (staffing, production, tax, upkeep, population
-  growth, bankruptcy), construction and shipyard queues (batches, continuous production),
-  combat (in systems and on hyperlanes, sieges, repairs, battle reports), invasion,
-  research (tech tree, effects, queue), superweapons, victory and defeat, and computer
-  rivals (AI).
+  growth, bankruptcy, administration, morale, adjacency bonuses), construction and shipyard
+  queues (batches, continuous production, rally points, rush buying), random events,
+  combat (in systems and on hyperlanes, interception at systems, sieges, repairs, battle
+  reports), invasion, research (tech tree, effects, queue), superweapons, victory and
+  defeat, and computer rivals (AI).
 - **Playing it:** saving and continuing, options (auto-merge, autosave, auto-pause,
   sharp graphics, simulated or 2D battles), auto-pause, 2D fleet battles and 2D ground
   battles you command yourself, touch controls, and the screen kept on on tablets.
@@ -36,8 +37,9 @@ text from any published game.
   system panel, fleet panel, planet view, research panel, event log, battle report, atomic
   bomb targeting, notices for rejected orders, options and the end screen.
 
-**Next:** see the [Roadmap](#roadmap). A known gap: long games pile up credits with nothing
-left to spend them on, for the player and the AI alike.
+**Next:** see the [Roadmap](#roadmap). A known gap: rush buying, administration and the
+AI's larger fleets put a long game's credits to use, but the biggest empires still out-earn
+what they can spend.
 
 ## Rules and decisions in detail
 
@@ -65,6 +67,49 @@ left to spend them on, for the player and the AI alike.
   `Colony.repeatShip` makes the daily update queue another of that ship whenever the
   colony's ship queue is empty, paid as usual. When the empire can't pay, it waits and
   tries the next day. ♾ or Shift-click again (or "Stop" in the ship queue) turns it off.
+- **Rally point** ("Send new ships to" under the shipyard, `RallyPointPicker`;
+  `setRallyPoint`): `Colony.rallyPoint` is a planet in any charted system other than the
+  colony's own (the picker offers the empire's other colonies). Each ship finished there
+  forms its own fleet as usual and sets off for that planet's system at once
+  (`advanceQueues` in `economy.ts`), so it isn't merged at the Shipyard; "Merge fleets that
+  meet" merges it on arrival. A rally point to a colony lost since stays until changed. A
+  captured colony starts without one. The AI doesn't use it.
+- **Rush buying** (the ⚡ button next to the head of the construction or ship queue;
+  `rush`): pays `rushCost` (`economy.ts`): `RUSH_COST_FACTOR` (2) × the item's credits +
+  alloys × (days left − 1) ÷ its days, in credits. The head is set to 1 day left, so it
+  is finished at the next daily update (if it would progress at all: a staffed Shipyard,
+  not besieged, not bankrupt). Nothing to rush with 1 day left (`error.nothingToRush`).
+  Cancelling a rushed item refunds its price, not the rush. On touch the button needs two
+  taps, like cancelling.
+- **Administration** (`administrationCost`, `ADMINISTRATION` in `data/economy.ts`): every
+  colony beyond the first 5 costs credits a day, 0.3 × (colonies − 5)², so big empires pay
+  for their size. It is part of `EmpireReport.credits` (`administration`), and the top bar's
+  credits open a breakdown of the day's credits (`CreditsBreakdown`).
+- **Adjacency bonuses** (`ADJACENCY` in `data/buildings.ts`, `hasAdjacencyBonus` /
+  `neighbourTiles` in `economy.ts`): a working building with at least one finished building
+  of the right type sharing a side gets its bonus once: Mine +1 alloy next to a Mine, Trade
+  Hub +1 credit next to a Habitat Dome, Research Lab +1 next to a Research Lab, Defense
+  Battery +10 defense next to a Defense Battery. The surface marks such tiles ✦, the tile
+  line names the neighbour, and the build palette lists the rule. The AI places buildings
+  where they get the bonus when it can.
+- **Morale** (`moraleOf` in `economy.ts`, numbers in `data/morale.ts`): each colony has a
+  morale of 0–100 worked out from its conditions every time (no state): base 50, capital
+  +10, room to grow (population ≤ 80% of the cap) +5 or crowded (at the cap) −15, 2+ idle
+  workers −10, a staffed Defense Battery +5, an armed enemy fleet in orbit −10 or besieged
+  −25, and −2 per colony beyond the 5 free ones (down to −20). Building output (not
+  defense, not tax) is multiplied by `moraleOutput`: 1 + (morale − 50) × 0.005, so ×0.75
+  to ×1.25. `ColonyReport.morale` / `moraleFactors`; the planet view lists the reasons.
+- **Random events** (`events.ts`, numbers in `data/events.ts`): after the economy each
+  day, from day 30 on, each empire still in the game has a 2% chance of one event, picked
+  by weight among those that can happen to it right now: trade windfall (credits), alloy
+  cache, research breakthrough (25% of the current project), settlers (+1 population where
+  there is room), ore discovery (a plain tile becomes ore), derelict ship (a free Frigate
+  at a colony), and the bad ones (`BAD_EVENTS`, shown as warnings): epidemic (−20%
+  population of a colony of 3+), meteor strike (destroys a building, never a Shipyard),
+  embezzlement (−15% of 500+ credits). Each logs `log.event.<name>`. Every effect is
+  immediate, so events keep no state. The AI gets them too. They can be switched off for a
+  new game (`GameOptions.randomEvents`, a toggle on the start screen; absent means on).
+  Rule tests run without them (`OPTIONS` in `__tests__/helpers.ts`).
 
 ### Fleets and sight
 
@@ -76,7 +121,8 @@ left to spend them on, for the player and the AI alike.
   fleet first finishes its current lane, unless the order sends it back where it came
   from, in which case it turns around. "Stop" halts at the next system.
 - **New ships** join the last of their empire's fleets stopped above the planet (the
-  last in the system panel's list), or form a new fleet if there is none. For the
+  last in the system panel's list), or form a new fleet if there is none (ships sent to a
+  rally point don't). For the
   player this is done by the store with `mergeFleets` orders (`newShipMerges` in
   `game/autoMerge.ts`); the AI keeps its new ships separate, since it sorts its fleets by
   role.
@@ -86,6 +132,12 @@ left to spend them on, for the player and the AI alike.
   the same way ("Troop Transport ×3").
 - **Enemy arrivals:** when a fleet stops in a system, every other empire with a colony there
   gets `log.enemyFleetArrived` (`moveFleets`; fleets passing through don't count).
+- **Interception** (`moveFleets`): a fleet that reaches a system it would pass through is
+  stopped there when an armed enemy fleet is in it, stopped before this tick or reaching
+  it in the same tick. Its route is dropped (the player orders it on again), and it fights
+  at the next daily update like any docked fleet. Both sides get a log entry
+  (`log.fleetIntercepted`, a warning, and `log.fleetBlockaded`). Two armed fleets crossing
+  a system together both stop; an unarmed fleet stops nobody, so a Scout can't blockade.
 
 ### Commands
 
@@ -98,7 +150,8 @@ left to spend them on, for the player and the AI alike.
 
 - **Timing:** battles are fought once per game day, at the daily update, before the
   economy (`dailyCombat` in `combat.ts`). Only docked fleets fight in systems; fleets
-  passing through a system are not intercepted.
+  passing through a system with an armed enemy fleet are stopped there first (see
+  Interception).
 - **Battles on hyperlanes** (`engageOnLanes` after every tick's movement, fought in
   `dailyCombat`): two fleets of different empires on the same lane meet when their order
   along it flips during a tick (head-on or overtaking) or they come within 0.02 of a lane,
@@ -260,28 +313,35 @@ A fourth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
 
 - **Timing:** `step` calls `runAi` at the end of each daily update. Every AI empire
   `observe`s every day; every `AI_TURN_DAYS` (5) days, each on its own day of the cycle,
-  it runs `aiTurn`. That makes six decisions in order, each seeing the result of the one
-  before: research, construction, shipyards, scouts, colony ships, military. It acts only
-  through `applyCommand`.
+  it runs `aiTurn`. That makes seven decisions in order, each seeing the result of the one
+  before: research, construction, shipyards, rushing, scouts, colony ships, military. On
+  the days between, it only picks a new research project if it has none and rushes if
+  rich. It acts only through `applyCommand`.
 - **No cheating:** what it knows of other empires is its memory (`GameState.ai`):
   enemy colonies as last seen (owner, population, defense) and armed enemy forces seen
   per system (forgotten after 30 days). Both are updated only from systems it can see.
   It decides whether a planet is free only while it sees it (or by its memory).
   Pathfinding uses the full lane map.
 - **Economy:**
-  - It always has a research project (`AI_RESEARCH_ORDER`).
+  - It always has a research project (`AI_RESEARCH_ORDER`), chosen again the day one is
+    finished.
   - It builds one building per colony at a time, in this priority: Defense Batteries when
     an enemy is near; a Trade Hub when income is thin; a Research Lab per colony; Trade
-    Hub or Mine by whichever of credits and alloys is short (`AI_ALLOYS_PER_CREDIT`); a
-    second Shipyard at a big colony once it has 3+ colonies; Habitat Domes when full.
+    Hub or Mine by whichever of credits and alloys is short (`AI_ALLOYS_PER_CREDIT`); more
+    Shipyards at big colonies once it has 3+ colonies (2 in all, `AI_SHIPYARDS_RICH` (4)
+    with `AI_RUSH_CREDITS` in hand); Habitat Domes when full. It puts a building where it
+    gets its adjacency bonus when it can.
   - It keeps reserves (`AI_CREDIT_RESERVE`, `AI_ALLOY_RESERVE`).
   - Its production is multiplied by difficulty (`AI_PRODUCTION`: 0.75 / 1 / 1.25).
-- **Shipyards:** each keeps 2 ships queued. The priority: warships if threatened,
-  Scouts (2, while space is uncharted), Troop Transports for the target (only once it
-  has `minAttackShips` warships to escort them), one Colony Ship at a time, then
-  warships up to `warships + warshipsPerColony × colonies`, plus one per
-  `AI_CREDITS_PER_EXTRA_WARSHIP` (1,500) credits in hand (at most `warships` more), as long
-  as it can pay their upkeep.
+  - **Rushing** (`planRush`): with `AI_RUSH_CREDITS` (800) or more, it rushes the heads of
+    its ship queues, then its construction queues, as long as `AI_RUSH_RESERVE` (400) is
+    left. This runs every day, not just on its turns.
+- **Shipyards:** each keeps 2 ships queued (`AI_SHIP_QUEUE_RICH` (4) when rich). The
+  priority: warships if threatened, Scouts (2, while space is uncharted), Troop Transports
+  for the target (only once it has `minAttackShips` warships to escort them), one Colony
+  Ship at a time, then warships up to `warships + warshipsPerColony × colonies`, plus one
+  per `AI_CREDITS_PER_EXTRA_WARSHIP` (750) credits in hand, as long as it can pay their
+  upkeep.
 - **Fleets:**
   - Scouts chart the nearest uncharted system. With nothing left to chart, they watch
     known enemy colonies from a neighbouring system, out of reach of planetary guns.
@@ -314,7 +374,11 @@ A fourth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
 - **Tuning results:** against a passive player it attacks at around day 190–230 and wins
   within a day. Over 16 AI-vs-AI games of 1,500 days (sizes tiny to medium, 1–3 rivals,
   all difficulties), rivals capture about 10 colonies a game, every game sees fighting,
-  and 4 of 16 end with a winner. Long games pile up unspent credits (100,000+).
+  and 4 of 16 end with a winner. With rushing, more Shipyards and the extra warships, a
+  check of 8 such games (before morale and adjacency) left most treasuries between a few
+  hundred and ~50,000 credits at day 1,500 (100,000–300,000 before), with more lopsided
+  wars; the biggest winners still pile up ~100,000+. Income late in a game (300+ credits a
+  day) outgrows what the AI can build.
 - **Tests:** rule tests use the AI-free `step` / `stepMany` from `__tests__/helpers.ts`, so
   rivals don't interfere. `ai.test.ts` covers the AI itself and the bot simulations (AI vs
   AI for 500 days, every state checked with a save round trip).
@@ -542,6 +606,10 @@ inline in logic.
 - Buildings can be demolished (no refund). Upkeep: 0.5 credits per building per day.
 - **Bankruptcy:** if credits go below 0, buildings switch off until the day's balance is
   no longer negative, and the player gets a warning (see Economy and colonies above).
+- **Late game:** colonies beyond the first five cost administration, and any queue's head
+  can be rushed for credits. Buildings next to the right neighbour get a small bonus, and
+  each colony's morale (0–100) scales its output by ×0.75–×1.25. Random events (good
+  and bad) strike every empire now and then. Details in Economy and colonies above.
 
 ### Ships and fleets
 
@@ -570,6 +638,8 @@ inline in logic.
 - Every empire is at war with every other. A battle starts when fleets of different
   empires are in the same system (or meet on a hyperlane), or a fleet is in a system with
   an enemy colony that has defense.
+- Fleets can't slip past each other: a fleet passing through a system with an armed enemy
+  fleet is stopped there and fights.
 - **Simulated** (deterministic, with the seeded RNG): each day of battle, every armed side
   deals its total attack (±20% random) as damage, split across the enemy's ships and
   planetary defense, weighted by hull. Ships at 0 hull are destroyed. Damaged ships repair
@@ -622,7 +692,7 @@ inline in logic.
   parallax layers whose drift direction wanders, still with reduced motion): the version
   at the top, a fullscreen button top right (browser tabs only: hidden in the installed app,
   which opens full screen anyway; `fullscreen.ts`, `FullscreenButton`), new game (empire name, colour, galaxy size, number of rivals, difficulty,
-  seed: random or typed), Options, continue the saved game, and "How to play": a tabbed
+  seed: random or typed, random events on or off), Options, continue the saved game, and "How to play": a tabbed
   rules dialog (`components/rules/`) covering the goal and flow of a game, resources and
   research, colonies, fleets, combat and controls. Its numbers and the building and ship
   tables come from `src/game/data/`, so it stays in step with the rules: when a rule
@@ -634,7 +704,8 @@ inline in logic.
   planet, each in the colour of the empire holding it, faint if nobody does. Lanes, fleets
   with movement lines, and fog of war: unexplored systems one lane from charted space get a
   dashed ring, and lanes into unexplored space are dashed.
-- **Top bar:** empire name (centres on the homeworld), the day, credits, alloys, research
+- **Top bar:** empire name (centres on the homeworld), the day, credits (tap for where the
+  day's credits come from and go: `CreditsBreakdown`), alloys, research
   per day and the current project, speed controls (pause, 1×, 2×, 4×), Options, Main menu
   (and Results after the game ends). Keys (in `GameScreen`): Space pauses or resumes at the
   last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, F
@@ -647,7 +718,9 @@ inline in logic.
   fleets there.
 - **Planet view:** the surface grid; the build palette, whose buildings (and Demolish) are
   dragged onto tiles or picked and then clicked; construction queue; ship build queue if it
-  has a Shipyard; population, jobs and output. Drag and drop uses `@dnd-kit/core`: the
+  has a Shipyard (both with a ⚡ rush button on their head item); population, jobs,
+  defense, morale (tap to list its reasons) and output; ✦ marks buildings with their
+  adjacency bonus. Drag and drop uses `@dnd-kit/core`: the
   `DndContext` is in `PlanetView`, palette buttons are `DraggableTool`s, tiles are
   `SurfaceTile` drop targets. A mouse drag starts after 6 px (so a click still picks the
   tool) and a touch drag after a 180 ms hold (so a swipe still scrolls). While dragging,
@@ -733,15 +806,18 @@ src/
   game/                    // PURE LOGIC: no React, no Pixi, no DOM
     types.ts               // ids, GameState, Empire, StarSystem, Planet, Fleet, Ship, Command, GameMessage
     rng.ts                 // seeded PRNG (mulberry32)
-    data/                  // buildings, ships, techs, planet types, AI tuning, name syllables (constants)
+    data/                  // buildings (and adjacency), ships, techs, planet types, morale, random
+                           // events, AI tuning, name syllables (constants)
     galaxy/                // generate.ts (stars, planets, surfaces), lanes.ts, names.ts
     setup.ts               // createGame(options) => GameState, homeworld placement
     graph.ts               // hyperlane graph helpers (hop distances, systems in range)
     state.ts               // immutable-update helpers: withPlanet/withFleet, logEvent, ids, fleetsAt
     commands.ts            // validateCommand, applyCommand
-    step.ts                // step(state): movement; daily combat, economy, AI (runAi)
-    economy.ts             // colonyReport/empireReport, daily production, growth, queues, bankruptcy
-    movement.ts            // fleet movement, pathfinding (A*), enemy arrival log entries
+    step.ts                // step(state): movement; daily combat, economy, random events, AI (runAi)
+    economy.ts             // colonyReport/empireReport (morale, adjacency, administration), daily
+                           // production, growth, queues, rush costs, bankruptcy
+    events.ts              // random events: dailyEvents, possibleEvents, applyEvent
+    movement.ts            // fleet movement, pathfinding (A*), interception, enemy arrival log entries
     combat.ts              // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
     research.ts            // projects and queue, daily points (addResearch), researchBlocker
     superweapons.ts        // ship limits, Planet Cracker, atomic bombs (the bomber is in combat.ts)
@@ -750,7 +826,7 @@ src/
     autoMerge.ts           // arrivalMerges / newShipMerges: merge orders for the player's fleets
     victory.ts             // checkVictory (elimination, outcome), empireSummary for the end screen
     ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts,
-                           // economy.ts (research, buildings, ships), fleets.ts (scouts, colonists,
+                           // economy.ts (research, buildings, ships, rushing), fleets.ts (scouts, colonists,
                            // military), strength.ts (combat strength estimates)
     save.ts                // versioned save format + validation
     logger.ts
@@ -760,8 +836,8 @@ src/
   tactical/                // 2D battles: engine.ts + draw.ts (ships), ground.ts + groundDraw.ts (invasions)
   components/              // React UI: GameScreen, GalaxyCanvas, TopBar, SystemPanel, FleetPanel,
                            // PlanetView (SurfaceGrid + SurfaceTile, BuildPalette + DraggableTool, ShipyardPanel,
-                           // ShipQueue; CompactQueue
-                           // for both queues, under the grid), EventLog, BattleReportView, EndScreen,
+                           // ShipQueue, RallyPointPicker; CompactQueue for both queues, under the grid;
+                           // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
                            // Notice, OptionsDialog, AtomicBombDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, icons.ts, ui/, rules/ (How to play),
                            // research/ (ResearchPanel, TechCard), tactical/ (TacticalBattleView,
@@ -781,19 +857,17 @@ public/                    // icon.svg: app icon source (PWA icons are generated
 Ideas, roughly in order.
 
 **Already built from the original roadmap:** real-time 2D fleet battles you command
-yourself, and invasions fought on the planet's surface (with one unit type a side).
+yourself, invasions fought on the planet's surface (with one unit type a side), the
+late-game economy (rush buying, administration costs, an AI that spends its treasury), and
+building adjacency bonuses, planet morale and random events.
 
 Commented out lines are reserved for later consideration, skip for now.
 
-1. **Late-game economy:** something worth spending a large treasury on (upgrades, rushing
-production, administration costs for big empires), so long games keep making decisions
-and the AI can finish its wars.
 <!-- 2. **Sound and music**, especially cues for the events that pause the game. -->
-2. **Species and traits:** playable factions with their own bonuses and preferred planets
+1. **Species and traits:** playable factions with their own bonuses and preferred planets
    (through `modifiersOf`); rivals get one each.
-3. **Diplomacy:** peace, war, trade agreements, alliances with AI empires.
+2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires.
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
-4. **Ground combat with unit types** instead of one tank per transport.
-5. **Building adjacency bonuses**, planet morale, random events.
+3. **Ground combat with unit types** instead of one tank per transport.
    <!-- 6. **Espionage and heroes/officers** who lead fleets and govern colonies. -->
    <!-- 7. **Phone layout.** -->

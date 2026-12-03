@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { BUILDING_OUTPUT, BUILDING_UPKEEP } from '../../game/data/buildings'
-import { TAX_PER_POP } from '../../game/data/economy'
+import { ADMINISTRATION, RUSH_COST_FACTOR, TAX_PER_POP } from '../../game/data/economy'
+import { EVENT_CHANCE, EVENT_GRACE_DAYS } from '../../game/data/events'
+import { administrationCost } from '../../game/economy'
+import { formatRate } from '../../i18n/message'
 import { ALLOYS_ICON, CREDITS_ICON, RESEARCH_ICON } from '../icons'
 import RulesSection from './RulesSection'
 
@@ -20,6 +23,15 @@ export default function EconomyRules() {
       </RulesSection>
       <RulesSection title={t('rules.economy.bankruptTitle')}>
         <p>{t('rules.economy.bankrupt')}</p>
+      </RulesSection>
+      <RulesSection title={t('rules.economy.administrationTitle')}>
+        <p>{t('rules.economy.administration', { free: ADMINISTRATION.freeColonies, example: formatRate(administrationCost(ADMINISTRATION.freeColonies + 5)).replace('+', '') })}</p>
+      </RulesSection>
+      <RulesSection title={t('rules.economy.rushTitle')}>
+        <p>{t('rules.economy.rush', { factor: RUSH_COST_FACTOR })}</p>
+      </RulesSection>
+      <RulesSection title={t('rules.economy.eventsTitle')}>
+        <p>{t('rules.economy.events', { days: Math.round(1 / EVENT_CHANCE), grace: EVENT_GRACE_DAYS })}</p>
       </RulesSection>
     </div>
   )

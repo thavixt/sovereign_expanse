@@ -31,3 +31,17 @@ export const BUILDING_OUTPUT = {
 
 /** Credits per building per day. */
 export const BUILDING_UPKEEP = 0.5
+
+/**
+ * Adjacency bonuses: a working building next to (sharing a side with) at least one finished
+ * building of the `next` type gets `bonus` more output a day (alloys, credits, research or
+ * defense, by building). Once per building, however many such neighbours it has.
+ */
+export const ADJACENCY: Record<BuildingType, { next: BuildingType; bonus: number } | null> = {
+  mine: { next: 'mine', bonus: 1 },
+  tradeHub: { next: 'habitatDome', bonus: 1 },
+  researchLab: { next: 'researchLab', bonus: 1 },
+  defenseBattery: { next: 'defenseBattery', bonus: 10 },
+  habitatDome: null,
+  shipyard: null,
+}

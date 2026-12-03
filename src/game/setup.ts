@@ -92,6 +92,7 @@ export function normalizeOptions(options: GameOptions): GameOptions {
     ...options,
     rivals: Math.max(MIN_RIVALS, Math.min(MAX_RIVALS_BY_SIZE[options.galaxySize], Math.round(options.rivals))),
     empireName: options.empireName.trim(),
+    randomEvents: options.randomEvents !== false,
     empireColor: (EMPIRE_COLORS as readonly number[]).includes(options.empireColor) ? options.empireColor : DEFAULT_EMPIRE_COLOR,
   }
 }
@@ -147,7 +148,7 @@ export function createGame(rawOptions: GameOptions): GameState {
       type: 'terran',
       size: 'medium',
       surface: homeworldSurface(rng),
-      colony: { owner: id, population: HOMEWORLD_POPULATION, construction: [], shipQueue: [], repeatShip: null, defense: BASE_DEFENSE },
+      colony: { owner: id, population: HOMEWORLD_POPULATION, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: BASE_DEFENSE },
     }
     planets[pid] = homeworld
   })

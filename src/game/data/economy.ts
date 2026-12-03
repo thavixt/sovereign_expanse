@@ -12,3 +12,14 @@ export const COLONY_START_POPULATION = 1
 export const AI_PRODUCTION: Record<Difficulty, number> = { easy: 0.75, normal: 1, hard: 1.25 }
 /** The event log keeps this many entries (all empires together). */
 export const LOG_LIMIT = 200
+/**
+ * Administration: every colony beyond the first `freeColonies` costs credits a day, and more
+ * the bigger the empire: `perExcessSquared` × (colonies − freeColonies)². Big empires pay for
+ * their size, so a large treasury keeps having a use.
+ */
+export const ADMINISTRATION = { freeColonies: 5, perExcessSquared: 0.3 } as const
+/**
+ * Rush buying: the item at the head of a queue is finished at the next daily update for
+ * credits: RUSH_COST_FACTOR × (its credits + alloys) × the share of its days still left.
+ */
+export const RUSH_COST_FACTOR = 2

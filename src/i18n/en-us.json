@@ -22,6 +22,8 @@
     "savedSummary_other": "Day {{day}} · {{size}} galaxy · {{count}} colonies",
     "tooManyRivals": "Too many rivals for a galaxy this size",
     "options": "Options",
+    "randomEvents": "Random events",
+    "randomEventsHint": "Windfalls, discoveries and disasters, for every empire",
     "fullscreen": "Full screen",
     "exitFullscreen": "Leave full screen"
   },
@@ -49,6 +51,27 @@
     "separatists": "{{name}} Separatists",
     "kingdom": "{{name}} Kingdom",
     "state": "{{name}} State"
+  },
+  "morale": {
+    "base": "Base",
+    "capital": "Capital of the empire",
+    "roomy": "Room to grow",
+    "crowded": "Overcrowded",
+    "unemployment": "People without work",
+    "defended": "Protected by Defense Batteries",
+    "enemyFleet": "Enemy warships in orbit",
+    "besieged": "Under siege",
+    "sprawl": "Empire too large to govern well"
+  },
+  "credits": {
+    "title": "Credits per day",
+    "tax": "Tax",
+    "buildings": "Trade and buildings",
+    "buildingUpkeep": "Building upkeep",
+    "shipUpkeep": "Ship upkeep",
+    "administration": "Administration",
+    "net": "Net",
+    "administrationHint": "Every colony beyond the first {{free}} costs administration, more the bigger the empire."
   },
   "topBar": {
     "credits": "Credits",
@@ -134,6 +157,10 @@
     "noSurface": "Gas giants have no solid surface to build on.",
     "tile": "{{terrain}}",
     "tileWithBuilding": "{{building}} on {{terrain}}",
+    "adjacencyActive": "· ✦ bonus from the {{next}} next to it",
+    "adjacencyRule": "+{{bonus}} next to a {{next}}",
+    "morale": "Morale",
+    "moraleValue": "{{value}} ({{output}}% output)",
     "legend": "Legend",
     "population": "Population",
     "populationValue": "{{pop}} / {{cap}}M",
@@ -155,6 +182,10 @@
     "cancel": "Cancel",
     "cancelOrder": "Cancel {{name}} (full refund)",
     "shipyardIdle": "The Shipyard has no workers: ship building is paused.",
+    "rushHint": "Rush {{name}}: finish it tomorrow for {{cost}} credits",
+    "rallyPoint": "Send new ships to",
+    "rallyNone": "Stay here",
+    "rallyHint": "Every ship finished here sets off for this planet on its own.",
     "unstaffed": "{{building}} (no workers)",
     "queuedOn": "{{building}} queued on {{terrain}}",
     "notYours": "Only the owner can build here.",
@@ -215,6 +246,19 @@
     "day": "Day {{day}}",
     "fleetArrived": "A fleet arrived at {{system}}.",
     "enemyFleetArrived": "A fleet of {{empire}} arrived at our colony in {{system}}.",
+    "fleetIntercepted": "Our fleet was stopped at {{system}} by a fleet of {{empire}}.",
+    "fleetBlockaded": "We stopped a fleet of {{empire}} passing through {{system}}.",
+    "event": {
+      "oreDiscovery": "Surveyors found a rich ore deposit on {{planet}}.",
+      "tradeWindfall": "A merchant convoy paid {{amount}} credits in docking fees.",
+      "alloyCache": "Salvage crews recovered {{amount}} alloys from an old asteroid mine.",
+      "breakthrough": "A flash of insight: {{tech}} research leaps ahead.",
+      "settlers": "Settlers from the frontier have made {{planet}} their home.",
+      "derelictShip": "A drifting {{ship}} was found near {{planet}} and joins our fleet.",
+      "epidemic": "An epidemic sweeps {{planet}}: a fifth of its people are lost.",
+      "meteorStrike": "A meteor struck {{planet}} and destroyed a {{building}}.",
+      "embezzlement": "Corrupt officials vanished with {{amount}} credits from the treasury."
+    },
     "buildingComplete": "{{building}} completed on {{planet}}.",
     "shipBuilt": "{{ship}} launched at {{planet}}.",
     "colonyFounded": "New colony founded on {{planet}}.",
@@ -294,7 +338,9 @@
     "notBombTarget": "Only enemy colonies can be bombed.",
     "systemUnknown": "You haven’t charted that system.",
     "planetRuined": "That planet is uninhabitable now.",
-    "invasionUnderway": "An invasion of that planet is already underway."
+    "invasionUnderway": "An invasion of that planet is already underway.",
+    "nothingToRush": "Nothing to rush: the queue is empty or done by tomorrow anyway.",
+    "rallyHere": "New ships are already built in that system."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -407,7 +453,13 @@
       "researchTitle": "Research",
       "research": "Each staffed Research Lab produces {{lab}} research points a day. Spend them in the Research panel (the research counter in the top bar); see the Research tab here for the tech tree.",
       "bankruptTitle": "Running out of credits",
-      "bankrupt": "If your credits drop below zero, buildings (except Trade Hubs) shut down at random until your daily balance is no longer negative, and all construction and shipbuilding stop until you are back in the black."
+      "bankrupt": "If your credits drop below zero, buildings (except Trade Hubs) shut down at random until your daily balance is no longer negative, and all construction and shipbuilding stop until you are back in the black.",
+      "administrationTitle": "Administration",
+      "administration": "Running a big empire costs credits: your first {{free}} colonies are free, and every colony beyond them costs administration that grows with the size of the empire ({{example}} credits a day with 5 colonies too many). Tap your credits in the top bar to see where the day's credits come from and go.",
+      "rushTitle": "Rush buying",
+      "rush": "Short of time but not of credits? The ⚡ button next to the item at the front of a colony's construction or shipyard queue finishes it at the next daily update. It costs {{factor}}× the item's price (credits plus alloys) for the share of its days you skip, paid in credits. Rushing isn't refunded if you cancel.",
+      "eventsTitle": "Random events",
+      "events": "From day {{grace}} on, something unexpected happens to each empire about once every {{days}} days: a merchant windfall, a salvaged alloy cache, a research breakthrough, settlers, an ore discovery or a derelict warship, but also epidemics, meteor strikes and embezzling officials. Rivals get them too. You can switch them off when starting a new game."
     },
     "colonies": {
       "populationTitle": "Population",
@@ -421,13 +473,18 @@
       "tableBuilding": "Building",
       "tableCost": "Cost",
       "tableDays": "Days",
-      "tableEffect": "Effect"
+      "tableEffect": "Effect",
+      "adjacencyTitle": "Neighbouring buildings",
+      "adjacency": "Some buildings work better side by side (diagonals don't count). A building with at least one such neighbour gets its bonus once, marked ✦ on the surface:",
+      "adjacencyItem": "{{building}}: +{{bonus}} next to a {{next}}",
+      "moraleTitle": "Morale",
+      "morale": "Every colony has a morale from 0 to 100, starting at {{base}}. Being the capital, room to grow and Defense Batteries raise it; overcrowding, people without work, enemy warships in orbit, sieges and an empire too large to govern lower it. Morale scales what the colony's buildings produce, from {{low}}% at 0 to {{high}}% at 100 (defense isn't affected). Open its line in the planet view to see why a colony feels as it does."
     },
     "fleets": {
       "exploreTitle": "Exploring",
       "explore": "Systems are uncharted until one of your colonies or ships sees them. Colonies see {{colony}} lane away, Scouts {{scout}} lanes, other ships 1. Systems you have seen stay charted, but you only see enemy fleets while a system is in sensor range.",
       "moveTitle": "Moving",
-      "move": "Select a fleet (the small arrows on the map), then right-click a system to send it there. Fleets follow the route with the fewest hyperlanes, at the speed of their slowest ship. New ships form a fleet of their own; you can merge and split fleets while they are stopped.",
+      "move": "Select a fleet (the small arrows on the map), then right-click a system to send it there. Fleets follow the route with the fewest hyperlanes, at the speed of their slowest ship. New ships form a fleet of their own; you can merge and split fleets while they are stopped. A colony with a Shipyard can have a rally point (“Send new ships to” in its planet view): every ship finished there then sets off for that colony on its own.",
       "coloniseTitle": "Founding colonies",
       "colonise": "Take a Colony Ship to a system with a free planet that isn’t a gas giant and choose Colonise in the fleet panel. The ship is used up, and the new colony starts with {{population}} million people. No enemy warships may be in the system.",
       "tableShip": "Ship",
@@ -440,7 +497,7 @@
     },
     "combat": {
       "battlesTitle": "Battles",
-      "battles": "Every empire is at war with every other. Once a day, stopped fleets fight enemy fleets and enemy colonies in the same system. Fleets that meet an enemy fleet on a hyperlane stop there and fight it out in flight (if either side is armed). Each side deals its total attack (±{{spread}}%), split over the enemy’s ships and planetary defense by their hull. Ships at 0 hull are destroyed. Each battle ends with a report in the event log. In Options you can switch simulated fleet battles off and command battles between your ships and enemy ships yourself, in 2D.",
+      "battles": "Every empire is at war with every other. Once a day, stopped fleets fight enemy fleets and enemy colonies in the same system. Fleets that meet an enemy fleet on a hyperlane stop there and fight it out in flight (if either side is armed). Each side deals its total attack (±{{spread}}%), split over the enemy’s ships and planetary defense by their hull. Ships at 0 hull are destroyed. Fleets can't slip past each other: a fleet passing through a system where an armed enemy fleet is (stopped there, or arriving at the same moment) is stopped there and has to fight. Each battle ends with a report in the event log. In Options you can switch simulated fleet battles off and command battles between your ships and enemy ships yourself, in 2D.",
       "defenseTitle": "Planetary defense",
       "defense": "Every colony has {{base}} defense, plus {{battery}} for each staffed Defense Battery, and shoots back at enemy ships. It recovers {{regen}} a day while no enemy fleet is in orbit.",
       "siegeTitle": "Sieges",

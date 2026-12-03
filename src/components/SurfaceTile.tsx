@@ -11,6 +11,8 @@ interface Props {
   description: string
   /** Its building is not working today (no worker). */
   idle: boolean
+  /** Its building gets its adjacency bonus (ADJACENCY). */
+  bonus: boolean
   /** Construction queued on it, and whether it is the one being built now. */
   queued: { building: BuildingType; daysLeft: number; first: boolean } | null
   /** Omitted for planets the player can't build on: the tile is then inert. */
@@ -21,7 +23,7 @@ interface Props {
 }
 
 /** One surface tile: a button to click, and a drop target for tools dragged from the build palette. */
-export default function SurfaceTile({ tile, index, description, idle, queued, onClick, onHover, canDrop }: Props) {
+export default function SurfaceTile({ tile, index, description, idle, bonus, queued, onClick, onHover, canDrop }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: `tile-${index}`, data: { tile: index }, disabled: !onClick })
   const { active } = useDndContext()
   const dragged = active?.data.current?.tool as Exclude<SurfaceTool, null> | undefined
@@ -43,6 +45,7 @@ export default function SurfaceTile({ tile, index, description, idle, queued, on
     >
       {tile.building && <span className={idle ? 'opacity-35 grayscale' : ''}>{BUILDING_ICON[tile.building]}</span>}
       {idle && <span className="absolute top-1 right-1 size-2 rounded-full bg-red-500" />}
+      {bonus && !idle && <span className="absolute top-0.5 left-1 text-xs leading-none text-amber-300" aria-hidden="true">✦</span>}
       {queued && <span className="opacity-45">{BUILDING_ICON[queued.building]}</span>}
       {queued?.first && (
         <span className="absolute inset-x-1 bottom-1 h-1 rounded-full bg-slate-950/70">

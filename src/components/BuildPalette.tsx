@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { BUILDING_OUTPUT, BUILDINGS } from '../game/data/buildings'
+import { ADJACENCY, BUILDING_OUTPUT, BUILDINGS } from '../game/data/buildings'
 import { modifiersOf } from '../game/modifiers'
 import { BUILDING_TYPES, type BuildingType, type Empire } from '../game/types'
 import { BUILDING_ICON } from './icons'
@@ -37,6 +37,7 @@ export default function BuildPalette({ empire, tool, onToolChange }: Props) {
         {BUILDING_TYPES.map((b) => {
           const def = BUILDINGS[b]
           const selected = tool === b
+          const adjacency = ADJACENCY[b]
           return (
             <li key={b}>
               <DraggableTool
@@ -52,6 +53,11 @@ export default function BuildPalette({ empire, tool, onToolChange }: Props) {
                     <Cost credits={def.credits} alloys={def.alloys} days={def.days} have={empire} />
                   </span>
                   <span className="block text-xs text-slate-400">{t(`planet.effect.${b}`, params[b])}</span>
+                  {adjacency && (
+                    <span className="block text-xs text-amber-300/80">
+                      ✦ {t('planet.adjacencyRule', { bonus: adjacency.bonus, next: t(`building.${adjacency.next}`) })}
+                    </span>
+                  )}
                 </span>
               </DraggableTool>
             </li>

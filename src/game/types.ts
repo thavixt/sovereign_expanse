@@ -34,6 +34,20 @@ export type BuildingType = (typeof BUILDING_TYPES)[number]
 export const SHIP_TYPES = ['scout', 'colonyShip', 'frigate', 'cruiser', 'troopTransport', 'suicideBomber', 'planetCracker'] as const
 export type ShipType = (typeof SHIP_TYPES)[number]
 
+/** Random events (see events.ts); each has a log entry `log.event.<name>`. */
+export const RANDOM_EVENTS = [
+  'oreDiscovery',
+  'tradeWindfall',
+  'alloyCache',
+  'breakthrough',
+  'settlers',
+  'derelictShip',
+  'epidemic',
+  'meteorStrike',
+  'embezzlement',
+] as const
+export type RandomEvent = (typeof RANDOM_EVENTS)[number]
+
 export const TECH_IDS = [
   'efficientMining',
   'orbitalTrade',
@@ -80,6 +94,9 @@ export interface ShipOrder {
   daysLeft: number
 }
 
+/** The two queues of a colony, for rush buying. */
+export type RushQueue = 'construction' | 'ships'
+
 export interface Colony {
   owner: EmpireId
   /** Fractional; shown as millions. Each whole unit can staff one building. */
@@ -89,6 +106,8 @@ export interface Colony {
   shipQueue: ShipOrder[]
   /** Continuous production: the Shipyard queues another of these whenever its queue is empty (null: off). */
   repeatShip: ShipType | null
+  /** Rally point: ships finished here set off for this planet's system on their own (null: they stay). */
+  rallyPoint: PlanetId | null
   /** Current planetary defense (max: BASE_DEFENSE + staffed Defense Batteries). At 0 with an enemy fleet present, the colony is besieged. */
   defense: number
 }
@@ -186,6 +205,8 @@ export interface GameOptions {
   empireName: string
   /** 0xRRGGBB, one of EMPIRE_COLORS. */
   empireColor: number
+  /** Random events (events.ts); on unless switched off. */
+  randomEvents?: boolean
 }
 
 /** A translatable message from the simulation: an i18n key plus its parameters. */
@@ -327,11 +348,14 @@ export interface AiMemory {
 export type Command =
   | { type: 'build'; empireId: EmpireId; planetId: PlanetId; tile: number; building: BuildingType }
   | { type: 'cancelConstruction'; empireId: EmpireId; planetId: PlanetId; index: number }
+  /** Rush buying: the head of the queue is finished at the next daily update, for credits (rushCost). */
+  | { type: 'rush'; empireId: EmpireId; planetId: PlanetId; queue: RushQueue }
   | { type: 'demolish'; empireId: EmpireId; planetId: PlanetId; tile: number }
   | { type: 'buildShip'; empireId: EmpireId; planetId: PlanetId; ship: ShipType }
   | { type: 'cancelShip'; empireId: EmpireId; planetId: PlanetId; index: number }
   /** Continuous production of a ship type at a colony's Shipyard (null: stop). */
   | { type: 'setRepeatShip'; empireId: EmpireId; planetId: PlanetId; ship: ShipType | null }
+  | { type: 'setRallyPoint'; empireId: EmpireId; planetId: PlanetId; target: PlanetId | null }
   | { type: 'moveFleet'; empireId: EmpireId; fleetId: FleetId; to: SystemId }
   | { type: 'stopFleet'; empireId: EmpireId; fleetId: FleetId }
   | { type: 'colonise'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from '../data/buildings'
+import { ADJACENCY, BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from '../data/buildings'
 import { BASE_DEFENSE } from '../data/combat'
-import { AI_PRODUCTION, COLONY_START_POPULATION, TAX_PER_POP } from '../data/economy'
+import { ADMINISTRATION, AI_PRODUCTION, COLONY_START_POPULATION, RUSH_COST_FACTOR, TAX_PER_POP } from '../data/economy'
 import { HOMEWORLD_BUILDINGS, HOMEWORLD_POPULATION } from '../data/empires'
 import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
-import { applyCommand } from '../commands'
-import { colonyReport, empireReport, housingOf } from '../economy'
+import { applyCommand, validateCommand } from '../commands'
+import { administrationCost, colonyReport, empireReport, hasAdjacencyBonus, housingOf, moraleOutput, neighbourTiles, rushCost } from '../economy'
 import { createGame } from '../setup'
-import type { Command, GameState, PlanetId, ShipId } from '../types'
-import { edit, homeworld, newGame, OPTIONS, playerFleets, run, stepMany } from './helpers'
+import type { BuildingType, Command, GameState, PlanetId, ShipId } from '../types'
+import { BASE_MORALE, MORALE, MORALE_OUTPUT_PER_POINT } from '../data/morale'
+import { edit, expectedOutput, homeworld, newGame, OPTIONS, playerFleets, run, stepMany } from './helpers'
 
 const DAY = TICKS_PER_DAY
 const freeTile = (s: GameState, terrain: 'plain' | 'ore' | 'rough' = 'plain') => {
@@ -24,17 +25,21 @@ describe('daily economy', () => {
     const report = colonyReport(s, homeworld(s))
     expect(report.workers).toBe(HOMEWORLD_POPULATION)
     expect(report.jobs).toBe(HOMEWORLD_BUILDINGS.length - 1) // the dome needs no workers
-    expect(report.alloys).toBe(BUILDING_OUTPUT.mineAlloysOnOre)
-    expect(report.credits).toBe(BUILDING_OUTPUT.tradeHubCredits)
+    // The capital, with room to grow.
+    expect(report.morale).toBe(BASE_MORALE + MORALE.capital + MORALE.roomy)
+    const alloys = expectedOutput(s, homeworld(s), 'mine', BUILDING_OUTPUT.mineAlloysOnOre)
+    const hub = expectedOutput(s, homeworld(s), 'tradeHub', BUILDING_OUTPUT.tradeHubCredits)
+    expect(report.alloys).toBeCloseTo(alloys)
+    expect(report.credits).toBeCloseTo(hub)
 
     const empire = empireReport(s, s.playerId)
     const expected =
-      HOMEWORLD_POPULATION * TAX_PER_POP + BUILDING_OUTPUT.tradeHubCredits - HOMEWORLD_BUILDINGS.length * BUILDING_UPKEEP - SHIPS.scout.upkeep
+      HOMEWORLD_POPULATION * TAX_PER_POP + hub - HOMEWORLD_BUILDINGS.length * BUILDING_UPKEEP - SHIPS.scout.upkeep
     expect(empire.credits).toBeCloseTo(expected)
 
     const after = stepMany(s, DAY)
     expect(after.empires[s.playerId].credits).toBeCloseTo(s.empires[s.playerId].credits + expected)
-    expect(after.empires[s.playerId].alloys).toBeCloseTo(s.empires[s.playerId].alloys + BUILDING_OUTPUT.mineAlloysOnOre)
+    expect(after.empires[s.playerId].alloys).toBeCloseTo(s.empires[s.playerId].alloys + alloys)
     // Nothing happens between days.
     expect(stepMany(s, DAY - 1).empires[s.playerId].credits).toBe(s.empires[s.playerId].credits)
   })
@@ -72,8 +77,9 @@ describe('daily economy', () => {
   it('applies the AI production multiplier to rivals only', () => {
     const s = createGame({ ...OPTIONS, difficulty: 'hard' })
     const rival = s.empireOrder[1]
-    expect(colonyReport(s, homeworld(s, rival)).alloys).toBeCloseTo(BUILDING_OUTPUT.mineAlloysOnOre * AI_PRODUCTION.hard)
-    expect(colonyReport(s, homeworld(s)).alloys).toBe(BUILDING_OUTPUT.mineAlloysOnOre)
+    // Both homeworlds have the same morale; only the rival's output is multiplied.
+    expect(colonyReport(s, homeworld(s, rival)).alloys).toBeCloseTo(expectedOutput(s, homeworld(s, rival), 'mine', BUILDING_OUTPUT.mineAlloysOnOre) * AI_PRODUCTION.hard)
+    expect(colonyReport(s, homeworld(s)).alloys).toBeCloseTo(expectedOutput(s, homeworld(s), 'mine', BUILDING_OUTPUT.mineAlloysOnOre))
   })
 
   it('cuts production and pauses construction while bankrupt', () => {
@@ -248,6 +254,7 @@ describe('colonising', () => {
       construction: [],
       shipQueue: [],
       repeatShip: null,
+      rallyPoint: null,
       defense: BASE_DEFENSE,
     })
     expect(after.fleets[fleet.id].ships.map((x) => x.type)).toEqual(['scout'])
@@ -307,5 +314,157 @@ describe('determinism', () => {
       expect(Number.isFinite(e.alloys)).toBe(true)
     }
     for (const p of Object.values(s.planets)) if (p.colony) expect(Number.isFinite(p.colony.population)).toBe(true)
+  })
+})
+
+describe('rally points', () => {
+  it('sends ships finished at the colony to the rally point on their own', () => {
+    let s = newGame()
+    const home = homeworld(s)
+    const neighbour = s.systems[home.systemId].neighbours[0]
+    const target = s.systems[neighbour].planetIds[0]
+    s = run(s, { type: 'setRallyPoint', empireId: s.playerId, planetId: home.id, target })
+    expect(homeworld(s).colony!.rallyPoint).toBe(target)
+    s = run(s, { type: 'buildShip', empireId: s.playerId, planetId: home.id, ship: 'scout' })
+    s = stepMany(s, DAY * SHIPS.scout.days)
+    const scout = playerFleets(s).find((f) => f.ships.some((sh) => sh.type === 'scout') && f.path.length > 0)!
+    expect(scout.path.at(-1)).toBe(neighbour)
+    // Turned off: the next ship stays at the Shipyard.
+    s = run(s, { type: 'setRallyPoint', empireId: s.playerId, planetId: home.id, target: null })
+    const before = new Set(Object.keys(s.fleets))
+    s = run(s, { type: 'buildShip', empireId: s.playerId, planetId: home.id, ship: 'scout' })
+    s = stepMany(s, DAY * SHIPS.scout.days)
+    const fresh = playerFleets(s).filter((f) => !before.has(f.id))
+    expect(fresh).toHaveLength(1)
+    expect(fresh[0]).toMatchObject({ systemId: home.systemId, path: [] })
+  })
+
+  it('needs a charted system other than the colony’s own', () => {
+    const s = newGame()
+    const home = homeworld(s)
+    const player = s.empires[s.playerId]
+    const unknown = Object.values(s.planets).find((p) => !player.knowledge[p.systemId])!
+    const rally = (target: PlanetId | null) => validateCommand(s, { type: 'setRallyPoint', empireId: s.playerId, planetId: home.id, target })
+    expect(rally(unknown.id)?.key).toBe('error.systemUnknown')
+    expect(rally(home.id)?.key).toBe('error.rallyHere')
+    expect(rally(null)).toBeNull()
+    // Someone else's colony can't be given a rally point.
+    const rivalHome = homeworld(s, s.empireOrder.find((id) => id !== s.playerId)!)
+    expect(validateCommand(s, { type: 'setRallyPoint', empireId: s.playerId, planetId: rivalHome.id, target: null })?.key).toBe('error.notYourColony')
+  })
+})
+
+describe('late-game economy', () => {
+  it('rushes the head of a queue: paid in credits, finished at the next daily update', () => {
+    let s = edit(newGame(), (d) => void (d.empires[d.playerId].credits = 1000))
+    const planetId = homeworld(s).id
+    s = run(s, { type: 'buildShip', empireId: s.playerId, planetId, ship: 'frigate' })
+    const def = SHIPS.frigate
+    const cost = rushCost(homeworld(s).colony!, 'ships')!
+    expect(cost).toBe(Math.ceil((RUSH_COST_FACTOR * (def.credits + def.alloys) * (def.days - 1)) / def.days))
+    const credits = s.empires[s.playerId].credits
+    s = run(s, { type: 'rush', empireId: s.playerId, planetId, queue: 'ships' })
+    expect(s.empires[s.playerId].credits).toBe(credits - cost)
+    expect(homeworld(s).colony!.shipQueue[0].daysLeft).toBe(1)
+    // Nothing left to rush, and it is done tomorrow.
+    expect(validateCommand(s, { type: 'rush', empireId: s.playerId, planetId, queue: 'ships' })?.key).toBe('error.nothingToRush')
+    s = stepMany(s, DAY)
+    expect(playerFleets(s).some((f) => f.ships.some((sh) => sh.type === 'frigate'))).toBe(true)
+
+    // Construction too, and only with the credits for it.
+    s = run(s, { type: 'build', empireId: s.playerId, planetId, tile: freeTile(s), building: 'researchLab' })
+    expect(rushCost(homeworld(s).colony!, 'construction')).toBeGreaterThan(0)
+    s = edit(s, (d) => void (d.empires[d.playerId].credits = 1))
+    expect(validateCommand(s, { type: 'rush', empireId: s.playerId, planetId, queue: 'construction' })?.key).toBe('error.notEnoughCredits')
+  })
+
+  it('charges administration for every colony beyond the first few, more the bigger the empire', () => {
+    const free = ADMINISTRATION.freeColonies
+    expect(administrationCost(free)).toBe(0)
+    expect(administrationCost(free + 1)).toBeCloseTo(ADMINISTRATION.perExcessSquared)
+    expect(administrationCost(free + 4)).toBeCloseTo(ADMINISTRATION.perExcessSquared * 16)
+    const s = newGame()
+    const report = empireReport(s, s.playerId)
+    expect(report.administration).toBe(0)
+    expect(report.credits).toBeCloseTo(report.tax + report.production.credits - report.buildingUpkeep - report.shipUpkeep)
+  })
+})
+
+describe('adjacency bonuses', () => {
+  /** The homeworld's surface cleared, with these buildings placed (test setup). */
+  const layout = (buildings: Record<number, BuildingType>) =>
+    edit(newGame(), (d) => {
+      const home = Object.values(d.planets).find((p) => p.colony?.owner === d.playerId)!
+      home.surface = home.surface.map((_, i) => ({ terrain: 'plain', building: buildings[i] ?? null, builtAt: 0 }))
+      home.colony!.population = 10
+    })
+
+  it('finds the tiles sharing a side, on the edges too', () => {
+    const planet = homeworld(newGame()) // 5×5
+    expect(neighbourTiles(planet, 0).sort((a, b) => a - b)).toEqual([1, 5])
+    expect(neighbourTiles(planet, 12).sort((a, b) => a - b)).toEqual([7, 11, 13, 17])
+    expect(neighbourTiles(planet, 4).sort((a, b) => a - b)).toEqual([3, 9])
+  })
+
+  it('gives each building its bonus once, for a matching neighbour', () => {
+    // Mines 0, 1 and 6 touch (1 is next to both others); the mine at 24 is alone.
+    const s = layout({ 0: 'mine', 1: 'mine', 6: 'mine', 24: 'mine', 10: 'habitatDome', 15: 'tradeHub', 20: 'researchLab' })
+    const home = homeworld(s)
+    expect([0, 1, 6, 24].map((i) => hasAdjacencyBonus(home, i))).toEqual([true, true, true, false])
+    expect(hasAdjacencyBonus(home, 15)).toBe(true) // the Trade Hub next to the dome
+    expect(hasAdjacencyBonus(home, 20)).toBe(false) // a lab alone
+    const report = colonyReport(s, home)
+    const m = moraleOutput(report.morale)
+    expect(report.alloys).toBeCloseTo((4 * BUILDING_OUTPUT.mineAlloys + 3 * ADJACENCY.mine!.bonus) * m)
+    expect(report.credits).toBeCloseTo((BUILDING_OUTPUT.tradeHubCredits + ADJACENCY.tradeHub!.bonus) * m)
+  })
+
+  it('adds to planetary defense, which morale leaves alone', () => {
+    const s = layout({ 0: 'defenseBattery', 1: 'defenseBattery' })
+    expect(colonyReport(s, homeworld(s)).defense).toBe(2 * (BUILDING_OUTPUT.defenseBatteryDefense + ADJACENCY.defenseBattery!.bonus))
+  })
+})
+
+describe('morale', () => {
+  const morale = (s: GameState) => colonyReport(s, homeworld(s))
+  const reasons = (s: GameState) => morale(s).moraleFactors.map((f) => f.reason)
+
+  it('starts high on the capital and scales output', () => {
+    const s = newGame()
+    expect(reasons(s)).toEqual(['capital', 'roomy'])
+    expect(moraleOutput(BASE_MORALE)).toBe(1)
+    expect(moraleOutput(100)).toBeCloseTo(1 + 50 * MORALE_OUTPUT_PER_POINT)
+    expect(moraleOutput(0)).toBeCloseTo(1 - 50 * MORALE_OUTPUT_PER_POINT)
+  })
+
+  it('falls when crowded, with idle people, enemies in orbit or a sprawling empire', () => {
+    const base = newGame()
+    const crowded = edit(base, (d) => {
+      const home = Object.values(d.planets).find((p) => p.colony?.owner === d.playerId)!
+      home.colony!.population = 100
+    })
+    // Far more people than housing and jobs.
+    expect(reasons(crowded)).toEqual(expect.arrayContaining(['crowded', 'unemployment']))
+    expect(morale(crowded).morale).toBe(BASE_MORALE + MORALE.capital + MORALE.crowded + MORALE.unemployment)
+
+    const rival = base.empireOrder[1]
+    const besieging = edit(base, (d) => {
+      const home = Object.values(d.planets).find((p) => p.colony?.owner === d.playerId)!
+      const fleet = Object.values(d.fleets).find((f) => f.owner === rival)!
+      d.fleets[fleet.id] = { ...fleet, systemId: home.systemId, path: [], progress: 0, ships: [{ id: 'x' as ShipId, type: 'frigate', hull: 40 }] }
+    })
+    expect(reasons(besieging)).toContain('enemyFleet')
+    const sieged = edit(besieging, (d) => {
+      Object.values(d.planets).find((p) => p.colony?.owner === d.playerId)!.colony!.defense = 0
+    })
+    expect(reasons(sieged)).toContain('besieged')
+    expect(reasons(sieged)).not.toContain('enemyFleet')
+
+    // Every colony over the free number lowers morale everywhere.
+    const sprawl = edit(base, (d) => {
+      const free = Object.values(d.planets).filter((p) => !p.colony && p.surface.length > 0).slice(0, ADMINISTRATION.freeColonies + 2)
+      for (const p of free) p.colony = { owner: d.playerId, population: 1, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: 10 }
+    })
+    expect(morale(sprawl).moraleFactors).toContainEqual({ reason: 'sprawl', points: (ADMINISTRATION.freeColonies + 3 - ADMINISTRATION.freeColonies) * MORALE.sprawlPerColony })
   })
 })

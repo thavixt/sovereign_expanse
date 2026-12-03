@@ -25,7 +25,8 @@ import { debugEnabled } from '../debug'
 /** Read once: the FPS counter shows in debug mode. */
 const SHOW_FPS = debugEnabled()
 
-const isTyping = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
+const isTyping = (e: KeyboardEvent) =>
+  e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
 
 /** Number keys (top row or numpad) that set the game speed. */
 const SPEED_KEYS: Record<string, GameSpeed> = { '0': 0, '1': 1, '2': 2, '3': 4 }

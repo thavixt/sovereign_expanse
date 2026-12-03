@@ -9,14 +9,18 @@ import {
   AI_MAX_COLONIES,
   AI_MIN_INCOME,
   AI_RESEARCH_ORDER,
+  AI_RUSH_CREDITS,
+  AI_RUSH_RESERVE,
   AI_SCOUTS,
   AI_SHIP_QUEUE,
+  AI_SHIP_QUEUE_RICH,
   AI_SHIPYARDS,
+  AI_SHIPYARDS_RICH,
 } from '../data/ai'
-import { BUILDINGS } from '../data/buildings'
+import { ADJACENCY, BUILDINGS } from '../data/buildings'
 import { TROOPS_PER_TRANSPORT, DEFENDERS_PER_POP } from '../data/combat'
 import { SHIPS } from '../data/ships'
-import { colonyReport, empireReport } from '../economy'
+import { colonyReport, empireReport, neighbourTiles, rushCost } from '../economy'
 import { researchBlocker } from '../research'
 import type { BuildingType, GameState, Planet, ShipType } from '../types'
 import { act, colonyTargets, contextFor, frontier, type AiContext } from './context'
@@ -49,26 +53,33 @@ function chooseBuilding(ctx: AiContext, planet: Planet): BuildingType | null {
   if (freeWorkers <= 0) return colony.population >= report.housing - 0.5 ? 'habitatDome' : null
   const colonies = ctx.colonies.length
   if (income.research < colonies) return 'researchLab'
-  // A second Shipyard, at a sizeable colony, once the empire has grown.
+  const stock = state.empires[empire.id]
+  // More Shipyards, at sizeable colonies, once the empire has grown.
   const shipyards = ctx.colonies.reduce((n, p) => {
     const c = state.planets[p.id]
     return n + c.surface.filter((t) => t.building === 'shipyard').length + (c.colony?.construction.filter((o) => o.building === 'shipyard').length ?? 0)
   }, 0)
-  if (shipyards < AI_SHIPYARDS && colonies >= 3 && colony.population >= 4 && count('shipyard') === 0) return 'shipyard'
+  // A rich empire builds more of them, to turn its treasury into ships faster.
+  const maxShipyards = stock.credits >= AI_RUSH_CREDITS ? AI_SHIPYARDS_RICH : AI_SHIPYARDS
+  if (shipyards < maxShipyards && colonies >= 3 && colony.population >= 4 && count('shipyard') === 0) return 'shipyard'
   // Credits pay for almost everything (and all upkeep), alloys only for the build itself:
   // keep alloys from piling up while credits run short.
-  const stock = state.empires[empire.id]
   const short = (credits: number, alloys: number) => credits < alloys * AI_ALLOYS_PER_CREDIT
   if (short(income.credits, income.alloys) || short(stock.credits, stock.alloys)) return 'tradeHub'
   if (income.research < 2 * colonies) return 'researchLab'
   return 'mine'
 }
 
-/** A free tile for the building: ore for mines, plain for the rest (either if that's all there is). */
+/** A free tile for the building: ore for mines, plain for the rest (either if that's all there is), next to a neighbour that gives it a bonus if possible. */
 function freeTile(planet: Planet, building: BuildingType): number | null {
   const queued = new Set(planet.colony!.construction.map((o) => o.tile))
-  const free = (terrain: 'plain' | 'ore') =>
-    planet.surface.findIndex((t, i) => t.terrain === terrain && !t.building && !queued.has(i))
+  const rule = ADJACENCY[building]
+  const bonus = (i: number) => rule !== null && neighbourTiles(planet, i).some((n) => planet.surface[n].building === rule.next)
+  // A free tile of that terrain, preferably one where the building gets its adjacency bonus.
+  const free = (terrain: 'plain' | 'ore') => {
+    const tiles = planet.surface.flatMap((t, i) => (t.terrain === terrain && !t.building && !queued.has(i) ? [i] : []))
+    return tiles.find(bonus) ?? tiles[0] ?? -1
+  }
   const first = building === 'mine' ? free('ore') : free('plain')
   if (first >= 0) return first
   const other = building === 'mine' ? free('plain') : free('ore')
@@ -100,8 +111,8 @@ export function transportsNeeded(ctx: AiContext): number {
 /** Warships it may have at most, for its difficulty and size. */
 export const warshipCap = (ctx: AiContext): number => {
   const a = AI_AGGRESSION[ctx.state.options.difficulty]
-  // Money in hand buys more: a war chest is no use unspent.
-  const extra = Math.min(a.warships, Math.floor(Math.max(0, ctx.empire.credits) / AI_CREDITS_PER_EXTRA_WARSHIP))
+  // Money in hand buys more: a war chest is no use unspent (upkeep is the only limit).
+  const extra = Math.floor(Math.max(0, ctx.empire.credits) / AI_CREDITS_PER_EXTRA_WARSHIP)
   return a.warships + a.warshipsPerColony * ctx.colonies.length + extra
 }
 
@@ -129,12 +140,13 @@ function chooseShip(ctx: AiContext): ShipType | null {
   return null
 }
 
-/** Each Shipyard keeps up to AI_SHIP_QUEUE ships queued, as far as it can afford. */
+/** Each Shipyard keeps up to AI_SHIP_QUEUE ships queued (more when rich), as far as it can afford. */
 export function planShipyards(ctx: AiContext): GameState {
   let s = ctx.state
+  const queued = ctx.empire.credits >= AI_RUSH_CREDITS ? AI_SHIP_QUEUE_RICH : AI_SHIP_QUEUE
   for (const planet of ctx.colonies) {
     if (!s.planets[planet.id].surface.some((t) => t.building === 'shipyard')) continue
-    while ((s.planets[planet.id].colony?.shipQueue.length ?? AI_SHIP_QUEUE) < AI_SHIP_QUEUE) {
+    while ((s.planets[planet.id].colony?.shipQueue.length ?? queued) < queued) {
       const ship = chooseShip(contextFor(s, ctx.empire.id))
       if (!ship || !canAfford({ ...ctx, state: s }, SHIPS[ship])) break
       const next = act(s, { type: 'buildShip', empireId: ctx.empire.id, planetId: planet.id, ship })
@@ -151,3 +163,18 @@ export const warshipCount = (state: GameState, empireId: string): number =>
     .filter((f) => f.owner === empireId)
     .reduce((n, f) => n + f.ships.filter((s) => isWarship(s.type)).length, 0)
 
+
+/** A rich AI rushes its shipyards' ships, then its construction, keeping AI_RUSH_RESERVE (every day, not just on its turns). */
+export function planRush(ctx: AiContext): GameState {
+  let s = ctx.state
+  if (s.empires[ctx.empire.id].credits < AI_RUSH_CREDITS) return s
+  for (const queue of ['ships', 'construction'] as const) {
+    for (const planet of ctx.colonies) {
+      const colony = s.planets[planet.id].colony
+      const cost = colony && rushCost(colony, queue)
+      if (!cost || s.empires[ctx.empire.id].credits - cost < AI_RUSH_RESERVE) continue
+      s = act(s, { type: 'rush', empireId: ctx.empire.id, planetId: planet.id, queue })
+    }
+  }
+  return s
+}

@@ -626,6 +626,7 @@ function settleInvasion(state: GameState, fleetId: FleetId, planetId: PlanetId, 
       construction: [],
       shipQueue: [],
       repeatShip: null,
+      rallyPoint: null,
       defense: 0,
     }
     s = withPlanet(s, { ...planet, colony: captured })

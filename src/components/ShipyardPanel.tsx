@@ -5,6 +5,7 @@ import { useGameStore } from '../store/gameStore'
 import { SHIP_ICON } from './icons'
 import Cost from './ui/Cost'
 import { shipsLeft } from '../game/superweapons'
+import RallyPointPicker from './RallyPointPicker'
 
 interface Props {
   planet: Planet
@@ -108,6 +109,7 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
         </ul>
       )}
       {editable && <p className="text-xs text-slate-500">{t('planet.shipButtonHint')}</p>}
+      {editable && <RallyPointPicker planet={planet} empire={empire} />}
     </section>
   )
 }

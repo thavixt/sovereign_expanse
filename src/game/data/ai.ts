@@ -16,8 +16,12 @@ export const AI_MIN_INCOME = 1.5
 export const AI_SCOUTS = 2
 /** Ships each Shipyard keeps queued. */
 export const AI_SHIP_QUEUE = 2
+/** …or this many with AI_RUSH_CREDITS in hand (more to rush). */
+export const AI_SHIP_QUEUE_RICH = 4
 /** Shipyards it builds at most (the homeworld has one from the start). */
 export const AI_SHIPYARDS = 2
+/** …or this many with AI_RUSH_CREDITS in hand. */
+export const AI_SHIPYARDS_RICH = 4
 /** It stops founding colonies at this many. */
 export const AI_MAX_COLONIES = 8
 /** Defense Batteries it builds at a colony with an enemy nearby. */
@@ -54,8 +58,14 @@ export const AI_AGGRESSION: Record<
  */
 export const AI_BOLD_CREDITS = 3000
 export const AI_MIN_ATTACK_RATIO = 0.9
-/** One more warship over its cap for every this many credits in hand (at most its difficulty's `warships` more). */
-export const AI_CREDITS_PER_EXTRA_WARSHIP = 1500
+/** One more warship over its cap for every this many credits in hand (as long as it can pay their upkeep). */
+export const AI_CREDITS_PER_EXTRA_WARSHIP = 750
+/**
+ * Rush buying: with at least this many credits, it rushes the heads of its queues (ships
+ * first), as long as it keeps AI_RUSH_RESERVE. Spends the treasury of a long game on its wars.
+ */
+export const AI_RUSH_CREDITS = 800
+export const AI_RUSH_RESERVE = 400
 
 /** A fleet goes back to break a siege of one of its colonies when at least this × the besieging force. */
 export const AI_SIEGE_BREAK_RATIO = 0.8

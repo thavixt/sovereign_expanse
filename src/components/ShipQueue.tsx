@@ -4,6 +4,7 @@ import type { Planet } from '../game/types'
 import { useGameStore } from '../store/gameStore'
 import CompactQueue from './CompactQueue'
 import { SHIP_ICON } from './icons'
+import { rushControl } from './rush'
 
 interface Props {
   planet: Planet
@@ -14,6 +15,7 @@ interface Props {
 /** A colony's ship build queue, and the ship it builds continuously (if any). */
 export default function ShipQueue({ planet, editable }: Props) {
   const { t } = useTranslation()
+  const game = useGameStore((s) => s.game)
   const { issue } = useGameStore.getState()
   const colony = planet.colony!
   const owner = colony.owner
@@ -44,6 +46,7 @@ export default function ShipQueue({ planet, editable }: Props) {
           progress: 1 - o.daysLeft / SHIPS[o.ship].days,
         }))}
         onCancel={editable ? (index) => issue({ type: 'cancelShip', empireId: owner, planetId: planet.id, index }) : undefined}
+        rush={editable && game ? rushControl(game, planet, 'ships') : undefined}
       />
     </section>
   )

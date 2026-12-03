@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ALLOY_CACHE,
+  BREAKTHROUGH_SHARE,
+  DERELICT_SHIP,
+  EMBEZZLEMENT_MIN_CREDITS,
+  EMBEZZLEMENT_SHARE,
+  EPIDEMIC_LOSS,
+  EVENT_CHANCE,
+  EVENT_GRACE_DAYS,
+  SETTLERS_POPULATION,
+  WINDFALL_CREDITS,
+} from '../data/events'
+import { TECHS } from '../data/techs'
+import { TICKS_PER_DAY } from '../data/time'
+import { applyEvent, possibleEvents } from '../events'
+import { Rng } from '../rng'
+import { deserializeGame, serializeGame } from '../save'
+import { RANDOM_EVENTS, type GameState } from '../types'
+import { edit, homeworld, newGame, playerFleets, stepMany } from './helpers'
+
+const DAY = TICKS_PER_DAY
+const eventEntries = (s: GameState) => s.log.filter((e) => e.message.key.startsWith('log.event.'))
+const apply = (s: GameState, event: (typeof RANDOM_EVENTS)[number]) => applyEvent(s, s.playerId, event, new Rng(1))
+
+describe('random events', () => {
+  it('happen now and then after the first days, and never when switched off', () => {
+    const on = newGame({ randomEvents: true })
+    expect(on.options.randomEvents).toBe(true)
+    expect(eventEntries(stepMany(on, (EVENT_GRACE_DAYS - 1) * DAY))).toHaveLength(0)
+    const days = 1000
+    const later = stepMany(on, days * DAY)
+    const count = eventEntries(later).length
+    const expected = (days - EVENT_GRACE_DAYS) * EVENT_CHANCE * on.empireOrder.length
+    expect(count).toBeGreaterThan(expected * 0.5)
+    expect(count).toBeLessThan(expected * 1.5)
+    // The state stays valid (every id still resolves).
+    expect(deserializeGame(serializeGame(later))).toEqual(later)
+
+    expect(eventEntries(stepMany(newGame({ randomEvents: false }), days * DAY))).toHaveLength(0)
+  })
+
+  it('gives credits, alloys and research', () => {
+    let s = newGame()
+    const colonies = 1
+    const { credits, alloys } = s.empires[s.playerId]
+    s = apply(apply(s, 'tradeWindfall'), 'alloyCache')
+    expect(s.empires[s.playerId].credits).toBe(credits + WINDFALL_CREDITS.base + WINDFALL_CREDITS.perColony * colonies)
+    expect(s.empires[s.playerId].alloys).toBe(alloys + ALLOY_CACHE.base + ALLOY_CACHE.perColony * colonies)
+
+    expect(possibleEvents(s, s.playerId).has('breakthrough')).toBe(false)
+    s = edit(s, (d) => void (d.empires[d.playerId].researching = 'efficientMining'))
+    s = apply(s, 'breakthrough')
+    expect(s.empires[s.playerId].researchProgress.efficientMining).toBe(Math.ceil(TECHS.efficientMining.cost * BREAKTHROUGH_SHARE))
+    expect(s.log.at(-1)!.message.key).toBe('log.event.breakthrough')
+  })
+
+  it('changes colonies: ore, settlers, epidemics and meteors', () => {
+    let s = newGame()
+    const home = homeworld(s)
+    const ores = (p = homeworld(s)) => p.surface.filter((t) => t.terrain === 'ore').length
+    const before = ores()
+    s = apply(s, 'oreDiscovery')
+    expect(ores()).toBe(before + 1)
+
+    const population = homeworld(s).colony!.population
+    s = apply(s, 'settlers')
+    expect(homeworld(s).colony!.population).toBe(population + SETTLERS_POPULATION)
+    s = apply(s, 'epidemic')
+    expect(homeworld(s).colony!.population).toBeCloseTo((population + SETTLERS_POPULATION) * (1 - EPIDEMIC_LOSS))
+
+    const buildings = (p = homeworld(s)) => p.surface.filter((t) => t.building).length
+    const built = buildings()
+    s = apply(s, 'meteorStrike')
+    expect(buildings()).toBe(built - 1)
+    // The Shipyard is never hit.
+    expect(homeworld(s).surface.some((t) => t.building === 'shipyard')).toBe(true)
+    expect(s.log.at(-1)).toMatchObject({ systemId: home.systemId, message: { key: 'log.event.meteorStrike' } })
+  })
+
+  it('finds a ship, and takes credits only from a rich treasury', () => {
+    let s = newGame()
+    const fleets = playerFleets(s).length
+    s = apply(s, 'derelictShip')
+    expect(playerFleets(s)).toHaveLength(fleets + 1)
+    expect(playerFleets(s).at(-1)!.ships[0].type).toBe(DERELICT_SHIP)
+
+    expect(possibleEvents(s, s.playerId).has('embezzlement')).toBe(false)
+    s = edit(s, (d) => void (d.empires[d.playerId].credits = EMBEZZLEMENT_MIN_CREDITS * 2))
+    s = apply(s, 'embezzlement')
+    expect(s.empires[s.playerId].credits).toBe(EMBEZZLEMENT_MIN_CREDITS * 2 * (1 - EMBEZZLEMENT_SHARE))
+  })
+})

@@ -1,15 +1,15 @@
 // Computer-controlled empires. Every day each AI empire takes in what it can see (memory.ts);
 // every AI_TURN_DAYS days, each on its own day of the cycle, it decides what to do. It acts
 // only through applyCommand, exactly like the player, and only on what it knows.
-import { AI_TURN_DAYS } from '../data/ai'
+import { AI_RUSH_CREDITS, AI_TURN_DAYS } from '../data/ai'
 import { TICKS_PER_DAY } from '../data/time'
 import type { Empire, EmpireId, GameState } from '../types'
 import { contextFor } from './context'
-import { planConstruction, planResearch, planShipyards } from './economy'
+import { planConstruction, planResearch, planRush, planShipyards } from './economy'
 import { planColonyShips, planMilitary, planScouts } from './fleets'
 import { observe } from './memory'
 
-const PLANS = [planResearch, planConstruction, planShipyards, planScouts, planColonyShips, planMilitary]
+const PLANS = [planResearch, planConstruction, planShipyards, planRush, planScouts, planColonyShips, planMilitary]
 
 /** One AI empire's decisions, in order (each sees the result of the previous one). */
 export function aiTurn(state: GameState, empireId: EmpireId, groundEmpire: EmpireId | null = null): GameState {
@@ -39,6 +39,12 @@ export function runAi(
     s = observe(s, id)
     // Spread the empires' turns over the cycle so they don't all act on the same day.
     if (day % AI_TURN_DAYS === index % AI_TURN_DAYS) s = aiTurn(s, id, groundEmpire)
+    else {
+      // Between turns: a finished project is followed at once (points made with none are lost),
+      // and a rich empire still rushes what its queues hold.
+      if (s.empires[id].researching === null) s = planResearch(contextFor(s, id, groundEmpire))
+      if (s.empires[id].credits >= AI_RUSH_CREDITS) s = planRush(contextFor(s, id, groundEmpire))
+    }
   })
   return s
 }

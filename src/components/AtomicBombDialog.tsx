@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { PlanetId, SystemId } from '../game/types'
 import { cssColor, empireName, planetName } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
+import { sortByKey } from '../utils'
 
 const PADDING = 40
 
@@ -22,9 +23,11 @@ export default function AtomicBombDialog() {
   const close = () => setBombTargetingOpen(false)
   const known = (id: SystemId) => revealMap || Boolean(empire.knowledge[id])
   const systems = Object.values(game.systems).filter((s) => known(s.id))
-  const targets = Object.values(game.planets)
-    .filter((p) => p.colony && p.colony.owner !== game.playerId && known(p.systemId))
-    .sort((a, b) => planetName(game, a).localeCompare(planetName(game, b)))
+  const enemyColonies = Object.values(game.planets).filter((p) => p.colony && p.colony.owner !== game.playerId && known(p.systemId))
+  const targets = sortByKey(
+    enemyColonies.map((planet) => ({ planet, name: planetName(game, planet) })),
+    'name',
+  ).map((t) => t.planet)
   const targetSystems = new Set(targets.map((p) => p.systemId))
 
   const xs = systems.map((s) => s.x)

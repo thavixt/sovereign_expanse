@@ -13,6 +13,8 @@ interface Props {
   items: Item[]
   /** Omitted for planets the player can't change. */
   onCancel?: (index: number) => void
+  /** Rush buying for the head item: its price (null: nothing to rush) and the order. Omitted for planets the player can't change. */
+  rush?: { cost: number | null; affordable: boolean; onRush: () => void }
 }
 
 /**
@@ -21,10 +23,12 @@ interface Props {
  * (full refund). A waiting item shows its cancel mark on hover; on a touch screen (no hover)
  * the first tap shows it and a second tap cancels, so a stray tap cancels nothing.
  */
-export default function CompactQueue({ items, onCancel }: Props) {
+export default function CompactQueue({ items, onCancel, rush }: Props) {
   const { t } = useTranslation()
   // The waiting item whose cancel mark a tap revealed, and the kind of pointer that pressed last.
   const [armed, setArmed] = useState<number | null>(null)
+  // On touch, the rush button needs a second tap too (it spends credits).
+  const [rushArmed, setRushArmed] = useState(false)
   const pointer = useRef('')
   if (items.length === 0) return <p className="text-xs text-slate-500">{t('planet.queueEmpty')}</p>
   const [head, ...rest] = items
@@ -50,6 +54,29 @@ export default function CompactQueue({ items, onCancel }: Props) {
             <span className="block h-full rounded-full bg-sky-400" style={{ width: `${head.progress * 100}%` }} />
           </span>
         </span>
+        {rush && rush.cost !== null && (
+          <button
+            type="button"
+            disabled={!rush.affordable}
+            onPointerDown={(e) => (pointer.current = e.pointerType)}
+            onClick={() => {
+              const touch = pointer.current === 'touch' || pointer.current === 'pen'
+              pointer.current = ''
+              if (touch && !rushArmed) {
+                setRushArmed(true)
+                return
+              }
+              setRushArmed(false)
+              rush.onRush()
+            }}
+            onBlur={() => setRushArmed(false)}
+            title={t('planet.rushHint', { name: head.name, cost: rush.cost })}
+            aria-label={t('planet.rushHint', { name: head.name, cost: rush.cost })}
+            className={`shrink-0 rounded px-1.5 py-0.5 text-xs tabular-nums transition enabled:hover:bg-amber-400/20 disabled:opacity-40 ${rushArmed ? 'bg-amber-400/30 text-amber-100 ring-1 ring-amber-300' : 'text-amber-300'}`}
+          >
+            ⚡{rush.cost}
+          </button>
+        )}
         {onCancel && (
           <button
             type="button"

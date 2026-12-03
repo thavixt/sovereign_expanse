@@ -7,7 +7,8 @@ import type { GameSpeed } from '../game/types'
 import { cssColor, empireName, formatRate } from '../i18n/message'
 import { useShallow } from 'zustand/react/shallow'
 import { useGameStore } from '../store/gameStore'
-import { ALLOYS_ICON, CREDITS_ICON, RESEARCH_ICON } from './icons'
+import CreditsBreakdown from './CreditsBreakdown'
+import { ALLOYS_ICON, RESEARCH_ICON } from './icons'
 import Resource from './ui/Resource'
 
 const SPEEDS: Exclude<GameSpeed, 0>[] = [1, 2, 4]
@@ -45,7 +46,7 @@ export default function TopBar() {
       </button>
 
       <div className="flex gap-5 text-sm tabular-nums">
-        <Resource icon={CREDITS_ICON} name={t('topBar.credits')} value={player.credits} rate={report.credits} />
+        <CreditsBreakdown />
         <Resource icon={ALLOYS_ICON} name={t('topBar.alloys')} value={player.alloys} rate={report.alloys} />
         <button
           type="button"

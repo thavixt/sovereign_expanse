@@ -6,6 +6,7 @@ import { runAi } from './ai'
 import { dailyCombat, engageOnLanes } from './combat'
 import { TICKS_PER_DAY } from './data/time'
 import { dailyEconomy } from './economy'
+import { dailyEvents } from './events'
 import { moveFleets } from './movement'
 import type { Empire, EmpireId, GameState } from './types'
 import { checkVictory } from './victory'
@@ -35,7 +36,7 @@ export function step(
   s = engageOnLanes(state, moveFleets(s))
   if (s.tick % TICKS_PER_DAY === 0) {
     s = dailyCombat(s, tacticalEmpire)
-    s = dailyEconomy(s)
+    s = dailyEvents(dailyEconomy(s))
     s = checkVictory(updateVisibility(s))
     s = runAi(s, aiControls, groundEmpire)
   }

@@ -5,7 +5,8 @@ import { BUILDINGS } from '../game/data/buildings'
 import { PLANET_COLORS } from '../game/data/planets'
 import { maxDefense } from '../game/combat'
 import { validateCommand } from '../game/commands'
-import { colonyReport, habitabilityFor } from '../game/economy'
+import { BASE_MORALE } from '../game/data/morale'
+import { colonyReport, habitabilityFor, moraleOutput } from '../game/economy'
 import { isBesieged } from '../game/state'
 import type { Command, PlanetId } from '../game/types'
 import { cssColor, empireName, formatRate, planetName } from '../i18n/message'
@@ -14,6 +15,7 @@ import BuildPalette, { type SurfaceTool } from './BuildPalette'
 import CompactQueue from './CompactQueue'
 import { followPointer } from './dragPointer'
 import { ALLOYS_ICON, BUILDING_ICON, CREDITS_ICON, RESEARCH_ICON } from './icons'
+import { rushControl } from './rush'
 import ShipQueue from './ShipQueue'
 import ShipyardPanel from './ShipyardPanel'
 import SurfaceGrid from './SurfaceGrid'
@@ -135,6 +137,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
                           progress: 1 - o.daysLeft / BUILDINGS[o.building].days,
                         }))}
                         onCancel={mine ? (index) => issue({ type: 'cancelConstruction', empireId: game.playerId, planetId, index }) : undefined}
+                        rush={mine ? rushControl(game, planet, 'construction') : undefined}
                       />
                     </section>
                     {shipyardTile >= 0 && <ShipQueue planet={planet} editable={mine} />}
@@ -160,6 +163,26 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
                         {t('planet.defenseValue', { value: Math.ceil(colony.defense), max: maxDefense(game, planet) })}
                       </span>
                     </div>
+                    <details className="text-sm sm:col-span-2">
+                      <summary className="flex cursor-pointer list-none justify-between gap-3">
+                        <span className="text-slate-400">{t('planet.morale')} ▸</span>
+                        <span className={`tabular-nums ${report.morale < BASE_MORALE ? 'text-amber-300' : report.morale > BASE_MORALE ? 'text-emerald-300' : ''}`}>
+                          {t('planet.moraleValue', { value: report.morale, output: Math.round((moraleOutput(report.morale) - 1) * 100) })}
+                        </span>
+                      </summary>
+                      <ul className="mt-1 space-y-0.5 rounded-md bg-slate-800/50 px-2 py-1 text-xs">
+                        <li className="flex justify-between text-slate-400">
+                          <span>{t('morale.base')}</span>
+                          <span className="tabular-nums">{BASE_MORALE}</span>
+                        </li>
+                        {report.moraleFactors.map((f) => (
+                          <li key={f.reason} className="flex justify-between">
+                            <span>{t(`morale.${f.reason}`)}</span>
+                            <span className={`tabular-nums ${f.points < 0 ? 'text-red-300' : 'text-emerald-300'}`}>{f.points > 0 ? `+${f.points}` : f.points}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
                     {isBesieged(game, planet) && <p className="text-sm text-red-300 sm:col-span-2">{t('planet.besieged')}</p>}
                     <div className={`${stat} sm:col-span-2`}>
                       <span className="text-slate-400">{t('planet.output')}</span>

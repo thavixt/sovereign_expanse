@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { BUILDING_OUTPUT, BUILDINGS } from '../../game/data/buildings'
+import { ADJACENCY, BUILDING_OUTPUT, BUILDINGS } from '../../game/data/buildings'
+import { BASE_MORALE } from '../../game/data/morale'
+import { moraleOutput } from '../../game/economy'
 import { GROWTH_RATE, MIN_GROWTH } from '../../game/data/economy'
 import { COLONISABLE, HABITABILITY } from '../../game/data/planets'
 import { BUILDING_TYPES, PLANET_TYPES, TERRAINS } from '../../game/types'
@@ -72,6 +74,24 @@ export default function ColonyRules() {
             </tbody>
           </table>
         </div>
+      </RulesSection>
+      <RulesSection title={t('rules.colonies.adjacencyTitle')}>
+        <p>{t('rules.colonies.adjacency')}</p>
+        <ul className="mt-1 list-disc pl-5">
+          {BUILDING_TYPES.flatMap((b) => {
+            const rule = ADJACENCY[b]
+            return rule ? [<li key={b}>{t('rules.colonies.adjacencyItem', { building: t(`building.${b}`), bonus: rule.bonus, next: t(`building.${rule.next}`) })}</li>] : []
+          })}
+        </ul>
+      </RulesSection>
+      <RulesSection title={t('rules.colonies.moraleTitle')}>
+        <p>
+          {t('rules.colonies.morale', {
+            base: BASE_MORALE,
+            low: Math.round(moraleOutput(0) * 100),
+            high: Math.round(moraleOutput(100) * 100),
+          })}
+        </p>
       </RulesSection>
     </div>
   )

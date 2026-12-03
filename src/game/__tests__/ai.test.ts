@@ -71,13 +71,13 @@ describe('computer rivals', () => {
     const s = createGame(options({ difficulty: 'normal' }))
     const id = rival(s)
     const withCredits = (credits: number) => contextFor({ ...s, empires: { ...s.empires, [id]: { ...s.empires[id], credits } } }, id)
-    const { attackRatio: base, warships } = AI_AGGRESSION.normal
+    const { attackRatio: base } = AI_AGGRESSION.normal
     expect(attackRatio(withCredits(0))).toBe(base)
     expect(attackRatio(withCredits(AI_BOLD_CREDITS / 2))).toBeCloseTo((base + AI_MIN_ATTACK_RATIO) / 2)
     expect(attackRatio(withCredits(AI_BOLD_CREDITS * 10))).toBe(AI_MIN_ATTACK_RATIO)
     const cap = warshipCap(withCredits(0))
     expect(warshipCap(withCredits(AI_CREDITS_PER_EXTRA_WARSHIP * 2))).toBe(cap + 2)
-    expect(warshipCap(withCredits(AI_CREDITS_PER_EXTRA_WARSHIP * 1000))).toBe(cap + warships)
+    expect(warshipCap(withCredits(AI_CREDITS_PER_EXTRA_WARSHIP * 1000))).toBe(cap + 1000)
   })
 
   it('play the same game from the same seed', () => {

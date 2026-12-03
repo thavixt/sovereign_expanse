@@ -3,7 +3,7 @@ import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
 import { hopDistances } from '../graph'
 import { findPath, fleetSpeed } from '../movement'
-import type { SystemId } from '../types'
+import type { EmpireId, Fleet, FleetId, ShipId, ShipType, SystemId } from '../types'
 import { knowledgeOf } from '../visibility'
 import { edit, homeworld, newGame, playerFleets, run, SEEDS, stepMany } from './helpers'
 
@@ -142,5 +142,69 @@ describe('fleet movement', () => {
     s = run(s, { type: 'mergeFleets', empireId: s.playerId, fleetId: fleet.id, otherFleetId: other.id })
     expect(playerFleets(s)).toHaveLength(1)
     expect(s.fleets[fleet.id].ships).toHaveLength(3)
+  })
+})
+
+describe('interception at systems', () => {
+  /** A colony-free system `x` with two neighbours `a` and `b`, and no fleets in the galaxy. */
+  function crossroads() {
+    const base = newGame()
+    const rival = base.empireOrder[1]
+    const free = (id: SystemId) => base.systems[id].planetIds.every((p) => !base.planets[p].colony)
+    const x = (Object.keys(base.systems) as SystemId[]).find((id) => free(id) && base.systems[id].neighbours.length >= 2)!
+    const [a, b] = base.systems[x].neighbours
+    return { s: edit(base, (d) => void (d.fleets = {})), x, a, b, rival }
+  }
+  const fleet = (id: string, owner: EmpireId, types: ShipType[], systemId: SystemId, path: SystemId[], progress: number): Fleet => ({
+    id: id as FleetId,
+    owner,
+    ships: types.map((type, i) => ({ id: `${id}-${i}` as ShipId, type, hull: SHIPS[type].hull })),
+    systemId,
+    path,
+    progress,
+  })
+
+  it('stops a fleet passing through a system where an armed enemy fleet is stopped', () => {
+    const { s: base, x, a, b, rival } = crossroads()
+    let s = edit(base, (d) => {
+      d.fleets['f-mine' as FleetId] = fleet('f-mine', d.playerId, ['frigate'], a, [x, b], 0.99)
+      d.fleets['f-guard' as FleetId] = fleet('f-guard', rival, ['frigate'], x, [], 0)
+    })
+    s = stepMany(s, 1)
+    expect(s.fleets['f-mine' as FleetId]).toMatchObject({ systemId: x, path: [], progress: 0 })
+    expect(s.log.find((e) => e.empireId === s.playerId && e.message.key === 'log.fleetIntercepted')?.message.params).toMatchObject({ system: x, empire: rival })
+    expect(s.log.some((e) => e.empireId === rival && e.message.key === 'log.fleetBlockaded')).toBe(true)
+    // Stopped together, they fight at the next daily update.
+    s = stepMany(s, TICKS_PER_DAY)
+    expect(s.battles[x] ?? s.battleReports.find((r) => r.systemId === x)).toBeDefined()
+  })
+
+  it('lets fleets pass an unarmed enemy, and stops both fleets crossing a system in the same tick', () => {
+    const { s: base, x, a, b, rival } = crossroads()
+    let s = edit(base, (d) => {
+      d.fleets['f-mine' as FleetId] = fleet('f-mine', d.playerId, ['frigate'], a, [x, b], 0.99)
+      d.fleets['f-scout' as FleetId] = fleet('f-scout', rival, ['scout'], x, [], 0)
+    })
+    s = stepMany(s, 1)
+    expect(s.fleets['f-mine' as FleetId].path).toEqual([b])
+
+    s = edit(base, (d) => {
+      d.fleets['f-mine' as FleetId] = fleet('f-mine', d.playerId, ['frigate'], a, [x, b], 0.99)
+      d.fleets['f-theirs' as FleetId] = fleet('f-theirs', rival, ['frigate'], b, [x, a], 0.99)
+    })
+    s = stepMany(s, 1)
+    expect(s.fleets['f-mine' as FleetId]).toMatchObject({ systemId: x, path: [] })
+    expect(s.fleets['f-theirs' as FleetId]).toMatchObject({ systemId: x, path: [] })
+  })
+
+  it('stops only the unarmed fleet when an armed and an unarmed one cross', () => {
+    const { s: base, x, a, b, rival } = crossroads()
+    let s = edit(base, (d) => {
+      d.fleets['f-mine' as FleetId] = fleet('f-mine', d.playerId, ['scout'], a, [x, b], 0.99)
+      d.fleets['f-theirs' as FleetId] = fleet('f-theirs', rival, ['frigate'], b, [x, a], 0.99)
+    })
+    s = stepMany(s, 1)
+    expect(s.fleets['f-mine' as FleetId]).toMatchObject({ systemId: x, path: [] })
+    expect(s.fleets['f-theirs' as FleetId].path).toEqual([a])
   })
 })

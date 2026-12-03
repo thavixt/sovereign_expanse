@@ -7,13 +7,13 @@ import { SHIPS } from '../data/ships'
 import { TECH_EFFECTS, TECH_TREE, TECHS, TIER_COSTS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
 import { maxDefense } from '../combat'
-import { colonyReport, empireReport, habitabilityFor, housingOf } from '../economy'
+import { colonyReport, empireReport, habitabilityFor, housingOf, moraleOutput } from '../economy'
 import { maxHull, modifiersOf, shipAttack, shipSpeed } from '../modifiers'
 import { fleetSpeed } from '../movement'
 import { deserializeGame, serializeGame } from '../save'
 import { TECH_IDS, type GameState, type PlanetId, type ShipId, type TechId } from '../types'
 import { visibleSystems } from '../visibility'
-import { edit, homeworld, newGame, playerFleets, run, stepMany } from './helpers'
+import { edit, expectedOutput, homeworld, newGame, playerFleets, run, stepMany } from './helpers'
 
 const DAY = TICKS_PER_DAY
 
@@ -59,10 +59,10 @@ describe('research projects', () => {
   it('adds the labs’ daily points and finishes the project at its cost', () => {
     let s = withLabs(newGame(), 3)
     const perDay = empireReport(s, s.playerId).research
-    expect(perDay).toBe(3 * BUILDING_OUTPUT.researchLabResearch)
+    expect(perDay).toBeCloseTo(expectedOutput(s, homeworld(s), 'researchLab', BUILDING_OUTPUT.researchLabResearch))
     s = run(s, { type: 'setResearch', empireId: s.playerId, tech: 'efficientMining' })
     s = stepMany(s, DAY * 2)
-    expect(s.empires[s.playerId].researchProgress.efficientMining).toBe(2 * perDay)
+    expect(s.empires[s.playerId].researchProgress.efficientMining).toBeCloseTo(2 * perDay)
 
     s = stepMany(s, DAY * Math.ceil(TECHS.efficientMining.cost / perDay))
     const player = s.empires[s.playerId]
@@ -98,8 +98,10 @@ describe('tech effects', () => {
 
   it('Efficient Mining and Orbital Trade raise mine and trade hub output', () => {
     const s = withTechs(base, ['efficientMining', 'orbitalTrade'])
-    expect(home(s).alloys).toBe(home(base).alloys + TECH_EFFECTS.mineBonus)
-    expect(home(s).credits).toBe(home(base).credits + TECH_EFFECTS.tradeBonus)
+    // Bonuses are output, so morale scales them too.
+    const morale = moraleOutput(home(base).morale)
+    expect(home(s).alloys).toBeCloseTo(home(base).alloys + TECH_EFFECTS.mineBonus * morale)
+    expect(home(s).credits).toBeCloseTo(home(base).credits + TECH_EFFECTS.tradeBonus * morale)
   })
 
   it('Arcology Design raises Habitat Dome housing', () => {
@@ -114,7 +116,7 @@ describe('tech effects', () => {
     expect(home(labs).jobs).toBe(5)
     const automated = withTechs(labs, ['automatedLabs'])
     expect(home(automated).jobs).toBe(3)
-    expect(home(automated).research).toBe(2 * BUILDING_OUTPUT.researchLabResearch)
+    expect(home(automated).research).toBeCloseTo(expectedOutput(automated, homeworld(automated), 'researchLab', BUILDING_OUTPUT.researchLabResearch))
   })
 
   it('Hardened Hulls strengthens new ships and the ones already built', () => {

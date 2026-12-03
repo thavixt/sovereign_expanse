@@ -1,0 +1,150 @@
+// Random events, once a day after the economy: with EVENT_CHANCE, an empire gets one of the
+// events that can happen to it right now (weighted by EVENT_WEIGHTS). Every effect is
+// immediate, so events keep no state of their own. Off when the game was started without
+// them (GameOptions.randomEvents).
+import {
+  ALLOY_CACHE,
+  BREAKTHROUGH_SHARE,
+  DERELICT_SHIP,
+  EMBEZZLEMENT_MIN_CREDITS,
+  EMBEZZLEMENT_SHARE,
+  EPIDEMIC_LOSS,
+  EPIDEMIC_MIN_POPULATION,
+  EVENT_CHANCE,
+  EVENT_GRACE_DAYS,
+  EVENT_WEIGHTS,
+  SETTLERS_POPULATION,
+  WINDFALL_CREDITS,
+} from './data/events'
+import { TICKS_PER_DAY } from './data/time'
+import { TECHS } from './data/techs'
+import { housingOf } from './economy'
+import { addResearch, researchProgress } from './research'
+import { Rng } from './rng'
+import { addFleet, coloniesOf, logEvent, newShips, withPlanet } from './state'
+import { RANDOM_EVENTS, type EmpireId, type GameState, type Planet, type RandomEvent } from './types'
+
+interface EventRule {
+  /** For an event about one colony: the colonies it could strike (none: it can't happen). */
+  colonies?: (state: GameState, empireId: EmpireId) => Planet[]
+  /** Whether it can happen at all (for events not about a colony). */
+  possible?: (state: GameState, empireId: EmpireId) => boolean
+  apply: (state: GameState, empireId: EmpireId, rng: Rng, planet: Planet | null) => GameState
+}
+
+const withEmpire = (state: GameState, empireId: EmpireId, change: Partial<GameState['empires'][EmpireId]>): GameState => ({
+  ...state,
+  empires: { ...state.empires, [empireId]: { ...state.empires[empireId], ...change } },
+})
+
+const log = (state: GameState, empireId: EmpireId, event: RandomEvent, params: Record<string, string | number>, planet: Planet | null) =>
+  logEvent(state, empireId, { key: `log.event.${event}`, params }, planet?.systemId)
+
+const RULES: Record<RandomEvent, EventRule> = {
+  oreDiscovery: {
+    colonies: (s, e) => coloniesOf(s, e).filter((p) => p.surface.some((t) => t.terrain === 'plain')),
+    apply: (s, e, rng, planet) => {
+      const plains = planet!.surface.flatMap((t, i) => (t.terrain === 'plain' ? [i] : []))
+      const tile = rng.pick(plains)
+      const surface = planet!.surface.map((t, i) => (i === tile ? { ...t, terrain: 'ore' as const } : t))
+      return log(withPlanet(s, { ...planet!, surface }), e, 'oreDiscovery', { planet: planet!.id }, planet)
+    },
+  },
+  tradeWindfall: {
+    apply: (s, e) => {
+      const amount = WINDFALL_CREDITS.base + WINDFALL_CREDITS.perColony * coloniesOf(s, e).length
+      return log(withEmpire(s, e, { credits: s.empires[e].credits + amount }), e, 'tradeWindfall', { amount }, null)
+    },
+  },
+  alloyCache: {
+    apply: (s, e) => {
+      const amount = ALLOY_CACHE.base + ALLOY_CACHE.perColony * coloniesOf(s, e).length
+      return log(withEmpire(s, e, { alloys: s.empires[e].alloys + amount }), e, 'alloyCache', { amount }, null)
+    },
+  },
+  breakthrough: {
+    possible: (s, e) => s.empires[e].researching !== null,
+    apply: (s, e) => {
+      const tech = s.empires[e].researching!
+      const points = Math.ceil(TECHS[tech].cost * BREAKTHROUGH_SHARE)
+      // Logged first: finishing the tech logs its own entry after this one.
+      return addResearch(log(s, e, 'breakthrough', { tech }, null), e, Math.min(points, TECHS[tech].cost - researchProgress(s.empires[e], tech)))
+    },
+  },
+  settlers: {
+    colonies: (s, e) => coloniesOf(s, e).filter((p) => p.colony!.population + SETTLERS_POPULATION <= housingOf(p, s.empires[e])),
+    apply: (s, e, _rng, planet) => {
+      const colony = { ...planet!.colony!, population: planet!.colony!.population + SETTLERS_POPULATION }
+      return log(withPlanet(s, { ...planet!, colony }), e, 'settlers', { planet: planet!.id }, planet)
+    },
+  },
+  derelictShip: {
+    colonies: (s, e) => coloniesOf(s, e),
+    apply: (s, e, _rng, planet) => {
+      const [ships, s1] = newShips(s, [DERELICT_SHIP], e)
+      const [, s2] = addFleet(s1, e, planet!.systemId, ships)
+      return log(s2, e, 'derelictShip', { ship: DERELICT_SHIP, planet: planet!.id }, planet)
+    },
+  },
+  epidemic: {
+    colonies: (s, e) => coloniesOf(s, e).filter((p) => p.colony!.population >= EPIDEMIC_MIN_POPULATION),
+    apply: (s, e, _rng, planet) => {
+      const colony = { ...planet!.colony!, population: planet!.colony!.population * (1 - EPIDEMIC_LOSS) }
+      return log(withPlanet(s, { ...planet!, colony }), e, 'epidemic', { planet: planet!.id }, planet)
+    },
+  },
+  meteorStrike: {
+    // Shipyards are spared, so no ship queue is ever left without one.
+    colonies: (s, e) => coloniesOf(s, e).filter((p) => p.surface.some((t) => t.building && t.building !== 'shipyard')),
+    apply: (s, e, rng, planet) => {
+      const hit = rng.pick(planet!.surface.flatMap((t, i) => (t.building && t.building !== 'shipyard' ? [i] : [])))
+      const building = planet!.surface[hit].building!
+      const surface = planet!.surface.map((t, i) => (i === hit ? { ...t, building: null, builtAt: 0 } : t))
+      return log(withPlanet(s, { ...planet!, surface }), e, 'meteorStrike', { planet: planet!.id, building }, planet)
+    },
+  },
+  embezzlement: {
+    possible: (s, e) => s.empires[e].credits >= EMBEZZLEMENT_MIN_CREDITS,
+    apply: (s, e) => {
+      const amount = Math.round(s.empires[e].credits * EMBEZZLEMENT_SHARE)
+      return log(withEmpire(s, e, { credits: s.empires[e].credits - amount }), e, 'embezzlement', { amount }, null)
+    },
+  },
+}
+
+/** The events that can happen to the empire now, each with the colonies it could strike (null: not about a colony). */
+export function possibleEvents(state: GameState, empireId: EmpireId): Map<RandomEvent, Planet[] | null> {
+  const targets = new Map<RandomEvent, Planet[] | null>()
+  for (const event of RANDOM_EVENTS) {
+    const rule = RULES[event]
+    if (rule.colonies) {
+      const colonies = rule.colonies(state, empireId)
+      if (colonies.length > 0) targets.set(event, colonies)
+    } else if (!rule.possible || rule.possible(state, empireId)) {
+      targets.set(event, null)
+    }
+  }
+  return targets
+}
+
+/** Makes `event` happen to the empire (it must be possible: see possibleEvents). */
+export function applyEvent(state: GameState, empireId: EmpireId, event: RandomEvent, rng: Rng): GameState {
+  const colonies = possibleEvents(state, empireId).get(event)
+  return RULES[event].apply(state, empireId, rng, colonies ? rng.pick(colonies) : null)
+}
+
+/** The day's random events for every empire still in the game. */
+export function dailyEvents(state: GameState): GameState {
+  if (state.options.randomEvents === false) return state
+  if (Math.floor(state.tick / TICKS_PER_DAY) < EVENT_GRACE_DAYS) return state
+  const rng = new Rng(state.rng)
+  let s = state
+  for (const empireId of state.empireOrder) {
+    if (s.empires[empireId].eliminatedAt !== null || !rng.chance(EVENT_CHANCE)) continue
+    const targets = possibleEvents(s, empireId)
+    if (targets.size === 0) continue
+    const weights = Object.fromEntries([...targets.keys()].map((e) => [e, EVENT_WEIGHTS[e]])) as Record<RandomEvent, number>
+    s = applyEvent(s, empireId, rng.weighted(weights), rng)
+  }
+  return { ...s, rng: rng.state }
+}

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { BAD_EVENTS } from '../game/data/events'
 import { dayOf } from '../game/step'
 import type { LogEntry } from '../game/types'
 import { formatMessage } from '../i18n/message'
@@ -7,7 +8,16 @@ import { useGameStore } from '../store/gameStore'
 /** How many of the player's latest log entries the open log shows. */
 const SHOWN = 6
 
-const WARNING_KEYS = new Set(['log.bankrupt', 'log.battleLost', 'log.colonyBesieged', 'log.colonyLost', 'log.battleStarted', 'log.enemyFleetArrived'])
+const WARNING_KEYS = new Set([
+  'log.bankrupt',
+  'log.battleLost',
+  'log.colonyBesieged',
+  'log.colonyLost',
+  'log.battleStarted',
+  'log.enemyFleetArrived',
+  'log.fleetIntercepted',
+  ...BAD_EVENTS.map((e) => `log.event.${e}`),
+])
 
 /**
  * The player's latest events. Collapsed, it is a small button with a badge for events not

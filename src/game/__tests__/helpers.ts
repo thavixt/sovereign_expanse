@@ -2,7 +2,9 @@ import { applyCommand, validateCommand } from '../commands'
 import { createGame } from '../setup'
 import { step as realStep, stepMany as realStepMany } from '../step'
 import { coloniesOf } from '../state'
-import type { Command, Fleet, GameOptions, GameState, Planet } from '../types'
+import { ADJACENCY } from '../data/buildings'
+import { colonyReport, hasAdjacencyBonus, moraleOutput } from '../economy'
+import type { BuildingType, Command, Fleet, GameOptions, GameState, Planet } from '../types'
 
 export const OPTIONS: GameOptions = {
   seed: 'test-seed',
@@ -11,6 +13,8 @@ export const OPTIONS: GameOptions = {
   difficulty: 'normal',
   empireName: 'Test Republic',
   empireColor: 0x38bdf8,
+  // Rule tests see only the rules: no random events (events.test.ts turns them on).
+  randomEvents: false,
 }
 
 export const newGame = (overrides: Partial<GameOptions> = {}): GameState => createGame({ ...OPTIONS, ...overrides })
@@ -43,4 +47,18 @@ export function edit(s: GameState, change: (draft: GameState) => void): GameStat
   const draft = structuredClone(s)
   change(draft)
   return draft
+}
+
+/**
+ * Expected daily output of the colony's working buildings of one type, each `base` plus its
+ * adjacency bonus, at the colony's morale (for tests of other rules, which morale and
+ * adjacency would otherwise blur).
+ */
+export function expectedOutput(s: GameState, planet: Planet, building: BuildingType, base: number): number {
+  const report = colonyReport(s, planet)
+  const total = planet.surface.reduce((sum, t, i) => {
+    if (t.building !== building || !report.working[i]) return sum
+    return sum + base + (hasAdjacencyBonus(planet, i) ? ADJACENCY[building]!.bonus : 0)
+  }, 0)
+  return total * moraleOutput(report.morale)
 }

@@ -12,6 +12,7 @@ import OptionsDialog from './OptionsDialog'
 import RulesModal from './rules/RulesModal'
 import StarfieldBackground from './StarfieldBackground'
 import SegmentedControl from './ui/SegmentedControl'
+import Toggle from './ui/Toggle'
 
 // The UI may use Math.random(); the simulation only sees the resulting seed string.
 const randomSeed = () => Math.floor(Math.random() * 36 ** 6).toString(36).padStart(6, '0')
@@ -29,6 +30,7 @@ export default function StartScreen() {
   const [rivals, setRivals] = useState(DEFAULT_RIVALS_BY_SIZE.medium)
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
   const [seed, setSeed] = useState(randomSeed)
+  const [randomEvents, setRandomEvents] = useState(true)
   // Read once when the start screen opens (quitting to the menu saves first).
   const [saved] = useState(loadSavedGame)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -36,7 +38,7 @@ export default function StartScreen() {
 
   const start = (e: React.FormEvent) => {
     e.preventDefault()
-    newGame({ seed: seed.trim() || randomSeed(), galaxySize, rivals, difficulty, empireName, empireColor })
+    newGame({ seed: seed.trim() || randomSeed(), galaxySize, rivals, difficulty, empireName, empireColor, randomEvents })
   }
 
   const label = 'mb-1.5 block text-xs font-semibold tracking-wider text-slate-400 uppercase'
@@ -165,6 +167,14 @@ export default function StartScreen() {
               {t('start.randomSeed')}
             </button>
           </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <span>
+            <span className="block text-sm text-slate-200">{t('start.randomEvents')}</span>
+            <span className="block text-xs text-slate-400">{t('start.randomEventsHint')}</span>
+          </span>
+          <Toggle checked={randomEvents} onChange={setRandomEvents} label={t('start.randomEvents')} />
         </div>
 
         <div className="flex gap-2">

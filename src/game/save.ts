@@ -20,7 +20,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 11 // 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 12 // 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -68,7 +68,8 @@ function isGameState(s: unknown): s is GameState {
     (options.rivals as number) <= MAX_RIVALS_BY_SIZE[options.galaxySize as keyof typeof MAX_RIVALS_BY_SIZE] &&
     isOneOf(DIFFICULTIES)(options.difficulty) &&
     isString(options.empireName) &&
-    isCount(options.empireColor)
+    isCount(options.empireColor) &&
+    (options.randomEvents === undefined || typeof options.randomEvents === 'boolean')
 
   const validSystem = (sys: Obj) =>
     isString(sys.name) &&
@@ -103,7 +104,8 @@ function isGameState(s: unknown): s is GameState {
         (o) => isObject(o) && isCount(o.tile) && o.tile < tiles && isOneOf(BUILDING_TYPES)(o.building) && isCount(o.daysLeft) && o.daysLeft > 0,
       ) &&
       isArrayOf(c.shipQueue, (o) => isObject(o) && isOneOf(SHIP_TYPES)(o.ship) && isCount(o.daysLeft) && o.daysLeft > 0) &&
-      (c.repeatShip === null || isOneOf(SHIP_TYPES)(c.repeatShip))
+      (c.repeatShip === null || isOneOf(SHIP_TYPES)(c.repeatShip)) &&
+      (c.rallyPoint === null || isPlanetId(c.rallyPoint))
     )
   }
 
