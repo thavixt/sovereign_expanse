@@ -778,15 +778,17 @@ Ideas, roughly in order.
 **Already built from the original roadmap:** real-time 2D fleet battles you command
 yourself, and invasions fought on the planet's surface (with one unit type a side).
 
+Commented out lines are reserved for later consideration, skip for now.
+
 1. **Late-game economy:** something worth spending a large treasury on (upgrades, rushing
-   production, administration costs for big empires), so long games keep making decisions
-   and the AI can finish its wars.
-2. **Sound and music**, especially cues for the events that pause the game.
-3. **Species and traits:** playable factions with their own bonuses and preferred planets
+production, administration costs for big empires), so long games keep making decisions
+and the AI can finish its wars.
+<!-- 2. **Sound and music**, especially cues for the events that pause the game. -->
+2. **Species and traits:** playable factions with their own bonuses and preferred planets
    (through `modifiersOf`); rivals get one each.
-4. **Diplomacy:** peace, war, trade agreements, alliances with AI empires.
-5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research.
-6. **Ground combat with unit types** instead of one tank per transport.
-7. **Building adjacency bonuses**, planet morale, random events.
-8. **Espionage and heroes/officers** who lead fleets and govern colonies.
-9. **Phone layout.**
+3. **Diplomacy:** peace, war, trade agreements, alliances with AI empires.
+<!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
+4. **Ground combat with unit types** instead of one tank per transport.
+5. **Building adjacency bonuses**, planet morale, random events.
+   <!-- 6. **Espionage and heroes/officers** who lead fleets and govern colonies. -->
+   <!-- 7. **Phone layout.** -->
