@@ -71,6 +71,12 @@ export default function GameScreen() {
         if (!gameOver) store.setSpeed(SPEED_KEYS[e.key])
       } else if (e.key === 'r' || e.key === 'R') {
         store.setResearchOpen(!store.researchOpen)
+      } else if (e.key === 'f' || e.key === 'F') {
+        store.sendSelectedFleet()
+      } else if (e.key === 'p' || e.key === 'P') {
+        store.togglePlanet()
+      } else if (e.key === 'e' || e.key === 'E') {
+        store.toggleEventLog()
       } else if (e.key === 'Escape') {
         if (store.optionsOpen) store.setOptionsOpen(false)
         else if (store.bombTargetingOpen) store.setBombTargetingOpen(false)

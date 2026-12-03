@@ -75,6 +75,7 @@ export default function EventLog() {
           type="button"
           onClick={toggleEventLog}
           aria-expanded={true}
+          title={t('log.hideHint')}
           className="rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
         >
           {t('log.hide')} <span aria-hidden="true">▾</span>

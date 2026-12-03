@@ -18,6 +18,8 @@ export interface MapInputHandlers {
   onSelect: (target: { fleetId: FleetId } | { systemId: SystemId | null }, touch: boolean) => void
   /** Right click or long press on a system. */
   onCommand: (systemId: SystemId) => void
+  /** The system under a mouse pointer changed (null: none, or the pointer left the map). */
+  onHover: (systemId: SystemId | null) => void
 }
 
 /** Attaches the listeners; returns a function that removes them. */
@@ -70,6 +72,7 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
     if (!prev) {
       const hovered = renderer.systemAt(p.x, p.y)
       renderer.hoveredSystemId = hovered
+      handlers.onHover(hovered)
       canvas.style.cursor = hovered || renderer.fleetAt(p.x, p.y) ? 'pointer' : 'default'
       return
     }
@@ -116,6 +119,7 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
 
   const onPointerLeave = () => {
     renderer.hoveredSystemId = null
+    handlers.onHover(null)
   }
   const onContextMenu = (e: Event) => e.preventDefault()
 

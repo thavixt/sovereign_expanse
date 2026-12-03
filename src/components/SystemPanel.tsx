@@ -57,6 +57,7 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
           <button
             type="button"
             onClick={() => issue({ type: 'moveFleet', empireId: game.playerId, fleetId: sendable.id, to: systemId })}
+            title={t('system.sendFleetHint')}
             className="w-full rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-500"
           >
             {t('system.sendFleet', { fleet: fleetLabel(t, sendable) })}
@@ -77,6 +78,7 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
                   <button
                     type="button"
                     onClick={() => openPlanet(pid)}
+                    title={t('system.openPlanetHint')}
                     className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-slate-800"
                   >
                     <span className="flex w-5 justify-center">

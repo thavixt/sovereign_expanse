@@ -9,6 +9,7 @@ import { isAutosaveDue, loadSettings, saveGame, saveSettings } from '../persiste
 import { arrivalMerges, newShipMerges } from '../game/autoMerge'
 import { hopDistances } from '../game/graph'
 import { coloniesOf, fleetsAt } from '../game/state'
+import { knowledgeOf } from '../game/visibility'
 import { AUTO_PAUSE_EVENTS, AUTO_PAUSE_OPTIONS, type Settings } from '../settings'
 import type { Command, FleetId, GameMessage, GameOptions, GameSpeed, GameState, PlanetId, ShipId, SystemId } from '../game/types'
 
@@ -21,6 +22,8 @@ export interface GameStore {
   selectedFleetId: FleetId | null
   /** The planet whose surface view is open. */
   selectedPlanetId: PlanetId | null
+  /** The system under the mouse pointer on the map (the F key sends the selected fleet there). */
+  hoveredSystemId: SystemId | null
   /** Dev only: draw the whole galaxy, ignoring fog of war. */
   revealMap: boolean
   /** Asks the map to centre on a system; `nonce` makes repeated requests distinct. */
@@ -62,6 +65,14 @@ export interface GameStore {
   /** `keepFleet`: keep the player's selected fleet selected (taps on touch screens). */
   selectSystem: (id: SystemId | null, keepFleet?: boolean) => void
   selectFleet: (id: FleetId | null) => void
+  setHoveredSystem: (id: SystemId | null) => void
+  /**
+   * The F key: sends the player's selected fleet to the system under the pointer, or else to
+   * the system whose panel is open. Does nothing without such a fleet or destination.
+   */
+  sendSelectedFleet: () => void
+  /** The P key: closes the open planet, or opens the planet of the selected system (or fleet). */
+  togglePlanet: () => void
   openPlanet: (id: PlanetId | null) => void
   focusSystem: (id: SystemId) => void
   toggleRevealMap: () => void
@@ -161,6 +172,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   selectedSystemId: null,
   selectedFleetId: null,
   selectedPlanetId: null,
+  hoveredSystemId: null,
   revealMap: false,
   focusRequest: null,
   notice: null,
@@ -275,6 +287,32 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   selectFleet: (id) => set({ selectedFleetId: id }),
 
   openPlanet: (id) => set({ selectedPlanetId: id }),
+
+  setHoveredSystem: (id) => {
+    if (get().hoveredSystemId !== id) set({ hoveredSystemId: id })
+  },
+
+  sendSelectedFleet: () => {
+    const { game, selectedFleetId, hoveredSystemId, selectedSystemId, issue } = get()
+    const fleet = game && selectedFleetId ? game.fleets[selectedFleetId] : undefined
+    const to = hoveredSystemId ?? selectedSystemId
+    if (!game || fleet?.owner !== game.playerId || !to) return
+    // Already there or on its way: nothing to do.
+    if ((fleet.path.at(-1) ?? fleet.systemId) === to) return
+    issue({ type: 'moveFleet', empireId: game.playerId, fleetId: fleet.id, to })
+  },
+
+  togglePlanet: () => {
+    const { game, selectedPlanetId, selectedSystemId, selectedFleetId, revealMap } = get()
+    if (selectedPlanetId) return set({ selectedPlanetId: null })
+    const fleet = game && selectedFleetId ? game.fleets[selectedFleetId] : undefined
+    const systemId = selectedSystemId ?? fleet?.systemId
+    if (!game || !systemId) return
+    // As in the system panel: an uncharted system's planet isn't known yet.
+    if (!revealMap && knowledgeOf(game.empires[game.playerId], systemId) === 'unknown') return
+    const planetId = game.systems[systemId].planetIds[0]
+    if (planetId) set({ selectedPlanetId: planetId })
+  },
 
   focusSystem: (id) => set({ focusRequest: { systemId: id, nonce: (get().focusRequest?.nonce ?? 0) + 1 } }),
 

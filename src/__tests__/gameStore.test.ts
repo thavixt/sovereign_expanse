@@ -90,3 +90,43 @@ describe('selection', () => {
     expect(useGameStore.getState().selectedFleetId).toBeNull()
   })
 })
+
+describe('keyboard actions', () => {
+  it('F sends the selected fleet to the hovered system, or else to the open system panel', () => {
+    useGameStore.getState().newGame(options)
+    const game = useGameStore.getState().game!
+    const fleet = Object.values(game.fleets).find((f) => f.owner === game.playerId)!
+    const [a, b] = game.systems[fleet.systemId].neighbours
+    const destination = () => {
+      const f = useGameStore.getState().game!.fleets[fleet.id]
+      return f.path.at(-1) ?? f.systemId
+    }
+    useGameStore.setState({ selectedFleetId: fleet.id, selectedSystemId: a, hoveredSystemId: b ?? a })
+    useGameStore.getState().sendSelectedFleet()
+    expect(destination()).toBe(b ?? a)
+    useGameStore.setState({ hoveredSystemId: null })
+    useGameStore.getState().sendSelectedFleet()
+    expect(destination()).toBe(a)
+    // No fleet selected: nothing happens.
+    useGameStore.setState({ selectedFleetId: null, hoveredSystemId: fleet.systemId })
+    useGameStore.getState().sendSelectedFleet()
+    expect(destination()).toBe(a)
+  })
+
+  it('P opens and closes the planet of the selected system, never an uncharted one', () => {
+    useGameStore.getState().newGame(options)
+    const game = useGameStore.getState().game!
+    const home = Object.values(game.planets).find((p) => p.colony?.owner === game.playerId)!
+    useGameStore.setState({ selectedSystemId: home.systemId, selectedPlanetId: null })
+    useGameStore.getState().togglePlanet()
+    expect(useGameStore.getState().selectedPlanetId).toBe(home.id)
+    useGameStore.getState().togglePlanet()
+    expect(useGameStore.getState().selectedPlanetId).toBeNull()
+
+    const player = game.empires[game.playerId]
+    const uncharted = Object.keys(game.systems).find((id) => !(id in player.knowledge))!
+    useGameStore.setState({ selectedSystemId: uncharted as typeof home.systemId })
+    useGameStore.getState().togglePlanet()
+    expect(useGameStore.getState().selectedPlanetId).toBeNull()
+  })
+})

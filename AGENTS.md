@@ -637,7 +637,10 @@ inline in logic.
 - **Top bar:** empire name (centres on the homeworld), the day, credits, alloys, research
   per day and the current project, speed controls (pause, 1×, 2×, 4×), Options, Main menu
   (and Results after the game ends). Keys (in `GameScreen`): Space pauses or resumes at the
-  last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, Esc
+  last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, F
+  sends the selected fleet to the system under the mouse pointer (or else the open system
+  panel's; `sendSelectedFleet`, fed by the map's `onHover`), P opens or closes the planet of
+  the selected system or fleet (`togglePlanet`), E opens or closes the event log, Esc
   closes the topmost panel. Keys are ignored while typing or with Ctrl / Alt / Cmd held,
   and speed keys do nothing once the game is over.
 - **System panel** (side): the selected system's planets (click one to open it) and the

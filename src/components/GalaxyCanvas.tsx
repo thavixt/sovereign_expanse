@@ -48,6 +48,7 @@ export default function GalaxyCanvas() {
               issue({ type: 'moveFleet', empireId: game.playerId, fleetId: fleet.id, to: systemId })
             }
           },
+          onHover: (systemId) => useGameStore.getState().setHoveredSystem(systemId),
         })
         const onTick = () => {
           // The "Sharp graphics" option (or a move to a screen of another density) changed.
