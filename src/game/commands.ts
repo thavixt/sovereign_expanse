@@ -313,6 +313,7 @@ function apply(state: GameState, cmd: Command): GameState {
         repeatShip: null,
         rallyPoint: null,
         defense: BASE_DEFENSE,
+        unrest: 0,
       }
       s = withPlanet(s, { ...planet, colony })
       return logEvent(s, cmd.empireId, { key: 'log.colonyFounded', params: { planet: planet.id } }, planet.systemId)

@@ -51,6 +51,11 @@ function chooseBuilding(ctx: AiContext, planet: Planet): BuildingType | null {
   const freeWorkers = report.workers - report.jobs - queuedJobs
 
   if (ctx.threatened.has(planet.systemId) && count('defenseBattery') < AI_BATTERIES_WHEN_THREATENED) return 'defenseBattery'
+  // Unrest (low morale): a Defense Battery cheers people up, room to grow even more.
+  if (colony.unrest > 0) {
+    if (count('defenseBattery') === 0) return 'defenseBattery'
+    if (report.moraleFactors.some((f) => f.reason === 'crowded')) return 'habitatDome'
+  }
   if (income.credits < AI_MIN_INCOME) return 'tradeHub'
   if (freeWorkers <= 0) return colony.population >= report.housing - 0.5 ? 'habitatDome' : null
   const colonies = ctx.colonies.length

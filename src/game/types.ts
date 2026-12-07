@@ -128,6 +128,8 @@ export interface Colony {
   rallyPoint: PlanetId | null
   /** Current planetary defense (max: BASE_DEFENSE + staffed Defense Batteries). At 0 with an enemy fleet present, the colony is besieged. */
   defense: number
+  /** Days of unrest (see unrest.ts): rises while morale is low, falls otherwise. Long unrest can end in secession. */
+  unrest: number
 }
 
 export interface Planet {

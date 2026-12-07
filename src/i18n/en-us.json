@@ -161,6 +161,10 @@
     "adjacencyRule": "+{{bonus}} next to a {{next}}",
     "morale": "Morale",
     "moraleValue": "{{value}} ({{output}}% output)",
+    "unrest_one": "Unrest: {{count}} day. After {{days}} days the colony may break away.",
+    "unrest_other": "Unrest: {{count}} days. After {{days}} days the colony may break away.",
+    "unrestSecession": "Unrest: {{count}} days. The colony may break away any day now!",
+    "unrestHint": "Unrest grows while morale is below {{morale}}. A staffed Defense Battery, room to grow or one of your warships in orbit helps.",
     "legend": "Legend",
     "population": "Population",
     "populationValue": "{{pop}} / {{cap}}M",
@@ -295,6 +299,9 @@
     "siegeBegun": "The defenses of {{planet}} are down. Troop Transports can invade.",
     "colonyCaptured": "Captured {{planet}} ({{troops}} troops against {{defenders}}). {{survivors}} troops survived and crew {{transports}} Troop Transports again.",
     "colonyLost": "{{planet}} was captured by invaders!",
+    "colonyUnrest": "Unrest is spreading on {{planet}}. If it lasts {{days}} days, the colony may break away.",
+    "colonySeceded": "{{planet}} has broken away and joined {{empire}}!",
+    "colonyDefected": "{{planet}} has broken away from {{empire}} and joined us.",
     "invasionFailed": "The invasion of {{planet}} failed ({{troops}} troops against {{defenders}}).",
     "invasionRepelled": "Invaders were repelled from {{planet}}.",
     "viewReport": "View battle report",
@@ -498,7 +505,8 @@
       "adjacency": "Some buildings work better side by side (diagonals don't count). A building with at least one such neighbour gets its bonus once, marked ✦ on the surface:",
       "adjacencyItem": "{{building}}: +{{bonus}} next to a {{next}}",
       "moraleTitle": "Morale",
-      "morale": "Every colony has a morale from 0 to 100, starting at {{base}}. Being the capital, room to grow and Defense Batteries raise it; overcrowding, people without work, enemy warships in orbit, sieges and an empire too large to govern lower it. Morale scales what the colony's buildings produce, from {{low}}% at 0 to {{high}}% at 100 (defense isn't affected). Open its line in the planet view to see why a colony feels as it does."
+      "morale": "Every colony has a morale from 0 to 100, starting at {{base}}. Being the capital, room to grow and Defense Batteries raise it; overcrowding, people without work, enemy warships in orbit, sieges and an empire too large to govern lower it. Morale scales what the colony's buildings produce, from {{low}}% at 0 to {{high}}% at 100 (defense isn't affected). Open its line in the planet view to see why a colony feels as it does.",
+      "unrest": "A colony whose morale stays below {{morale}} falls into unrest (you are warned after {{warning}} days). After {{days}} days of unrest it may break away and join another empire: one with warships in its system, or else the nearest. Your homeworld never breaks away, and your own warships in orbit hold a colony. Unrest is part of random events."
     },
     "fleets": {
       "exploreTitle": "Exploring",

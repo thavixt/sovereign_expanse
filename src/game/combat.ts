@@ -661,6 +661,7 @@ function settleInvasion(state: GameState, fleetId: FleetId, planetId: PlanetId, 
       repeatShip: null,
       rallyPoint: null,
       defense: 0,
+      unrest: 0,
     }
     s = withPlanet(s, { ...planet, colony: captured })
     s = logEvent(s, attacker, { key: 'log.colonyCaptured', params }, planet.systemId)

@@ -15,7 +15,7 @@ export const AUTO_PAUSE_EVENTS: Record<AutoPauseOption, readonly string[]> = {
   enemyFleetArrived: ['log.enemyFleetArrived'],
   battleStarted: ['log.battleStarted', 'log.laneBattleStarted'],
   colonyBesieged: ['log.colonyBesieged'],
-  colonyLost: ['log.colonyLost'],
+  colonyLost: ['log.colonyLost', 'log.colonySeceded'],
   techResearched: ['log.techResearched'],
   randomEvent: RANDOM_EVENTS.map((event) => `log.event.${event}`),
 }

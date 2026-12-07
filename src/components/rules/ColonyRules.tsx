@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ADJACENCY, BUILDING_OUTPUT, BUILDINGS } from '../../game/data/buildings'
 import { BASE_MORALE } from '../../game/data/morale'
+import { SECESSION_DAYS, UNREST_MORALE, UNREST_WARNING_DAYS } from '../../game/data/unrest'
 import { moraleOutput } from '../../game/economy'
 import { GROWTH_RATE, MIN_GROWTH } from '../../game/data/economy'
 import { COLONISABLE, HABITABILITY } from '../../game/data/planets'
@@ -92,6 +93,7 @@ export default function ColonyRules() {
             high: Math.round(moraleOutput(100) * 100),
           })}
         </p>
+        <p className="mt-2">{t('rules.colonies.unrest', { morale: UNREST_MORALE, warning: UNREST_WARNING_DAYS, days: SECESSION_DAYS })}</p>
       </RulesSection>
     </div>
   )

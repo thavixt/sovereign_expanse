@@ -119,6 +119,19 @@ what they can spend.
   (selects its fleet) or the research panel (breakthrough). Credit and alloy events have
   none. Continue (or Space) closes it and resumes; ✕, Esc or a click outside closes it
   and stays paused.
+- **Unrest and secession** (`unrest.ts`, numbers in `data/unrest.ts`; part of random
+  events, so off with them): `Colony.unrest` counts days of unrest. Each day after the
+  events, it rises by 1 while the colony's morale is below `UNREST_MORALE` (20) and falls
+  by `UNREST_RECOVERY` (2) otherwise. Reaching `UNREST_WARNING_DAYS` (30) logs
+  `log.colonyUnrest` (a warning). From `SECESSION_DAYS` (60) on, it breaks away with a
+  `SECESSION_CHANCE` (5%) a day, unless it is its owner's homeworld or an armed fleet of
+  its owner is stopped there (`canSecede`). It joins the empire with an armed fleet in its
+  system, or else the nearest one by lanes (`secessionTarget`), keeping its population and
+  buildings; queues, orders, defense and unrest are reset (`secede`; `log.colonySeceded`,
+  a warning that counts as "A colony is lost" for auto-pause, and `log.colonyDefected`).
+  The planet view shows the player's unrest under morale. In AI games it is rare (0–3
+  secessions in 1,500 days), since the AI answers unrest with a Defense Battery, then a
+  Habitat Dome. The plan for more events is in `docs/EVENTS.md`.
 
 ### Fleets and sight
 
@@ -351,7 +364,8 @@ A fifth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
   - It always has a research project (`AI_RESEARCH_ORDER`), chosen again the day one is
     finished.
   - It builds one building per colony at a time, in this priority: Defense Batteries when
-    an enemy is near; a Trade Hub when income is thin; a Research Lab per colony; Trade
+    an enemy is near; for a colony in unrest, a Defense Battery if it has none, else a
+    Habitat Dome if crowded; a Trade Hub when income is thin; a Research Lab per colony; Trade
     Hub or Mine by whichever of credits and alloys is short (`AI_ALLOYS_PER_CREDIT`); more
     Shipyards at big colonies once it has 3+ colonies (2 in all, `AI_SHIPYARDS_RICH` (4)
     with `AI_RUSH_CREDITS` in hand); Habitat Domes when full. It puts a building where it
@@ -853,16 +867,17 @@ src/
     types.ts               // ids, GameState, Empire, StarSystem, Planet, Fleet, Ship, Command, GameMessage
     rng.ts                 // seeded PRNG (mulberry32)
     data/                  // buildings (and adjacency), ships, techs, planet types, morale, random
-                           // events, AI tuning, name syllables (constants)
+                           // events, unrest, AI tuning, name syllables (constants)
     galaxy/                // generate.ts (stars, planets, surfaces), lanes.ts, names.ts
     setup.ts               // createGame(options) => GameState, homeworld placement
     graph.ts               // hyperlane graph helpers (hop distances, systems in range)
     state.ts               // immutable-update helpers: withPlanet/withFleet, logEvent, ids, fleetsAt
     commands.ts            // validateCommand, applyCommand
-    step.ts                // step(state): movement; daily combat, economy, random events, AI (runAi)
+    step.ts                // step(state): movement; daily combat, economy, random events, unrest, AI (runAi)
     economy.ts             // colonyReport/empireReport (morale, adjacency, administration), daily
                            // production, growth, queues, rush costs, bankruptcy
     events.ts              // random events: dailyEvents, possibleEvents, applyEvent
+    unrest.ts              // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
     movement.ts            // fleet movement, pathfinding (A*), interception, enemy arrival log entries
     combat.ts              // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
     research.ts            // projects and queue, daily points (addResearch), researchBlocker

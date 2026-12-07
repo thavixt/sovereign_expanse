@@ -6,6 +6,7 @@ import { PLANET_COLORS } from '../game/data/planets'
 import { maxDefense } from '../game/combat'
 import { validateCommand } from '../game/commands'
 import { BASE_MORALE } from '../game/data/morale'
+import { SECESSION_DAYS, UNREST_MORALE } from '../game/data/unrest'
 import { colonyReport, habitabilityFor, moraleOutput } from '../game/economy'
 import { isBesieged } from '../game/state'
 import type { Command, PlanetId } from '../game/types'
@@ -183,6 +184,12 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
                         ))}
                       </ul>
                     </details>
+                    {mine && colony.unrest > 0 && (
+                      <p className={`text-sm sm:col-span-2 ${colony.unrest >= SECESSION_DAYS ? 'text-red-300' : 'text-amber-300'}`}>
+                        {t(colony.unrest >= SECESSION_DAYS ? 'planet.unrestSecession' : 'planet.unrest', { count: colony.unrest, days: SECESSION_DAYS })}
+                        <span className="block text-xs text-slate-400">{t('planet.unrestHint', { morale: UNREST_MORALE })}</span>
+                      </p>
+                    )}
                     {isBesieged(game, planet) && <p className="text-sm text-red-300 sm:col-span-2">{t('planet.besieged')}</p>}
                     <div className={`${stat} sm:col-span-2`}>
                       <span className="text-slate-400">{t('planet.output')}</span>
