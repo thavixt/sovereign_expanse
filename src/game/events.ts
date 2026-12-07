@@ -16,6 +16,7 @@ import {
   SETTLERS_POPULATION,
   SOLAR_FLARE_DAMAGE,
   MUTINY_MIN_LANES,
+  RUINS_CREDITS,
   WINDFALL_CREDITS,
 } from './data/events'
 import { TICKS_PER_DAY } from './data/time'
@@ -106,6 +107,16 @@ const RULES: Record<RandomEvent, EventRule> = {
       const building = planet!.surface[hit].building!
       const surface = planet!.surface.map((t, i) => (i === hit ? { ...t, building: null, builtAt: 0 } : t))
       return log(withPlanet(s, { ...planet!, surface }), e, 'meteorStrike', { planet: planet!.id, building }, planet)
+    },
+  },
+  ancientRuins: {
+    colonies: (s, e) => coloniesOf(s, e).filter((p) => p.surface.some((t) => t.terrain === 'rough')),
+    apply: (s, e, rng, planet) => {
+      const rough = planet!.surface.flatMap((t, i) => (t.terrain === 'rough' ? [i] : []))
+      const tile = rng.pick(rough)
+      const surface = planet!.surface.map((t, i) => (i === tile ? { ...t, terrain: 'plain' as const } : t))
+      const s1 = withEmpire(withPlanet(s, { ...planet!, surface }), e, { credits: s.empires[e].credits + RUINS_CREDITS })
+      return log(s1, e, 'ancientRuins', { planet: planet!.id, amount: RUINS_CREDITS }, planet)
     },
   },
   merchant: {

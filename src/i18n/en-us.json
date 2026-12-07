@@ -284,7 +284,8 @@
       "embezzlement": "Corrupt officials vanished with {{amount}} credits from the treasury.",
       "merchant": "A merchant ship has docked at {{planet}} with an offer.",
       "solarFlare": "The star of {{system}} flared up and scorched every ship in the system.",
-      "mutiny": "Far from home, the crew of a {{ship}} mutinied and deserted with their ship."
+      "mutiny": "Far from home, the crew of a {{ship}} mutinied and deserted with their ship.",
+      "ancientRuins": "Ancient ruins were dug out of the rough ground of {{planet}}. The site is cleared for building, and relics fetched {{amount}} credits."
     },
     "merchantDeal": {
       "ship": "Bought a {{ship}} from the merchant at {{planet}} for {{credits}} credits.",
@@ -496,7 +497,7 @@
       "rushTitle": "Rush buying",
       "rush": "Short of time but not of credits? The ⚡ button next to the item at the front of a colony's construction or shipyard queue finishes it at the next daily update. It costs {{factor}}× the item's price (credits plus alloys) for the share of its days you skip, paid in credits. Rushing isn't refunded if you cancel.",
       "eventsTitle": "Random events",
-      "events": "From day {{grace}} on, something unexpected happens to each empire about once every {{days}} days: a merchant windfall, a salvaged alloy cache, a research breakthrough, settlers, an ore discovery, a derelict warship or a merchant with a deal for you (a ship, or alloys bought or sold, for a limited time), but also epidemics, meteor strikes, embezzling officials, solar flares that scorch the ships in a system, and mutinies in fleets far from home. Rivals get them too. When one strikes you, the game pauses and shows what happened, with a button to the planet, ship or research it touched (an option). You can switch them off when starting a new game."
+      "events": "From day {{grace}} on, something unexpected happens to each empire about once every {{days}} days: a merchant windfall, a salvaged alloy cache, a research breakthrough, settlers, an ore discovery, ancient ruins that clear rough ground, a derelict warship or a merchant with a deal for you (a ship, or alloys bought or sold, for a limited time), but also epidemics, meteor strikes, embezzling officials, solar flares that scorch the ships in a system, and mutinies in fleets far from home. Rivals get them too. When one strikes you, the game pauses and shows what happened, with a button to the planet, ship or research it touched (an option). You can switch them off when starting a new game."
     },
     "colonies": {
       "populationTitle": "Population",
@@ -697,7 +698,8 @@
       "embezzlement": "Embezzlement",
       "merchant": "A Merchant Calls",
       "solarFlare": "Solar Flare",
-      "mutiny": "Mutiny"
+      "mutiny": "Mutiny",
+      "ancientRuins": "Ancient Ruins"
     },
     "showPlanet": "Show {{planet}}",
     "showFleet": "Show the fleet",

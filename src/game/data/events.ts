@@ -21,6 +21,7 @@ export const EVENT_WEIGHTS: Record<RandomEvent, number> = {
   merchant: 3,
   solarFlare: 2,
   mutiny: 2,
+  ancientRuins: 2,
 }
 
 /** Events shown as warnings in the event log. */
@@ -48,6 +49,9 @@ export const SOLAR_FLARE_DAMAGE = 0.3
 
 /** Mutiny: a ship deserts from a fleet of at least two ships this many lanes or more from every colony of its empire. */
 export const MUTINY_MIN_LANES = 3
+
+/** Ancient ruins: a rough tile is cleared (becomes plain) and these credits are found. */
+export const RUINS_CREDITS = 60
 
 /** Merchants: a ship costs this many times its credits + alloys, in credits. */
 export const MERCHANT_SHIP_MARKUP = 1.5

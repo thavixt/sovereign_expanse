@@ -11,6 +11,7 @@ import {
   SETTLERS_POPULATION,
   SOLAR_FLARE_DAMAGE,
   MUTINY_MIN_LANES,
+  RUINS_CREDITS,
   WINDFALL_CREDITS,
 } from '../data/events'
 import { SHIPS } from '../data/ships'
@@ -136,5 +137,18 @@ describe('random events', () => {
     expect(after.fleets['away' as FleetId].ships).toHaveLength(1)
     expect(after.empires[s.playerId].shipsLost).toBe(s.empires[s.playerId].shipsLost + 1)
     expect(after.log.at(-1)!.message).toEqual({ key: 'log.event.mutiny', params: { fleet: 'away', ship: 'frigate' } })
+  })
+
+  it('uncovers ruins on rough ground: a buildable tile and credits', () => {
+    const base = newGame()
+    const home = homeworld(base)
+    const rough = home.surface.filter((t) => t.terrain === 'rough').length
+    const s = rough > 0 ? base : edit(base, (d) => void (d.planets[home.id].surface.find((t) => !t.building)!.terrain = 'rough'))
+    const before = s.planets[home.id].surface.filter((t) => t.terrain === 'rough').length
+    const after = apply(s, 'ancientRuins')
+    expect(after.planets[home.id].surface.filter((t) => t.terrain === 'rough')).toHaveLength(before - 1)
+    expect(after.empires[s.playerId].credits).toBe(s.empires[s.playerId].credits + RUINS_CREDITS)
+    const flat = edit(s, (d) => d.planets[home.id].surface.forEach((t) => void (t.terrain === 'rough' && (t.terrain = 'plain'))))
+    expect(possibleEvents(flat, s.playerId).has('ancientRuins')).toBe(false)
   })
 })

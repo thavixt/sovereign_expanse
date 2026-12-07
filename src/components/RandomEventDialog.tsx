@@ -18,6 +18,7 @@ const EVENT_ICON: Record<RandomEvent, string> = {
   merchant: '🛒',
   solarFlare: '☀️',
   mutiny: '🏴',
+  ancientRuins: '🏛️',
 }
 
 /**
