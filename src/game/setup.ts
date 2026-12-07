@@ -16,6 +16,7 @@ import { generateGalaxy, generateSurface, type Galaxy } from './galaxy/generate'
 import { generateName } from './galaxy/names'
 import { hopDistances } from './graph'
 import { Rng, seedFromString } from './rng'
+import { TEMPERAMENTS } from './data/diplomacy'
 import { emptyMemory } from './ai/memory'
 import { addFleet, newShips } from './state'
 import { EMPIRE_TITLES, type Empire, type EmpireId, type GameOptions, type GameState, type Planet, type SystemId, type Tile } from './types'
@@ -108,6 +109,8 @@ export function createGame(rawOptions: GameOptions): GameState {
   const usedNames = new Set(Object.values(galaxy.systems).map((s) => s.name))
   const titles = rng.shuffle(EMPIRE_TITLES)
   const rivalColors = rng.shuffle(EMPIRE_COLORS.filter((c) => c !== options.empireColor))
+  // Rivals' temperaments from a stream of their own, so the rest of the galaxy is as before.
+  const temperaments = new Rng(seedFromString(`${options.seed}:temperament`))
   const empires: Record<EmpireId, Empire> = {}
   const empireOrder: EmpireId[] = []
 
@@ -124,6 +127,7 @@ export function createGame(rawOptions: GameOptions): GameState {
       color: isPlayer ? options.empireColor : rivalColors[i - 1],
       isPlayer,
       pirate: false,
+      temperament: isPlayer ? 'balanced' : temperaments.pick(TEMPERAMENTS),
       homeSystemId,
       credits: START_CREDITS,
       alloys: START_ALLOYS,
@@ -177,6 +181,7 @@ export function createGame(rawOptions: GameOptions): GameState {
     pirates: {},
     rememberedOrders: {},
     relations: {},
+    proposals: [],
     ai: Object.fromEntries(empireOrder.filter((id) => !empires[id].isPlayer).map((id) => [id, emptyMemory()])),
   }
   for (const id of empireOrder) {

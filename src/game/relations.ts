@@ -12,13 +12,13 @@ export const relationOf = (state: Pick<GameState, 'relations'>, a: EmpireId, b: 
 export const diplomacyOn = (state: Pick<GameState, 'options'>): boolean => state.options.diplomacy === true
 
 /**
- * Whether two empires fight: always with diplomacy off or with the pirates; otherwise if
- * they are at war, or (in this stage) haven't met yet.
+ * Whether two empires fight: always with diplomacy off or with the pirates; otherwise only
+ * while at war (empires that haven't met are at peace).
  */
 export function atWar(state: Pick<GameState, 'options' | 'relations' | 'empires'>, a: EmpireId, b: EmpireId): boolean {
   if (a === b) return false
   if (!diplomacyOn(state) || state.empires[a]?.pirate || state.empires[b]?.pirate) return true
-  return (relationOf(state, a, b)?.status ?? 'war') === 'war'
+  return relationOf(state, a, b)?.status === 'war'
 }
 
 /** Records a battle between empires at war (for war-weariness): `lastBattle` of every pair among them that has met. */

@@ -8,6 +8,7 @@ import { dailyCombat, engageOnLanes } from './combat'
 import { TICKS_PER_DAY } from './data/time'
 import { dailyEconomy } from './economy'
 import { dailyEvents } from './events'
+import { expireProposals } from './diplomacy'
 import { expireOffers } from './merchants'
 import { moveFleets } from './movement'
 import { dailyPirates } from './pirates'
@@ -40,7 +41,7 @@ export function step(
   s = engageOnLanes(state, moveFleets(s))
   if (s.tick % TICKS_PER_DAY === 0) {
     s = dailyCombat(s, tacticalEmpire)
-    s = restoreOrders(dailyUnrest(dailyEvents(expireOffers(dailyEconomy(s)))))
+    s = restoreOrders(dailyUnrest(dailyEvents(expireProposals(expireOffers(dailyEconomy(s))))))
     s = checkVictory(updateVisibility(s))
     s = dailyPirates(runAi(s, aiControls, groundEmpire))
   }

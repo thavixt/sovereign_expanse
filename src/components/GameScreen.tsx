@@ -17,6 +17,7 @@ import GroundBattleView from './battle/GroundBattleView'
 import { isWaiting } from '../game/step'
 import AtomicBombDialog from './AtomicBombDialog'
 import RandomEventDialog from './RandomEventDialog'
+import ProposalDialog from './ProposalDialog'
 import TacticalBattleView from './battle/TacticalBattleView'
 import PlanetView from './PlanetView'
 import SystemPanel from './SystemPanel'
@@ -45,6 +46,7 @@ export default function GameScreen() {
   const optionsOpen = useGameStore((s) => s.optionsOpen)
   const bombTargetingOpen = useGameStore((s) => s.bombTargetingOpen)
   const randomEventId = useGameStore((s) => s.randomEventId)
+  const proposalId = useGameStore((s) => s.proposalId)
   const pendingBattle = useGameStore((s) => s.game?.pendingBattles[0] ?? null)
   const pendingInvasion = useGameStore((s) => s.game?.pendingInvasions[0] ?? null)
 
@@ -73,6 +75,7 @@ export default function GameScreen() {
         e.preventDefault()
         // With a random event shown, Space closes it and resumes.
         if (store.randomEventId !== null) store.closeRandomEvent(true)
+        else if (store.proposalId !== null) store.closeProposal(true)
         else if (!gameOver) store.togglePause()
       } else if (e.key in SPEED_KEYS) {
         if (!gameOver) store.setSpeed(SPEED_KEYS[e.key])
@@ -88,6 +91,7 @@ export default function GameScreen() {
         store.toggleEventLog()
       } else if (e.key === 'Escape') {
         if (store.randomEventId !== null) store.closeRandomEvent(false)
+        else if (store.proposalId !== null) store.closeProposal(false)
         else if (store.optionsOpen) store.setOptionsOpen(false)
         else if (store.bombTargetingOpen) store.setBombTargetingOpen(false)
         else if (store.researchOpen) store.setResearchOpen(false)
@@ -126,6 +130,7 @@ export default function GameScreen() {
       {optionsOpen && <OptionsDialog />}
       {bombTargetingOpen && <AtomicBombDialog />}
       {randomEventId !== null && <RandomEventDialog key={randomEventId} entryId={randomEventId} />}
+      {randomEventId === null && proposalId !== null && <ProposalDialog key={proposalId} proposalId={proposalId} />}
       {pendingBattle && <TacticalBattleView key={pendingBattle} systemId={pendingBattle} />}
       {!pendingBattle && pendingInvasion && (
         <GroundBattleView key={`${pendingInvasion.fleetId}-${pendingInvasion.planetId}`} invasion={pendingInvasion} />

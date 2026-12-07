@@ -201,6 +201,8 @@ export interface Empire {
   isPlayer: boolean
   /** The pirates' pseudo-empire (see data/pirates.ts): it owns raiders, never colonies, and is not in `empireOrder`. */
   pirate: boolean
+  /** A computer rival's temperament (diplomacy): it shifts attitudes and readiness for war. */
+  temperament: Temperament
   homeSystemId: SystemId
   credits: number
   alloys: number
@@ -376,9 +378,13 @@ export interface GameState {
   rememberedOrders: Record<PlanetId, Partial<Record<EmpireId, RememberedOrders>>>
   /** Relations between empires that have met, by pair (`pairKey` in relations.ts). */
   relations: Record<string, Relation>
+  /** Offers from computer rivals to the player, waiting for an answer. */
+  proposals: Proposal[]
 }
 
 export type RelationStatus = 'war' | 'peace'
+
+export type Temperament = 'aggressive' | 'balanced' | 'peaceful'
 
 /** How two empires stand (see relations.ts, diplomacy.ts). */
 export interface Relation {
@@ -391,6 +397,26 @@ export interface Relation {
   lastBattle: number | null
   /** Colonies each has taken from the other in the current war, by taker. */
   captured: Partial<Record<EmpireId, number>>
+  /** The peace is a signed treaty (not just never having fought): breaking it is a betrayal. */
+  treaty: boolean
+  /** Who declared the current war (null: at peace, or at war since they met). */
+  declaredBy: EmpireId | null
+  /** Tick their last war ended (null: never). */
+  warEndedAt: number | null
+  /** Peace treaties broken between them: who broke one, and when. */
+  broken: { by: EmpireId; tick: number }[]
+  /** Tick one of them last offered peace (computer rivals wait a while before offering again). */
+  lastProposal: number | null
+}
+
+/** A computer rival's offer to the player, waiting for an answer (see diplomacy.ts). */
+export interface Proposal {
+  id: number
+  from: EmpireId
+  to: EmpireId
+  kind: 'peace'
+  /** Tick it lapses unanswered. */
+  expiresAt: number
 }
 
 /** A lost colony's shipyard orders, kept for its former owner. */
@@ -482,5 +508,7 @@ export type Command =
   | { type: 'declareWar'; empireId: EmpireId; target: EmpireId }
   /** Offers peace to an empire it is at war with; a computer rival answers at once. */
   | { type: 'proposePeace'; empireId: EmpireId; target: EmpireId }
+  /** The player's answer to a computer rival's offer. */
+  | { type: 'answerProposal'; empireId: EmpireId; proposalId: number; accept: boolean }
 
 export type CommandType = Command['type']

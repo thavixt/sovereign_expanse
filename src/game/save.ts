@@ -1,6 +1,7 @@
 // Save-game format: versioned JSON of the whole GameState. Pure: storage lives in
 // src/persistence.ts. Loading validates the structure and every id reference, so a damaged
 // or outdated save is ignored rather than crashing the game later.
+import { TEMPERAMENTS } from './data/diplomacy'
 import { MAX_RIVALS_BY_SIZE, MIN_RIVALS } from './data/empires'
 import { PLANET_SIZE_SIDE } from './data/planets'
 import {
@@ -21,7 +22,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 17 // 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 18 // 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -118,6 +119,7 @@ function isGameState(s: unknown): s is GameState {
     isCount(e.color) &&
     typeof e.isPlayer === 'boolean' &&
     typeof e.pirate === 'boolean' &&
+    isOneOf(TEMPERAMENTS)(e.temperament) &&
     isSystemId(e.homeSystemId) &&
     isNumber(e.credits) &&
     isNumber(e.alloys) &&
@@ -250,9 +252,18 @@ function isGameState(s: unknown): s is GameState {
         (r.truceUntil === null || isCount(r.truceUntil)) &&
         (r.lastBattle === null || isCount(r.lastBattle)) &&
         isObject(r.captured) &&
-        Object.entries(r.captured).every(([id, n]) => (id === a || id === b) && isCount(n))
+        Object.entries(r.captured).every(([id, n]) => (id === a || id === b) && isCount(n)) &&
+        typeof r.treaty === 'boolean' &&
+        (r.declaredBy === null || r.declaredBy === a || r.declaredBy === b) &&
+        (r.warEndedAt === null || isCount(r.warEndedAt)) &&
+        isArrayOf(r.broken, (x) => isObject(x) && (x.by === a || x.by === b) && isCount(x.tick)) &&
+        (r.lastProposal === null || isCount(r.lastProposal))
       )
     }) &&
+    isArrayOf(
+      s.proposals,
+      (p) => isObject(p) && isCount(p.id) && isEmpireId(p.from) && isEmpireId(p.to) && p.kind === 'peace' && isCount(p.expiresAt),
+    ) &&
     isObject(s.rememberedOrders) &&
     Object.entries(s.rememberedOrders).every(
       ([id, byEmpire]) =>

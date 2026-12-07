@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ColonyRules from './ColonyRules'
 import CombatRules from './CombatRules'
+import DiplomacyRules from './DiplomacyRules'
 import ControlsRules from './ControlsRules'
 import EconomyRules from './EconomyRules'
 import FleetRules from './FleetRules'
@@ -15,6 +16,7 @@ const TABS = {
   colonies: ColonyRules,
   fleets: FleetRules,
   combat: CombatRules,
+  diplomacy: DiplomacyRules,
   controls: ControlsRules,
 } as const
 type Tab = keyof typeof TABS

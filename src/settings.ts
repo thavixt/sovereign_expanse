@@ -7,7 +7,7 @@ export const AUTOSAVE_INTERVALS = [10, 25, 100] as const
 export type AutosaveDays = (typeof AUTOSAVE_INTERVALS)[number]
 
 /** Events that can pause the game for the player, each with its own option. */
-export const AUTO_PAUSE_OPTIONS = ['enemyFleetArrived', 'battleStarted', 'colonyBesieged', 'colonyLost', 'techResearched', 'randomEvent', 'warDeclared'] as const
+export const AUTO_PAUSE_OPTIONS = ['enemyFleetArrived', 'battleStarted', 'colonyBesieged', 'colonyLost', 'techResearched', 'randomEvent', 'warDeclared', 'proposal'] as const
 export type AutoPauseOption = (typeof AUTO_PAUSE_OPTIONS)[number]
 
 /** The log entries behind each auto-pause option. */
@@ -19,6 +19,7 @@ export const AUTO_PAUSE_EVENTS: Record<AutoPauseOption, readonly string[]> = {
   techResearched: ['log.techResearched'],
   randomEvent: RANDOM_EVENTS.map((event) => `log.event.${event}`),
   warDeclared: ['log.warDeclared'],
+  proposal: ['log.peaceProposed'],
 }
 
 export interface Settings {
@@ -47,7 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoInvade: false,
   simulatedFleetBattles: false,
   simulatedGroundBattles: false,
-  autoPause: { enemyFleetArrived: true, battleStarted: true, colonyBesieged: true, colonyLost: true, techResearched: true, randomEvent: true, warDeclared: true },
+  autoPause: { enemyFleetArrived: true, battleStarted: true, colonyBesieged: true, colonyLost: true, techResearched: true, randomEvent: true, warDeclared: true, proposal: true },
   sharpGraphics: true,
 }
 

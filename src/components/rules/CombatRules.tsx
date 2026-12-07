@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import { MIN_WAR_DAYS, TRUCE_DAYS } from '../../game/data/diplomacy'
 import { BUILDING_OUTPUT } from '../../game/data/buildings'
 import { BASE_DEFENSE, DAMAGE_SPREAD, DEFENSE_REGEN, REPAIR_RATE, TROOPS_PER_TRANSPORT } from '../../game/data/combat'
 import { SHIPS } from '../../game/data/ships'
@@ -12,9 +11,6 @@ export default function CombatRules() {
     <div className="space-y-5">
       <RulesSection title={t('rules.combat.battlesTitle')}>
         <p>{t('rules.combat.battles', { spread: Math.round(DAMAGE_SPREAD * 100) })}</p>
-      </RulesSection>
-      <RulesSection title={t('rules.combat.diplomacyTitle')}>
-        <p>{t('rules.combat.diplomacy', { minWar: MIN_WAR_DAYS, truce: TRUCE_DAYS })}</p>
       </RulesSection>
       <RulesSection title={t('rules.combat.defenseTitle')}>
         <p>{t('rules.combat.defense', { base: BASE_DEFENSE, battery: BUILDING_OUTPUT.defenseBatteryDefense, regen: DEFENSE_REGEN })}</p>

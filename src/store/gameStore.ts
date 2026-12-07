@@ -49,6 +49,8 @@ export interface GameStore {
   bombTargetingOpen: boolean
   /** The log entry of the random event shown in its dialog (null: none shown). */
   randomEventId: number | null
+  /** A computer rival's offer shown in its dialog (null: none shown). */
+  proposalId: number | null
   /** The player's options (see settings.ts). */
   settings: Settings
 
@@ -91,6 +93,8 @@ export interface GameStore {
   setBombTargetingOpen: (open: boolean) => void
   /** Closes the random event dialog; `resume`: and lets time run again at the last speed. */
   closeRandomEvent: (resume: boolean) => void
+  /** Closes the offer dialog (the offer stays open in the diplomacy panel); `resume`: time runs again. */
+  closeProposal: (resume: boolean) => void
   /** Ends the waiting 2D battle with its result; `withdraw` also sends the player's surviving ships away. */
   resolveBattle: (hulls: Record<ShipId, number>, withdraw: boolean) => void
   /** Ends the waiting ground battle with the troops and defenders left (a retreat leaves both). */
@@ -160,7 +164,7 @@ const gameJustEnded = (before: GameState, after: GameState) => before.outcome ==
 function endGame(game: GameState): Partial<GameStore> {
   gameLog('info', `Game over: ${game.outcome!.result} on tick ${game.outcome!.tick}`)
   saveGame(game, 'game over')
-  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false, diplomacyOpen: false, bombTargetingOpen: false, randomEventId: null }
+  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false, diplomacyOpen: false, bombTargetingOpen: false, randomEventId: null, proposalId: null }
 }
 
 /** Store state for showing `game` from the start: paused, home system selected and centred. */
@@ -182,6 +186,7 @@ function openGame(game: GameState): Partial<GameStore> {
     optionsOpen: false,
     bombTargetingOpen: false,
     randomEventId: null,
+    proposalId: null,
   }
 }
 
@@ -205,6 +210,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   optionsOpen: false,
   bombTargetingOpen: false,
   randomEventId: null,
+  proposalId: null,
   settings: loadSettings(),
 
   newGame: (options) => {
@@ -238,6 +244,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       optionsOpen: false,
       bombTargetingOpen: false,
       randomEventId: null,
+      proposalId: null,
     })
   },
 
@@ -280,12 +287,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const bombsArrived = next.empires[next.playerId].atomicBombs > game.empires[game.playerId].atomicBombs
     // (An option) a random event pauses the game and opens its dialog.
     const randomEvent = settings.autoPause.randomEvent ? newRandomEvent(game, next) : null
+    // (An option) a rival's offer pauses the game and opens its dialog.
+    const proposal = settings.autoPause.proposal ? next.proposals.find((p) => p.to === next.playerId && !game.proposals.some((q) => q.id === p.id)) : undefined
     // A selected fleet can disappear (colony ship used up, destroyed in battle).
     set({
       game: next,
       ...(pause || isWaiting(next) ? { speed: 0 } : {}),
       ...(bombsArrived ? { bombTargetingOpen: true, researchOpen: false } : {}),
       ...(randomEvent !== null ? { randomEventId: randomEvent } : {}),
+      ...(proposal ? { proposalId: proposal.id } : {}),
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
       selectedFleetId: selectedFleetId && next.fleets[selectedFleetId] ? selectedFleetId : null,
     })
@@ -363,6 +373,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   setOptionsOpen: (open) => set({ optionsOpen: open }),
   setBombTargetingOpen: (open) => set({ bombTargetingOpen: open }),
+  closeProposal: (resume) => {
+    const { game, resumeSpeed } = get()
+    const canRun = resume && game !== null && !game.outcome && !isWaiting(game)
+    set({ proposalId: null, ...(canRun ? { speed: resumeSpeed } : {}) })
+  },
   closeRandomEvent: (resume) => {
     const { game, resumeSpeed } = get()
     const canRun = resume && game !== null && !game.outcome && !isWaiting(game)

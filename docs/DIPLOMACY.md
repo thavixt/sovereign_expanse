@@ -134,7 +134,20 @@ The rules for relations, with the AI kept close to today's behaviour.
 - **Persistence and simulations:** the save round trip, and the bot simulations with
   diplomacy on and off.
 
-## Stage 2: Attitudes and AI diplomacy
+## Stage 2: Attitudes and AI diplomacy (built)
+
+Built as planned, with these changes from tuning in AI games (before them, two of four
+games had no war at all, and wars never ended because the winner never grew weary):
+
+- **Land hunger:** a new attitude factor, −15, when it has no free planet left to settle.
+- **Wealth:** a rich rival is bolder, with its war threshold up to +30 higher as its credits
+  approach `AI_BOLD_CREDITS`.
+- **Two more ways to tire of a war:** content (it took colonies, after 240 days) and
+  exhausted (any war, after 400 days).
+- **Treaties:** only a signed peace counts as a treaty, so only breaking one hurts
+  reputation. Merely having met doesn't count.
+- **Offers to the AI-controlled "player":** answered by the AI, which only happens in
+  simulations.
 
 The rivals start at peace, form opinions, declare wars and make peace on their own.
 

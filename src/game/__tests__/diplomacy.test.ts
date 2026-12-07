@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createBattle, autoResolve } from '../../tactical/engine'
 import { validateCommand } from '../commands'
-import { MIN_WAR_DAYS, TRUCE_DAYS } from '../data/diplomacy'
+import { contextFor } from '../ai/context'
+import { planDiplomacy } from '../ai/diplomacy'
+import { attitudeOf, attitudeWord } from '../attitude'
+import { ATTITUDE, CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, PROPOSAL_DAYS, TRUCE_DAYS, WAR_ATTITUDE } from '../data/diplomacy'
+import { makePeace, warWeariness } from '../diplomacy'
 import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
 import { atWar, pairKey, relationOf } from '../relations'
@@ -20,7 +24,7 @@ const diplomatic = () => edit(newGame({ diplomacy: true }), (d) => void (d.fleet
 
 /** The two empires have met, with this status (and no truce). */
 const meet = (s: GameState, a: EmpireId, b: EmpireId, status: RelationStatus, since = s.tick) =>
-  edit(s, (d) => void (d.relations[pairKey(a, b)] = { status, since, truceUntil: null, lastBattle: null, captured: {} }))
+  edit(s, (d) => void (d.relations[pairKey(a, b)] = { status, since, truceUntil: null, lastBattle: null, captured: {}, treaty: false, declaredBy: null, warEndedAt: null, broken: [], lastProposal: null }))
 
 function place(s: GameState, owner: EmpireId, systemId: SystemId, types: ShipType[], id: string): GameState {
   return edit(s, (d) => {
@@ -40,12 +44,13 @@ const emptySystem = (s: GameState): SystemId =>
   (Object.keys(s.systems) as SystemId[]).find((id) => s.systems[id].planetIds.every((p) => !s.planets[p].colony))!
 
 describe('relations', () => {
-  it('begin at first contact, at war (stage 1)', () => {
+  it('begin at first contact, at peace', () => {
     const s = diplomatic()
     const rival = s.empireOrder[1]
     expect(relationOf(s, s.playerId, rival)).toBeUndefined()
+    expect(atWar(s, s.playerId, rival)).toBe(false)
     const seen = updateVisibility(place(s, s.playerId, homeworld(s, rival).systemId, ['scout'], 'eyes'))
-    expect(relationOf(seen, s.playerId, rival)?.status).toBe('war')
+    expect(relationOf(seen, s.playerId, rival)).toMatchObject({ status: 'peace', treaty: false })
     expect(seen.log.filter((e) => e.message.key === 'log.firstContact').map((e) => e.empireId).sort()).toEqual([s.playerId, rival].sort())
   })
 
@@ -168,5 +173,124 @@ describe('diplomacy in whole games', () => {
     expect(Object.keys(s.relations).length).toBeGreaterThan(0)
     const broken = edit(s, (d) => void (Object.values(d.relations)[0].status = 'friends' as never))
     expect(deserializeGame(serializeGame(broken))).toBeNull()
+  })
+})
+
+describe('attitudes', () => {
+  it('add up from their reasons', () => {
+    let s = diplomatic()
+    const [player, rival, third] = s.empireOrder
+    s = edit(meet(s, player, rival, 'peace'), (d) => void (d.empires[rival].temperament = 'aggressive'))
+    const reasons = (state: GameState) => Object.fromEntries(attitudeOf(state, rival, player).factors.map((f) => [f.reason, f.points]))
+    expect(reasons(s)).toMatchObject({ temperament: ATTITUDE.temperament.aggressive })
+    expect(reasons(meet(s, player, rival, 'war'))).toMatchObject({ atWar: ATTITUDE.atWar })
+    // A common enemy.
+    const common = meet(meet(s, player, third, 'war'), rival, third, 'war')
+    expect(reasons(common)).toMatchObject({ commonEnemy: ATTITUDE.commonEnemy })
+    // A war that ended a while ago still rankles, less and less.
+    const ended = edit(s, (d) => void (d.relations[pairKey(player, rival)].warEndedAt = d.tick - (ATTITUDE.grudgeDays / 2) * DAY))
+    expect(reasons({ ...ended, tick: s.tick })).toMatchObject({ grudge: ATTITUDE.grudge / 2 })
+    expect(attitudeWord(-60)).toBe('hostile')
+    expect(attitudeWord(0)).toBe('neutral')
+    expect(attitudeWord(45)).toBe('warm')
+  })
+
+  it('remember a broken treaty: the victim most, everyone else a little', () => {
+    let s = diplomatic()
+    const [player, rival, third] = s.empireOrder
+    s = meet(meet(s, player, rival, 'war'), player, third, 'peace')
+    s = makePeace(s, player, rival)
+    s = { ...s, tick: s.tick + TRUCE_DAYS * DAY }
+    s = run(s, { type: 'declareWar', empireId: player, target: rival })
+    expect(relationOf(s, player, rival)!.broken).toEqual([{ by: player, tick: s.tick }])
+    expect(attitudeOf(s, rival, player).factors).toContainEqual({ reason: 'betrayal', points: ATTITUDE.betrayal })
+    expect(attitudeOf(s, third, player).factors).toContainEqual({ reason: 'reputation', points: ATTITUDE.reputation })
+    // Declaring war on an empire only met (no treaty) breaks nothing.
+    const plain = run(meet(diplomatic(), player, rival, 'peace'), { type: 'declareWar', empireId: player, target: rival })
+    expect(relationOf(plain, player, rival)!.broken).toEqual([])
+  })
+})
+
+describe('computer rivals', () => {
+  /** A rival at peace with the player, with a strong fleet and a known, weakly held colony of the player's. */
+  function ready(temperament: 'aggressive' | 'peaceful') {
+    let s = diplomatic()
+    const [player, rival] = s.empireOrder
+    const home = homeworld(s, player)
+    s = meet(s, player, rival, 'peace')
+    s = place(s, rival, homeworld(s, rival).systemId, Array(10).fill('cruiser'), 'armada')
+    s = edit(s, (d) => {
+      d.tick = 200 * DAY
+      d.empires[rival].temperament = temperament
+      d.ai[rival].colonies[home.id] = { systemId: home.systemId, owner: player, population: 4, defense: 10, tick: d.tick }
+    })
+    return { s, player, rival }
+  }
+  const declared = (s: GameState, rival: EmpireId, player: EmpireId) => relationOf(planDiplomacy(contextFor(s, rival)), rival, player)?.status
+
+  it('declare war on an empire they dislike enough, once their fleets are ready', () => {
+    // Aggressive, sharing a border and land-hungry: low enough.
+    const hostile = ready('aggressive')
+    const low = edit(hostile.s, (d) => {
+      for (const p of Object.values(d.planets)) if (!p.colony) p.ruin = 'irradiated'
+    })
+    expect(attitudeOf(low, hostile.rival, hostile.player).attitude).toBeLessThanOrEqual(WAR_ATTITUDE.aggressive)
+    expect(declared(low, hostile.rival, hostile.player)).toBe('war')
+    // Not during a truce, nor when it likes them, nor before its first attack day.
+    const truce = edit(low, (d) => void (d.relations[pairKey(hostile.player, hostile.rival)].truceUntil = d.tick + DAY))
+    expect(declared(truce, hostile.rival, hostile.player)).toBe('peace')
+    const calm = ready('peaceful')
+    expect(declared(calm.s, calm.rival, calm.player)).toBe('peace')
+    expect(declared({ ...low, tick: 10 * DAY }, hostile.rival, hostile.player)).toBe('peace')
+  })
+
+  it('offer the player peace when war-weary, and the player can answer', () => {
+    let s = diplomatic()
+    const [player, rival] = s.empireOrder
+    s = edit(meet({ ...s, tick: MIN_WAR_DAYS * DAY }, player, rival, 'war', 0), (d) => {
+      d.relations[pairKey(player, rival)].captured = { [player]: 2 }
+      d.relations[pairKey(player, rival)].lastBattle = d.tick
+    })
+    const offered = planDiplomacy(contextFor(s, rival))
+    expect(offered.proposals).toMatchObject([{ from: rival, to: player, kind: 'peace', expiresAt: s.tick + PROPOSAL_DAYS * DAY }])
+    expect(offered.log.at(-1)).toMatchObject({ empireId: player, message: { key: 'log.peaceProposed' } })
+    // Not again right away.
+    expect(planDiplomacy(contextFor(offered, rival)).proposals).toHaveLength(1)
+    const id = offered.proposals[0].id
+    const accepted = run(offered, { type: 'answerProposal', empireId: player, proposalId: id, accept: true })
+    expect(relationOf(accepted, player, rival)?.status).toBe('peace')
+    expect(accepted.proposals).toEqual([])
+    const refused = run(offered, { type: 'answerProposal', empireId: player, proposalId: id, accept: false })
+    expect(relationOf(refused, player, rival)?.status).toBe('war')
+    expect(refused.log.at(-1)).toMatchObject({ empireId: rival, message: { key: 'log.peaceRefused' } })
+    // Unanswered, it lapses.
+    expect(stepMany(offered, PROPOSAL_DAYS * DAY).proposals).toEqual([])
+  })
+
+  it('refuse peace from an empire they loathe, however weary', () => {
+    let s = diplomatic()
+    const [player, rival] = s.empireOrder
+    s = edit(meet({ ...s, tick: 1000 * DAY }, player, rival, 'war', 0), (d) => {
+      d.relations[pairKey(player, rival)].captured = { [player]: 2 }
+      d.relations[pairKey(player, rival)].lastBattle = d.tick
+      d.relations[pairKey(player, rival)].broken = [{ by: player, tick: d.tick }]
+    })
+    expect(attitudeOf(s, rival, player).attitude).toBeLessThanOrEqual(PEACE_ATTITUDE_MIN)
+    expect(relationOf(run(s, { type: 'proposePeace', empireId: player, target: rival }), player, rival)?.status).toBe('war')
+  })
+
+  it('tire of long wars: content with gains, or exhausted', () => {
+    let s = diplomatic()
+    const [player, rival] = s.empireOrder
+    const war = (days: number, captured: Partial<Record<EmpireId, number>>) =>
+      edit(meet({ ...s, tick: days * DAY }, player, rival, 'war', 0), (d) => {
+        d.relations[pairKey(player, rival)].captured = captured
+        d.relations[pairKey(player, rival)].lastBattle = d.tick
+      })
+    s = edit(s, (d) => void (d.ai[rival].threats = {}))
+    expect(warWeariness(war(CONTENT_WAR_DAYS - 1, { [rival]: 1 }), rival, player)).toBeNull()
+    expect(warWeariness(war(CONTENT_WAR_DAYS, { [rival]: 1 }), rival, player)).toBe('content')
+    expect(warWeariness(war(EXHAUSTED_WAR_DAYS - 1, {}), rival, player)).toBeNull()
+    expect(warWeariness(war(EXHAUSTED_WAR_DAYS, {}), rival, player)).toBe('exhausted')
   })
 })

@@ -63,6 +63,7 @@ function withPirates(state: GameState, systemId: SystemId): GameState {
     color: PIRATE_COLOR,
     isPlayer: false,
     pirate: true,
+    temperament: 'aggressive',
     homeSystemId: systemId,
     credits: 0,
     alloys: 0,

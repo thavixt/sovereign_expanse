@@ -1,19 +1,33 @@
-// Diplomacy (a new-game option; see docs/DIPLOMACY.md): empires meet, declare war and make
-// peace. Who fights whom is decided in relations.ts (`atWar`); this module changes relations.
+// Diplomacy (a new-game option; see docs/DIPLOMACY.md): empires meet (at peace), declare war
+// and make peace. Who fights whom is decided in relations.ts (`atWar`); this module changes
+// relations, and holds the rules a computer rival answers peace offers by.
 import { fleetsStrength } from './ai/strength'
-import { MIN_WAR_DAYS, PEACE_STRENGTH_RATIO, QUIET_WAR_DAYS, TRUCE_DAYS } from './data/diplomacy'
+import { attitudeOf } from './attitude'
+import { CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, PEACE_STRENGTH_RATIO, PROPOSAL_DAYS, QUIET_WAR_DAYS, TRUCE_DAYS } from './data/diplomacy'
 import { TICKS_PER_DAY } from './data/time'
 import { diplomacyOn, pairKey, relationOf } from './relations'
 import { logEvent } from './state'
-import type { EmpireId, GameMessage, GameState, Relation, RelationStatus } from './types'
+import type { EmpireId, GameMessage, GameState, Relation } from './types'
 
 const err = (key: string, params?: GameMessage['params']): GameMessage => ({ key: `error.${key}`, ...(params ? { params } : {}) })
 
-/** The relation with a new status from now on (a war starts with nothing captured yet). */
-function withStatus(state: GameState, a: EmpireId, b: EmpireId, status: RelationStatus, truceUntil: number | null): GameState {
+/** A relation for two empires meeting now: at peace, no treaty, no history. */
+const firstRelation = (tick: number): Relation => ({
+  status: 'peace',
+  since: tick,
+  truceUntil: null,
+  lastBattle: null,
+  captured: {},
+  treaty: false,
+  declaredBy: null,
+  warEndedAt: null,
+  broken: [],
+  lastProposal: null,
+})
+
+const withRelation = (state: GameState, a: EmpireId, b: EmpireId, change: Partial<Relation>): GameState => {
   const key = pairKey(a, b)
-  const old = state.relations[key]
-  const relation: Relation = { status, since: state.tick, truceUntil, lastBattle: old?.lastBattle ?? null, captured: status === 'war' ? {} : (old?.captured ?? {}) }
+  const relation = { ...(state.relations[key] ?? firstRelation(state.tick)), ...change }
   return { ...state, relations: { ...state.relations, [key]: relation } }
 }
 
@@ -46,8 +60,7 @@ export function validateProposePeace(state: GameState, empireId: EmpireId, targe
   const problem = diplomaticTarget(state, empireId, target)
   if (problem) return problem
   if (relationOf(state, empireId, target)!.status !== 'war') return err('notAtWar')
-  // Offers to the player come in stage 2 (proposals); for now only computer rivals answer.
-  if (state.empires[target].isPlayer) return err('notFound')
+  if (state.proposals.some((p) => p.from === empireId && p.to === target)) return err('proposalPending')
   // Not while a 2D battle between them waits to be fought.
   const waiting = state.pendingBattles.some((systemId) =>
     Object.values(state.fleets).some((f) => f.systemId === systemId && f.path.length === 0 && (f.owner === empireId || f.owner === target)),
@@ -56,25 +69,44 @@ export function validateProposePeace(state: GameState, empireId: EmpireId, targe
   return waiting || landing ? err('fleetInBattle') : null
 }
 
-/** War between the two from now on. Both are told. */
+export function validateAnswerProposal(state: GameState, empireId: EmpireId, proposalId: number): GameMessage | null {
+  const proposal = state.proposals.find((p) => p.id === proposalId)
+  if (!proposal || proposal.to !== empireId) return err('proposalGone')
+  return null
+}
+
+/** War between the two from now on. Declaring it on a signed peace breaks the treaty (remembered by everyone). Both are told. */
 export function declareWar(state: GameState, empireId: EmpireId, target: EmpireId): GameState {
-  const s = withStatus(state, empireId, target, 'war', null)
+  const relation = relationOf(state, empireId, target)!
+  const broken = relation.treaty ? [...relation.broken, { by: empireId, tick: state.tick }] : relation.broken
+  const s = withRelation(state, empireId, target, { status: 'war', since: state.tick, truceUntil: null, captured: {}, treaty: false, declaredBy: empireId, broken })
   const params = { empire: empireId, target }
   return logEvent(logEvent(s, empireId, { key: 'log.warDeclared', params }), target, { key: 'log.warDeclared', params })
 }
 
-/** Peace between the two, with a truce. Battles between them stop at the next round (nobody fires), and sieges lift. */
+/** A signed peace between the two, with a truce. Battles between them stop at the next round (nobody fires), and sieges lift. */
 export function makePeace(state: GameState, a: EmpireId, b: EmpireId): GameState {
-  const s = withStatus(state, a, b, 'peace', state.tick + TRUCE_DAYS * TICKS_PER_DAY)
-  return logEvent(logEvent(s, a, { key: 'log.peaceSigned', params: { empire: b } }), b, { key: 'log.peaceSigned', params: { empire: a } })
+  const s = withRelation(state, a, b, {
+    status: 'peace',
+    since: state.tick,
+    truceUntil: state.tick + TRUCE_DAYS * TICKS_PER_DAY,
+    treaty: true,
+    declaredBy: null,
+    warEndedAt: state.tick,
+  })
+  const cleared = { ...s, proposals: s.proposals.filter((p) => pairKey(p.from, p.to) !== pairKey(a, b)) }
+  return logEvent(logEvent(cleared, a, { key: 'log.peaceSigned', params: { empire: b } }), b, { key: 'log.peaceSigned', params: { empire: a } })
 }
 
 /** Why a computer rival would make peace with `other` now (a reason key), or null if it wouldn't. */
 export function warWeariness(state: GameState, empireId: EmpireId, other: EmpireId): string | null {
   const relation = relationOf(state, empireId, other)
   if (!relation || relation.status !== 'war') return null
-  if (state.tick - relation.since < MIN_WAR_DAYS * TICKS_PER_DAY) return null
+  const length = state.tick - relation.since
+  if (length < MIN_WAR_DAYS * TICKS_PER_DAY) return null
+  if (length >= EXHAUSTED_WAR_DAYS * TICKS_PER_DAY) return 'exhausted'
   if ((relation.captured[other] ?? 0) > (relation.captured[empireId] ?? 0)) return 'losingColonies'
+  if ((relation.captured[empireId] ?? 0) > 0 && length >= CONTENT_WAR_DAYS * TICKS_PER_DAY) return 'content'
   const quietSince = relation.lastBattle ?? relation.since
   if (state.tick - quietSince >= QUIET_WAR_DAYS * TICKS_PER_DAY) return 'quiet'
   // Its own fleets against the enemy forces it has seen.
@@ -85,15 +117,48 @@ export function warWeariness(state: GameState, empireId: EmpireId, other: Empire
   return own < PEACE_STRENGTH_RATIO * seen ? 'outmatched' : null
 }
 
-/** A peace offer to a computer rival: it accepts when war-weary, otherwise refuses (logged for the proposer). */
+/** A computer rival takes an offer of peace when war-weary, unless it loathes the proposer. */
+export const acceptsPeace = (state: GameState, ai: EmpireId, proposer: EmpireId): boolean =>
+  warWeariness(state, ai, proposer) !== null && attitudeOf(state, ai, proposer).attitude > PEACE_ATTITUDE_MIN
+
+/**
+ * An offer of peace. A computer rival answers at once (accepted, or refused: logged for the
+ * proposer); the player gets a proposal to answer (see GameState.proposals).
+ */
 export function proposePeace(state: GameState, empireId: EmpireId, target: EmpireId): GameState {
-  if (warWeariness(state, target, empireId)) return makePeace(state, empireId, target)
-  return logEvent(state, empireId, { key: 'log.peaceRefused', params: { empire: target } })
+  const s = withRelation(state, empireId, target, { lastProposal: state.tick })
+  if (s.empires[target].isPlayer) {
+    const proposal = { id: s.nextId, from: empireId, to: target, kind: 'peace' as const, expiresAt: s.tick + PROPOSAL_DAYS * TICKS_PER_DAY }
+    const next = { ...s, nextId: s.nextId + 1, proposals: [...s.proposals, proposal] }
+    return logEvent(next, target, { key: 'log.peaceProposed', params: { empire: empireId, proposal: proposal.id } })
+  }
+  if (acceptsPeace(s, target, empireId)) return makePeace(s, empireId, target)
+  return logEvent(s, empireId, { key: 'log.peaceRefused', params: { empire: target } })
+}
+
+/** The player's answer to an offer: peace if accepted (and still at war), otherwise the offer is gone. */
+export function answerProposal(state: GameState, proposalId: number, accept: boolean): GameState {
+  const proposal = state.proposals.find((p) => p.id === proposalId)!
+  const s = { ...state, proposals: state.proposals.filter((p) => p.id !== proposalId) }
+  if (accept && relationOf(s, proposal.from, proposal.to)?.status === 'war') return makePeace(s, proposal.from, proposal.to)
+  return logEvent(s, proposal.from, { key: 'log.peaceRefused', params: { empire: proposal.to } })
+}
+
+/** Daily: offers past their time, or no longer meaningful (peace came another way, an empire is out), lapse. */
+export function expireProposals(state: GameState): GameState {
+  const live = state.proposals.filter(
+    (p) =>
+      p.expiresAt > state.tick &&
+      relationOf(state, p.from, p.to)?.status === 'war' &&
+      state.empires[p.from].eliminatedAt === null &&
+      state.empires[p.to].eliminatedAt === null,
+  )
+  return live.length === state.proposals.length ? state : { ...state, proposals: live }
 }
 
 /**
  * First contact: empires that see one another's colony or fleet for the first time get a
- * relation (at war, as everyone was before diplomacy) and are told. Called after sight changes.
+ * relation (at peace) and are told. Called at every visibility update.
  */
 export function updateContacts(state: GameState): GameState {
   if (!diplomacyOn(state)) return state
@@ -115,7 +180,7 @@ export function updateContacts(state: GameState): GameState {
       const sees = (x: EmpireId, y: EmpireId) =>
         Object.entries(s.empires[x].knowledge).some(([systemId, k]) => k === 'visible' && present.get(systemId)?.has(y))
       if (!sees(a, b) && !sees(b, a)) continue
-      s = withStatus(s, a, b, 'war', null)
+      s = withRelation(s, a, b, firstRelation(s.tick))
       s = logEvent(logEvent(s, a, { key: 'log.firstContact', params: { empire: b } }), b, { key: 'log.firstContact', params: { empire: a } })
     }
   }
