@@ -19,7 +19,7 @@ import { SHIPS, type DamageVs, type ShipSize } from './data/ships'
 import { defenseMultiplier, maxHull, modifiersOf, shipAttack } from './modifiers'
 import { colonyReport } from './economy'
 import { Rng } from './rng'
-import { enemyFleetAt, fleetsAt, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
+import { enemyFleetAt, fleetsAt, isDocked, logEvent, rememberOrders, withFleet, withoutFleet, withPlanet } from './state'
 import type {
   Battle,
   BattleOutcome,
@@ -684,7 +684,7 @@ function settleInvasion(state: GameState, fleetId: FleetId, planetId: PlanetId, 
       defense: 0,
       unrest: 0,
     }
-    s = withPlanet(s, { ...planet, colony: captured })
+    s = withPlanet(rememberOrders(s, planet), { ...planet, colony: captured })
     s = logEvent(s, attacker, { key: 'log.colonyCaptured', params }, planet.systemId)
     return logEvent(s, defender, { key: 'log.colonyLost', params }, planet.systemId)
   }

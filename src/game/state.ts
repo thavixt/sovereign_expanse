@@ -2,7 +2,7 @@
 import { LOG_LIMIT } from './data/economy'
 import { SHIPS } from './data/ships'
 import { maxHull } from './modifiers'
-import type { EmpireId, Fleet, FleetId, GameMessage, GameState, Planet, Ship, ShipId, ShipType, SystemId } from './types'
+import type { EmpireId, RememberedOrders, Fleet, FleetId, GameMessage, GameState, Planet, Ship, ShipId, ShipType, SystemId } from './types'
 
 export const isDocked = (fleet: Fleet): boolean => fleet.path.length === 0
 
@@ -26,6 +26,22 @@ export const enemyFleetAt = (state: GameState, systemId: SystemId, empireId: Emp
 /** A colony is besieged when its defense is down and an enemy fleet is in orbit: it produces nothing and can be invaded. */
 export const isBesieged = (state: GameState, planet: Planet): boolean =>
   planet.colony !== null && planet.colony.defense <= 0 && enemyFleetAt(state, planet.systemId, planet.colony.owner)
+
+/**
+ * Keeps a colony's shipyard orders (ship queue, continuous production, rally point) for its
+ * owner, who is about to lose it: given again if they take it back (see colonyOrders.ts).
+ */
+export function rememberOrders(state: GameState, planet: Planet): GameState {
+  const colony = planet.colony!
+  const orders: RememberedOrders = { shipQueue: colony.shipQueue.map((o) => o.ship), repeatShip: colony.repeatShip, rallyPoint: colony.rallyPoint }
+  const kept = { ...state.rememberedOrders[planet.id] }
+  if (orders.shipQueue.length > 0 || orders.repeatShip || orders.rallyPoint) kept[colony.owner] = orders
+  else delete kept[colony.owner]
+  const rememberedOrders = { ...state.rememberedOrders }
+  if (Object.keys(kept).length > 0) rememberedOrders[planet.id] = kept
+  else delete rememberedOrders[planet.id]
+  return { ...state, rememberedOrders }
+}
 
 export function withPlanet(state: GameState, planet: Planet): GameState {
   return { ...state, planets: { ...state.planets, [planet.id]: planet } }

@@ -7,7 +7,7 @@ import { SECESSION_CHANCE, SECESSION_DAYS, UNREST_MORALE, UNREST_RECOVERY, UNRES
 import { colonyReport } from './economy'
 import { hopDistances } from './graph'
 import { Rng } from './rng'
-import { coloniesOf, fleetAttack, fleetsAt, logEvent, withPlanet } from './state'
+import { coloniesOf, fleetAttack, fleetsAt, logEvent, rememberOrders, withPlanet } from './state'
 import type { EmpireId, GameState, Planet } from './types'
 
 /** The empire a seceding colony joins: one with an armed fleet in its system, else the nearest by lanes (null: none left). */
@@ -38,7 +38,7 @@ export function canSecede(state: GameState, planet: Planet): boolean {
 export function secede(state: GameState, planet: Planet, to: EmpireId): GameState {
   const from = planet.colony!.owner
   const colony = { ...planet.colony!, owner: to, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: 0, unrest: 0 }
-  let s = withPlanet(state, { ...planet, colony })
+  let s = withPlanet(rememberOrders(state, planet), { ...planet, colony })
   s = logEvent(s, from, { key: 'log.colonySeceded', params: { planet: planet.id, empire: to } }, planet.systemId)
   return logEvent(s, to, { key: 'log.colonyDefected', params: { planet: planet.id, empire: from } }, planet.systemId)
 }

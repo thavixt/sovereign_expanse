@@ -21,7 +21,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 15 // 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 16 // 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -235,6 +235,20 @@ function isGameState(s: unknown): s is GameState {
         isCount(o.credits) &&
         isCount(o.alloys) &&
         isCount(o.expiresAt),
+    ) &&
+    isObject(s.rememberedOrders) &&
+    Object.entries(s.rememberedOrders).every(
+      ([id, byEmpire]) =>
+        isPlanetId(id) &&
+        isObject(byEmpire) &&
+        Object.entries(byEmpire).every(
+          ([owner, o]) =>
+            isEmpireId(owner) &&
+            isObject(o) &&
+            isArrayOf(o.shipQueue, isOneOf(SHIP_TYPES)) &&
+            (o.repeatShip === null || isOneOf(SHIP_TYPES)(o.repeatShip)) &&
+            (o.rallyPoint === null || isPlanetId(o.rallyPoint)),
+        ),
     ) &&
     isObject(s.pirates) &&
     Object.entries(s.pirates).every(

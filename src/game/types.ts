@@ -367,6 +367,20 @@ export interface GameState {
   offers: TradeOffer[]
   /** Orders of the pirate fleets, by fleet (see pirates.ts). */
   pirates: Record<FleetId, PirateOrders>
+  /**
+   * Shipyard orders of colonies their owner lost, by planet and former owner: given again
+   * if that empire takes the colony back (see colonyOrders.ts).
+   */
+  rememberedOrders: Record<PlanetId, Partial<Record<EmpireId, RememberedOrders>>>
+}
+
+/** A lost colony's shipyard orders, kept for its former owner. */
+export interface RememberedOrders {
+  /** The ships that were queued, in order. */
+  shipQueue: ShipType[]
+  /** Continuous production. */
+  repeatShip: ShipType | null
+  rallyPoint: PlanetId | null
 }
 
 /** What a pirate fleet is up to. */

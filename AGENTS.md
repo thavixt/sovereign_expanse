@@ -74,7 +74,15 @@ what they can spend.
   forms its own fleet as usual and sets off for that planet's system at once
   (`advanceQueues` in `economy.ts`), so it isn't merged at the Shipyard; "Merge fleets that
   meet" merges it on arrival. A rally point to a colony lost since stays until changed. A
-  captured colony starts without one. The AI doesn't use it.
+  captured colony starts without one (unless retaken: see below). The AI doesn't use it.
+- **Retaken colonies** (`colonyOrders.ts`): when an empire loses a colony (captured or
+  seceded), its ship queue (the ship types), continuous production and rally point are kept
+  for it in `GameState.rememberedOrders` (by planet, then former owner; `rememberOrders` in
+  `state.ts`). At the next daily update after that empire takes the colony back,
+  `restoreOrders` gives them again as ordinary commands: the rally point, then each queued
+  ship, paid as usual and stopping at the first one refused (credits, tech, limits), then
+  continuous production. The memory is used up either way, and `log.ordersRestored` says
+  how many ships were queued again. Every empire, the AI included, is treated alike.
 - **Rush buying** (the ⚡ button next to the head of the construction or ship queue;
   `rush`): pays `rushCost` (`economy.ts`): `RUSH_COST_FACTOR` (2) × the item's credits +
   alloys × (days left − 1) ÷ its days, in credits. The head is set to 1 day left, so it
@@ -255,7 +263,8 @@ what they can spend.
   `params.report`, and clicking it in the event log opens the report.
 - **Invasion** (`invade` command): every Troop Transport in the fleet lands 5 troops.
   Troops win only with _more_ than population × 1. A captured colony keeps its buildings
-  and half its population, loses its queues, and starts at 0 defense.
+  and half its population, loses its queues (kept for its old owner in case they retake it),
+  and starts at 0 defense.
   - **Survivors:** a won invasion costs one troop per defender, so 1 − defenders ÷ troops of
     the troops survive (rounded down). Every 5 survivors crew a transport again (the
     healthiest first), which stays in the fleet; the rest of the transports are used up.
@@ -931,6 +940,7 @@ src/
     modifiers.ts           // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
     visibility.ts          // fog of war, and when it needs recomputing
     autoMerge.ts           // arrivalMerges / newShipMerges: merge orders for the player's fleets
+    colonyOrders.ts        // restoreOrders: a retaken colony's old shipyard orders, given again
     autoInvade.ts          // autoInvasions: invade orders for the player's fleets (an option)
     victory.ts             // checkVictory (elimination, outcome), empireSummary for the end screen
     ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts,
