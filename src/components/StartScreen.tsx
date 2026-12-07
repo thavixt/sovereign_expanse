@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SYSTEM_COUNT } from '../game/data/galaxy'
-import { DEFAULT_EMPIRE_COLOR, DEFAULT_RIVALS_BY_SIZE, EMPIRE_COLORS, MAX_RIVALS, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from '../game/data/empires'
+import { DEFAULT_RIVALS_BY_SIZE, EMPIRE_COLORS, MAX_RIVALS, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from '../game/data/empires'
 import { DIFFICULTIES, GALAXY_SIZES, type Difficulty, type GalaxySize } from '../game/types'
 import { cssColor } from '../i18n/message'
-import { loadSavedGame } from '../persistence'
+import { loadEmpireColor, loadSavedGame, saveEmpireColor } from '../persistence'
 import { useGameStore } from '../store/gameStore'
 import ContinueCard from './ContinueCard'
 import FullscreenButton from './FullscreenButton'
@@ -25,7 +25,12 @@ export default function StartScreen() {
   const optionsOpen = useGameStore((s) => s.optionsOpen)
   const setOptionsOpen = useGameStore((s) => s.setOptionsOpen)
   const [empireName, setEmpireName] = useState('')
-  const [empireColor, setEmpireColor] = useState<number>(DEFAULT_EMPIRE_COLOR)
+  // The colour last picked, remembered between visits.
+  const [empireColor, setEmpireColor] = useState<number>(loadEmpireColor)
+  const pickColor = (color: number) => {
+    setEmpireColor(color)
+    saveEmpireColor(color)
+  }
   const [galaxySize, setGalaxySize] = useState<GalaxySize>('medium')
   const [rivals, setRivals] = useState(DEFAULT_RIVALS_BY_SIZE.medium)
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
@@ -100,7 +105,7 @@ export default function StartScreen() {
                 type="button"
                 aria-label={t('start.colorOption', { index: i + 1 })}
                 aria-pressed={color === empireColor}
-                onClick={() => setEmpireColor(color)}
+                onClick={() => pickColor(color)}
                 className={`size-6 rounded-full ring-offset-2 ring-offset-slate-900 transition ${color === empireColor ? 'ring-2 ring-white' : 'opacity-70 hover:opacity-100'}`}
                 style={{ backgroundColor: cssColor(color) }}
               />

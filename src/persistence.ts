@@ -1,6 +1,7 @@
 // Browser storage for the game in progress. The only code that touches storage. Every call
 // is guarded: storage can be unavailable (private mode, blocked site data) or full, and the
 // game must keep working without it.
+import { DEFAULT_EMPIRE_COLOR, EMPIRE_COLORS } from './game/data/empires'
 import { TICKS_PER_DAY } from './game/data/time'
 import { gameLog } from './game/logger'
 import { deserializeGame, SAVE_VERSION, serializeGame } from './game/save'
@@ -68,6 +69,26 @@ export function saveSettings(settings: Settings): void {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
   } catch (e) {
     gameLog('warn', 'Could not save options (storage unavailable or full)', e)
+  }
+}
+
+const EMPIRE_COLOR_KEY = 'sovereign-expanse.empireColor'
+
+/** The empire colour last picked on the start screen; the default if none is stored or it is no longer offered. */
+export function loadEmpireColor(): number {
+  try {
+    const color = Number(localStorage.getItem(EMPIRE_COLOR_KEY))
+    return (EMPIRE_COLORS as readonly number[]).includes(color) ? color : DEFAULT_EMPIRE_COLOR
+  } catch {
+    return DEFAULT_EMPIRE_COLOR
+  }
+}
+
+export function saveEmpireColor(color: number): void {
+  try {
+    localStorage.setItem(EMPIRE_COLOR_KEY, String(color))
+  } catch (e) {
+    gameLog('warn', 'Could not save empire colour (storage unavailable or full)', e)
   }
 }
 

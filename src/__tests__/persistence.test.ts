@@ -3,7 +3,18 @@ import { TICKS_PER_DAY } from '../game/data/time'
 import { newGame } from '../game/__tests__/helpers'
 import { stepMany } from '../game/step'
 import type { GameState } from '../game/types'
-import { clearSavedGame, isAutosaveDue, loadSavedGame, loadSettings, saveGame, saveSettings, saveWhenLeaving } from '../persistence'
+import { DEFAULT_EMPIRE_COLOR, EMPIRE_COLORS } from '../game/data/empires'
+import {
+  clearSavedGame,
+  isAutosaveDue,
+  loadEmpireColor,
+  loadSavedGame,
+  loadSettings,
+  saveEmpireColor,
+  saveGame,
+  saveSettings,
+  saveWhenLeaving,
+} from '../persistence'
 import { DEFAULT_SETTINGS } from '../settings'
 import { useGameStore } from '../store/gameStore'
 
@@ -215,5 +226,21 @@ describe('options', () => {
     vi.stubGlobal('localStorage', broken)
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
     expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow()
+  })
+})
+
+describe('empire colour', () => {
+  it('remembers the last colour picked, with the default for anything missing or not offered', () => {
+    expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
+    const other = EMPIRE_COLORS.find((c) => c !== DEFAULT_EMPIRE_COLOR)!
+    saveEmpireColor(other)
+    expect(loadEmpireColor()).toBe(other)
+    storage.setItem('sovereign-expanse.empireColor', '123')
+    expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
+    storage.setItem('sovereign-expanse.empireColor', 'red')
+    expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
+    vi.stubGlobal('localStorage', broken)
+    expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
+    expect(() => saveEmpireColor(other)).not.toThrow()
   })
 })
