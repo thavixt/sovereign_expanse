@@ -114,28 +114,27 @@ export function moveFleets(state: GameState): GameState {
 
   for (const fleet of moved) {
     let next = fleet
-    let intercepted = false
     if (passing.has(fleet.id)) {
       const enemy = blockedBy(fleet)
       if (enemy) {
         next = { ...fleet, path: [], progress: 0 }
-        intercepted = true
         s = logEvent(s, fleet.owner, { key: 'log.fleetIntercepted', params: { system: fleet.systemId, empire: enemy } }, fleet.systemId)
         s = logEvent(s, enemy, { key: 'log.fleetBlockaded', params: { system: fleet.systemId, empire: fleet.owner } }, fleet.systemId)
       }
     }
-    if (next.path.length === 0) s = logArrival(state, s, next, intercepted)
+    if (next.path.length === 0) s = logArrival(state, s, next)
     s = withFleet(s, next)
   }
   return s
 }
 
-/** Log entries for a fleet that has just stopped in a system. */
-function logArrival(before: GameState, state: GameState, fleet: Fleet, intercepted: boolean): GameState {
+/**
+ * Log entries for a fleet that has just stopped in a system: every other empire with a
+ * colony there sees it come in. (Its owner gets none: one per arrival was far too many.)
+ */
+function logArrival(before: GameState, state: GameState, fleet: Fleet): GameState {
   const { systemId } = fleet
-  // An intercepted fleet's owner already has its own entry.
-  let s = intercepted ? state : logEvent(state, fleet.owner, { key: 'log.fleetArrived', params: { system: systemId } }, systemId)
-  // Every other empire with a colony there sees it come in.
+  let s = state
   const owners = new Set(before.systems[systemId].planetIds.map((id) => before.planets[id].colony?.owner))
   for (const owner of owners) {
     if (owner && owner !== fleet.owner) s = logEvent(s, owner, { key: 'log.enemyFleetArrived', params: { system: systemId, empire: fleet.owner } }, systemId)

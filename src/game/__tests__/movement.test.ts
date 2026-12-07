@@ -54,7 +54,8 @@ describe('fleet movement', () => {
     expect(s.fleets[scout.id].path.length).toBeGreaterThan(0)
     s = stepMany(s, 1)
     expect(s.fleets[scout.id]).toMatchObject({ systemId: target, path: [], progress: 0 })
-    expect(s.log.some((e) => e.empireId === s.playerId && e.message.key === 'log.fleetArrived')).toBe(true)
+    // Arriving is not logged for its owner (too many entries).
+    expect(s.log.some((e) => e.empireId === s.playerId && e.message.key === 'log.fleetArrived')).toBe(false)
     expect(knowledgeOf(s.empires[s.playerId], target)).toBe('visible')
   })
 

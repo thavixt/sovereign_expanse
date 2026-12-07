@@ -9,6 +9,8 @@ function playedGame(): GameState {
   const planetId = homeworld(s).id
   const tile = homeworld(s).surface.findIndex((t) => t.terrain === 'plain' && !t.building)
   s = run(s, { type: 'build', empireId: s.playerId, planetId, tile, building: 'researchLab' })
+  // A Scout launched in a few days gives the log an entry; the Colony Ship stays queued.
+  s = run(s, { type: 'buildShip', empireId: s.playerId, planetId, ship: 'scout' })
   s = run(s, { type: 'buildShip', empireId: s.playerId, planetId, ship: 'colonyShip' })
   const scout = playerFleets(s)[0]
   s = run(s, { type: 'moveFleet', empireId: s.playerId, fleetId: scout.id, to: s.systems[scout.systemId].neighbours[0] })

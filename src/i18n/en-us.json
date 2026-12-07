@@ -268,7 +268,6 @@
   "log": {
     "title": "Events",
     "day": "Day {{day}}",
-    "fleetArrived": "A fleet arrived at {{system}}.",
     "enemyFleetArrived": "A fleet of {{empire}} arrived at our colony in {{system}}.",
     "fleetIntercepted": "Our fleet was stopped at {{system}} by a fleet of {{empire}}.",
     "fleetBlockaded": "We stopped a fleet of {{empire}} passing through {{system}}.",
