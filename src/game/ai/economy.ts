@@ -6,6 +6,7 @@ import {
   AI_ALLOYS_PER_CREDIT,
   AI_BATTERIES_WHEN_THREATENED,
   AI_CREDIT_RESERVE,
+  AI_MERCHANT_ALLOYS,
   AI_MAX_COLONIES,
   AI_MIN_INCOME,
   AI_RESEARCH_ORDER,
@@ -22,6 +23,7 @@ import { ADJACENCY, BUILDINGS } from '../data/buildings'
 import { TROOPS_PER_TRANSPORT, DEFENDERS_PER_POP } from '../data/combat'
 import { SHIPS } from '../data/ships'
 import { colonyReport, empireReport, neighbourTiles, rushCost } from '../economy'
+import { offerOf } from '../merchants'
 import { hasTech, shipUpkeep } from '../modifiers'
 import { researchBlocker } from '../research'
 import type { BuildingType, GameState, Planet, ShipType } from '../types'
@@ -186,6 +188,20 @@ export const warshipCount = (state: GameState, empireId: string): number =>
     .filter((f) => f.owner === empireId)
     .reduce((n, f) => n + f.ships.filter((s) => isWarship(s.type)).length, 0)
 
+
+/** A merchant's deal is taken when it pays off: a ship while rich, alloys when short, selling them when piled up. Otherwise it lets the merchant leave. */
+export function planOffers(ctx: AiContext): GameState {
+  const offer = offerOf(ctx.state, ctx.empire.id)
+  if (!offer) return ctx.state
+  const { credits, alloys } = ctx.state.empires[ctx.empire.id]
+  const take =
+    offer.kind === 'ship'
+      ? credits - offer.credits >= AI_RUSH_RESERVE
+      : offer.kind === 'buyAlloys'
+        ? alloys < AI_MERCHANT_ALLOYS.low && credits - offer.credits >= AI_CREDIT_RESERVE
+        : alloys - offer.alloys >= AI_MERCHANT_ALLOYS.high
+  return take ? act(ctx.state, { type: 'acceptOffer', empireId: ctx.empire.id, offerId: offer.id }) : ctx.state
+}
 
 /** A rich AI rushes its shipyards' ships, then its construction, keeping AI_RUSH_RESERVE (every day, not just on its turns). */
 export function planRush(ctx: AiContext): GameState {

@@ -3,6 +3,7 @@ import { BAD_EVENTS } from '../game/data/events'
 import type { FleetId, PlanetId, RandomEvent } from '../game/types'
 import { formatMessage, planetName } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
+import MerchantOfferCard from './MerchantOfferCard'
 
 const EVENT_ICON: Record<RandomEvent, string> = {
   oreDiscovery: '⛏️',
@@ -14,6 +15,7 @@ const EVENT_ICON: Record<RandomEvent, string> = {
   epidemic: '🦠',
   meteorStrike: '☄️',
   embezzlement: '🕳️',
+  merchant: '🛒',
 }
 
 /**
@@ -27,15 +29,18 @@ export default function RandomEventDialog({ entryId }: { entryId: number }) {
   const systems = useGameStore((s) => s.game?.systems)
   const empires = useGameStore((s) => s.game?.empires)
   const fleets = useGameStore((s) => s.game?.fleets)
+  const offers = useGameStore((s) => s.game?.offers)
   const { closeRandomEvent, focusSystem, selectSystem, selectFleet, openPlanet, setResearchOpen } = useGameStore.getState()
   const entry = log?.find((e) => e.id === entryId)
-  if (!entry || !planets || !systems || !empires || !fleets) return null
+  if (!entry || !planets || !systems || !empires || !fleets || !offers) return null
 
   const event = entry.message.key.slice('log.event.'.length) as RandomEvent
   const bad = BAD_EVENTS.includes(event)
   const params = entry.message.params ?? {}
   const planet = typeof params.planet === 'string' ? planets[params.planet as PlanetId] : undefined
   const fleet = typeof params.fleet === 'string' ? fleets[params.fleet as FleetId] : undefined
+  // A merchant's deal, while it waits.
+  const offer = event === 'merchant' ? offers.find((o) => o.id === params.offer) : undefined
 
   const show = (() => {
     if (event === 'breakthrough') return { label: t('randomEvent.openResearch'), go: () => setResearchOpen(true) }
@@ -82,6 +87,11 @@ export default function RandomEventDialog({ entryId }: { entryId: number }) {
           </button>
         </header>
         <p className="mb-5 text-sm text-slate-300">{formatMessage(t, entry.message, { planets, systems, empires })}</p>
+        {event === 'merchant' && (
+          <div className="-mt-2 mb-5">
+            {offer ? <MerchantOfferCard offer={offer} onAnswered={() => closeRandomEvent(false)} /> : <p className="text-sm text-slate-400">{t('merchant.gone')}</p>}
+          </div>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
           {show && (
             <button
@@ -101,7 +111,7 @@ export default function RandomEventDialog({ entryId }: { entryId: number }) {
             onClick={() => closeRandomEvent(true)}
             className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
           >
-            {t('randomEvent.continue')}
+            {t(offer ? 'merchant.later' : 'randomEvent.continue')}
           </button>
         </div>
       </div>

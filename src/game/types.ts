@@ -56,6 +56,7 @@ export const RANDOM_EVENTS = [
   'epidemic',
   'meteorStrike',
   'embezzlement',
+  'merchant',
 ] as const
 export type RandomEvent = (typeof RANDOM_EVENTS)[number]
 
@@ -290,6 +291,27 @@ export interface BattleReport extends Battle {
   outcomes: BattleOutcome[]
 }
 
+/** What a merchant offers: a ship or alloys for credits, or credits for alloys. */
+export const OFFER_KINDS = ['ship', 'buyAlloys', 'sellAlloys'] as const
+export type OfferKind = (typeof OFFER_KINDS)[number]
+
+/** A merchant's deal, waiting at one of an empire's colonies until taken, declined or expired (see merchants.ts). */
+export interface TradeOffer {
+  id: number
+  empireId: EmpireId
+  /** The colony the merchant docked at (a bought ship appears there). */
+  planetId: PlanetId
+  kind: OfferKind
+  /** The ship sold ('ship' offers only). */
+  ship: ShipType | null
+  /** Credits the empire pays ('ship', 'buyAlloys') or gets ('sellAlloys'). */
+  credits: number
+  /** Alloys the empire gets ('buyAlloys') or pays ('sellAlloys'); 0 for a ship. */
+  alloys: number
+  /** Tick the merchant leaves. */
+  expiresAt: number
+}
+
 /** An invasion waiting to be fought in 2D: the landing fleet and the colony it attacks. */
 export interface PendingInvasion {
   fleetId: FleetId
@@ -334,6 +356,8 @@ export interface GameState {
   pendingInvasions: PendingInvasion[]
   /** Battles on hyperlanes, between fleets that met in flight. */
   laneBattles: LaneBattle[]
+  /** Merchants' deals waiting for an answer (at most one per empire). */
+  offers: TradeOffer[]
 }
 
 export type GameResult = 'victory' | 'defeat'
@@ -396,5 +420,9 @@ export type Command =
   | { type: 'resolveBattle'; empireId: EmpireId; systemId: SystemId; hulls: Record<ShipId, number> }
   | { type: 'splitFleet'; empireId: EmpireId; fleetId: FleetId; shipIds: ShipId[] }
   | { type: 'mergeFleets'; empireId: EmpireId; fleetId: FleetId; otherFleetId: FleetId }
+  /** Takes a merchant's deal (pays and gets what it offers). */
+  | { type: 'acceptOffer'; empireId: EmpireId; offerId: number }
+  /** Sends a merchant away. */
+  | { type: 'declineOffer'; empireId: EmpireId; offerId: number }
 
 export type CommandType = Command['type']

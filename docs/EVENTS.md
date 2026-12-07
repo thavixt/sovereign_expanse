@@ -79,7 +79,7 @@ otherwise a Habitat Dome. This is a new top priority in its construction choice.
 - **Eliminations and saves:** an empire losing its last colony this way is eliminated, and
   the state survives a save round trip.
 
-## Stage 2: Travelling merchants
+## Stage 2: Travelling merchants (built)
 
 A merchant docks at one of the empire's colonies with a deal. It stays for a while and
 leaves if no one takes it up. This is the first event that asks the player something.

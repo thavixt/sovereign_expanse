@@ -14,6 +14,7 @@ import { cssColor, empireName, formatRate, planetName } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
 import BuildPalette, { type SurfaceTool } from './BuildPalette'
 import CompactQueue from './CompactQueue'
+import MerchantOfferCard from './MerchantOfferCard'
 import { followPointer } from './dragPointer'
 import { ALLOYS_ICON, BUILDING_ICON, CREDITS_ICON, RESEARCH_ICON } from './icons'
 import { rushControl } from './rush'
@@ -44,6 +45,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
   const colony = planet.colony
   const owner = colony ? game.empires[colony.owner] : null
   const mine = colony?.owner === game.playerId
+  const offer = mine ? game.offers.find((o) => o.planetId === planetId && o.empireId === game.playerId) : undefined
   const report = colony ? colonyReport(game, planet) : null
   const buildable = planet.surface.filter((tile) => tile.terrain !== 'rough').length
   const shipyardTile = planet.surface.findIndex((tile) => tile.building === 'shipyard')
@@ -211,6 +213,12 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
 
               {colony && owner && (
                 <div className="space-y-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-5 xl:space-y-0">
+                  {offer && (
+                    <section className="xl:col-span-2 xl:mb-5">
+                      <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('merchant.inOrbit')}</h3>
+                      <MerchantOfferCard offer={offer} />
+                    </section>
+                  )}
                   {mine ? (
                     <section>
                       <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.build')}</h3>

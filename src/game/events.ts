@@ -19,6 +19,7 @@ import {
 import { TICKS_PER_DAY } from './data/time'
 import { TECHS } from './data/techs'
 import { housingOf } from './economy'
+import { createOffer, offerOf } from './merchants'
 import { addResearch, researchProgress } from './research'
 import { Rng } from './rng'
 import { addFleet, coloniesOf, logEvent, newShips, withPlanet } from './state'
@@ -101,6 +102,14 @@ const RULES: Record<RandomEvent, EventRule> = {
       const building = planet!.surface[hit].building!
       const surface = planet!.surface.map((t, i) => (i === hit ? { ...t, building: null, builtAt: 0 } : t))
       return log(withPlanet(s, { ...planet!, surface }), e, 'meteorStrike', { planet: planet!.id, building }, planet)
+    },
+  },
+  merchant: {
+    // One merchant at a time: none while one is waiting.
+    colonies: (s, e) => (offerOf(s, e) ? [] : coloniesOf(s, e)),
+    apply: (s, e, rng, planet) => {
+      const [offer, s1] = createOffer(s, planet!, rng)
+      return log(s1, e, 'merchant', { planet: planet!.id, offer: offer.id }, planet)
     },
   },
   embezzlement: {

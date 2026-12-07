@@ -67,6 +67,9 @@ export const AI_CREDITS_PER_EXTRA_WARSHIP = 750
 export const AI_RUSH_CREDITS = 800
 export const AI_RUSH_RESERVE = 400
 
+/** Merchants: it buys alloys below this many, sells them above `high`; ships only keeping AI_RUSH_RESERVE. */
+export const AI_MERCHANT_ALLOYS = { low: 100, high: 600 } as const
+
 /** A fleet goes back to break a siege of one of its colonies when at least this × the besieging force. */
 export const AI_SIEGE_BREAK_RATIO = 0.8
 /** A fleet on the attack turns back when it is weaker than this × the enemy force where it is. */

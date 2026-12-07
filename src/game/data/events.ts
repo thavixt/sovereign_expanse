@@ -18,6 +18,7 @@ export const EVENT_WEIGHTS: Record<RandomEvent, number> = {
   epidemic: 2,
   meteorStrike: 2,
   embezzlement: 2,
+  merchant: 3,
 }
 
 /** Events shown as warnings in the event log. */
@@ -39,3 +40,14 @@ export const EPIDEMIC_LOSS = 0.2
 /** An embezzlement needs at least this many credits and takes this share of them. */
 export const EMBEZZLEMENT_MIN_CREDITS = 500
 export const EMBEZZLEMENT_SHARE = 0.15
+
+/** Merchants: a ship costs this many times its credits + alloys, in credits. */
+export const MERCHANT_SHIP_MARKUP = 1.5
+/** Alloys bought from a merchant, and their price in credits. */
+export const MERCHANT_BUY_ALLOYS = { alloys: 100, credits: 150 } as const
+/** Alloys sold to a merchant, and what it pays in credits (offered only with at least `minAlloys` in stock). */
+export const MERCHANT_SELL_ALLOYS = { alloys: 100, credits: 120, minAlloys: 200 } as const
+/** Days a merchant waits for an answer. */
+export const OFFER_DAYS = 20
+/** Ships merchants sell. */
+export const MERCHANT_SHIPS: readonly ShipType[] = ['frigate', 'destroyer', 'cruiser', 'monitor', 'battleship']

@@ -105,11 +105,11 @@ what they can spend.
   by weight among those that can happen to it right now: trade windfall (credits), alloy
   cache, research breakthrough (25% of the current project), settlers (+1 population where
   there is room), ore discovery (a plain tile becomes ore), derelict ship (a free Frigate
-  at a colony), and the bad ones (`BAD_EVENTS`, shown as warnings): epidemic (−20%
+  at a colony), a merchant (see below), and the bad ones (`BAD_EVENTS`, shown as warnings): epidemic (−20%
   population of a colony of 3+), meteor strike (destroys a building, never a Shipyard),
   embezzlement (−15% of 500+ credits). Each logs `log.event.<name>` (the derelict ship's
   entry also names its new `fleet`). Every effect is
-  immediate, so events keep no state. The AI gets them too. They can be switched off for a
+  immediate, so events keep no state (except the merchant's offer). The AI gets them too. They can be switched off for a
   new game (`GameOptions.randomEvents`, a toggle on the start screen; absent means on).
   Rule tests run without them (`OPTIONS` in `__tests__/helpers.ts`).
 - **Event dialog** (`RandomEventDialog`): with the auto-pause option for random events on
@@ -119,6 +119,19 @@ what they can spend.
   (selects its fleet) or the research panel (breakthrough). Credit and alloy events have
   none. Continue (or Space) closes it and resumes; ✕, Esc or a click outside closes it
   and stays paused.
+- **Merchants** (`merchants.ts`, numbers in `data/events.ts`): the `merchant` event docks
+  a trader at one of the empire's colonies with one `TradeOffer` in `GameState.offers` (at
+  most one per empire, so no second merchant while one waits): a warship for
+  `MERCHANT_SHIP_MARKUP` (1.5) × its credits + alloys in credits, preferably one the empire
+  can't build yet; 100 alloys for 150 credits; or (with 200+ alloys) 120 credits for 100
+  alloys. `acceptOffer` pays and delivers (a ship forms its own fleet at the colony;
+  `log.merchantDeal.<kind>`), `declineOffer` sends it away (both `error.offerGone` once it
+  left). It leaves after `OFFER_DAYS` (20; `expireOffers`, daily before the events,
+  `log.merchantLeft`), or silently once the colony changes hands. The event dialog shows
+  the deal with Accept / Decline / Later (`MerchantOfferCard`), and so does the planet
+  view ("Merchant in orbit") while it waits. The AI (`planOffers`, every day) takes a ship
+  while keeping `AI_RUSH_RESERVE`, buys alloys below `AI_MERCHANT_ALLOYS.low` and sells
+  them above `.high`.
 - **Unrest and secession** (`unrest.ts`, numbers in `data/unrest.ts`; part of random
   events, so off with them): `Colony.unrest` counts days of unrest. Each day after the
   events, it rises by 1 while the colony's morale is below `UNREST_MORALE` (20) and falls
@@ -877,6 +890,7 @@ src/
     economy.ts             // colonyReport/empireReport (morale, adjacency, administration), daily
                            // production, growth, queues, rush costs, bankruptcy
     events.ts              // random events: dailyEvents, possibleEvents, applyEvent
+    merchants.ts           // merchants' offers: createOffer, acceptOffer, expireOffers
     unrest.ts              // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
     movement.ts            // fleet movement, pathfinding (A*), interception, enemy arrival log entries
     combat.ts              // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
@@ -901,7 +915,7 @@ src/
                            // ShipQueue, RallyPointPicker; CompactQueue for both queues, under the grid;
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
                            // Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
-                           // ContinueCard, StarfieldBackground, icons.ts, ui/, rules/ (How to play),
+                           // ContinueCard, StarfieldBackground, MerchantOfferCard, icons.ts, ui/, rules/ (How to play),
                            // research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
                            // GroundBattleView)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/

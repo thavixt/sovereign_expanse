@@ -5,9 +5,10 @@ import { AI_RUSH_CREDITS, AI_TURN_DAYS } from '../data/ai'
 import { TICKS_PER_DAY } from '../data/time'
 import type { Empire, EmpireId, GameState } from '../types'
 import { contextFor } from './context'
-import { planConstruction, planResearch, planRush, planShipyards } from './economy'
+import { planConstruction, planOffers, planResearch, planRush, planShipyards } from './economy'
 import { planColonyShips, planMilitary, planScouts } from './fleets'
 import { observe } from './memory'
+import { offerOf } from '../merchants'
 
 const PLANS = [planResearch, planConstruction, planShipyards, planRush, planScouts, planColonyShips, planMilitary]
 
@@ -45,6 +46,8 @@ export function runAi(
       if (s.empires[id].researching === null) s = planResearch(contextFor(s, id, groundEmpire))
       if (s.empires[id].credits >= AI_RUSH_CREDITS) s = planRush(contextFor(s, id, groundEmpire))
     }
+    // A merchant waits only so long: answered every day.
+    if (offerOf(s, id)) s = planOffers(contextFor(s, id, groundEmpire))
   })
   return s
 }

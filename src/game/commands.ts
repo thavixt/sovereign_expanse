@@ -4,6 +4,7 @@ import { defendingTroops, invade, invasionTroops, resolveInvasion, resolveShipBa
 import { BUILDINGS } from './data/buildings'
 import { BASE_DEFENSE } from './data/combat'
 import { TECHS } from './data/techs'
+import { acceptOffer, declineOffer, offerCost } from './merchants'
 import { modifiersOf } from './modifiers'
 import { queueResearch, researchBlocker, setResearch, unqueueResearch } from './research'
 import { COLONISABLE } from './data/planets'
@@ -232,6 +233,12 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!isDocked(fleet) || !isDocked(other) || fleet.systemId !== other.systemId) return err('notTogether')
       return null
     }
+    case 'acceptOffer':
+    case 'declineOffer': {
+      const offer = state.offers.find((o) => o.id === cmd.offerId)
+      if (!offer || offer.empireId !== cmd.empireId || state.planets[offer.planetId].colony?.owner !== cmd.empireId) return err('offerGone')
+      return cmd.type === 'acceptOffer' ? canAfford(empire, offerCost(offer)) : null
+    }
   }
 }
 
@@ -345,6 +352,10 @@ function apply(state: GameState, cmd: Command): GameState {
       const other = state.fleets[cmd.otherFleetId]
       return withoutFleet(withFleet(state, { ...fleet, ships: [...fleet.ships, ...other.ships] }), other.id)
     }
+    case 'acceptOffer':
+      return acceptOffer(state, cmd.offerId)
+    case 'declineOffer':
+      return declineOffer(state, cmd.offerId)
   }
 }
 
