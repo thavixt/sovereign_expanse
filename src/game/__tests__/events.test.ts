@@ -84,6 +84,8 @@ describe('random events', () => {
     s = apply(s, 'derelictShip')
     expect(playerFleets(s)).toHaveLength(fleets + 1)
     expect(playerFleets(s).at(-1)!.ships[0].type).toBe(DERELICT_SHIP)
+    // The log names the new fleet, so the event can show it.
+    expect(s.log.at(-1)!.message.params).toMatchObject({ fleet: playerFleets(s).at(-1)!.id })
 
     expect(possibleEvents(s, s.playerId).has('embezzlement')).toBe(false)
     s = edit(s, (d) => void (d.empires[d.playerId].credits = EMBEZZLEMENT_MIN_CREDITS * 2))

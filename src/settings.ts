@@ -1,12 +1,13 @@
 // Player options (the in-game Options dialog). Kept in the browser by persistence.ts, not in
 // the saved game: they belong to the player, not to one game.
+import { RANDOM_EVENTS } from './game/types'
 
 /** How often the game saves itself, in game days. */
 export const AUTOSAVE_INTERVALS = [10, 25, 100] as const
 export type AutosaveDays = (typeof AUTOSAVE_INTERVALS)[number]
 
 /** Events that can pause the game for the player, each with its own option. */
-export const AUTO_PAUSE_OPTIONS = ['enemyFleetArrived', 'battleStarted', 'colonyBesieged', 'colonyLost', 'techResearched'] as const
+export const AUTO_PAUSE_OPTIONS = ['enemyFleetArrived', 'battleStarted', 'colonyBesieged', 'colonyLost', 'techResearched', 'randomEvent'] as const
 export type AutoPauseOption = (typeof AUTO_PAUSE_OPTIONS)[number]
 
 /** The log entries behind each auto-pause option. */
@@ -16,6 +17,7 @@ export const AUTO_PAUSE_EVENTS: Record<AutoPauseOption, readonly string[]> = {
   colonyBesieged: ['log.colonyBesieged'],
   colonyLost: ['log.colonyLost'],
   techResearched: ['log.techResearched'],
+  randomEvent: RANDOM_EVENTS.map((event) => `log.event.${event}`),
 }
 
 export interface Settings {
@@ -44,7 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoInvade: false,
   simulatedFleetBattles: false,
   simulatedGroundBattles: false,
-  autoPause: { enemyFleetArrived: true, battleStarted: true, colonyBesieged: true, colonyLost: true, techResearched: true },
+  autoPause: { enemyFleetArrived: true, battleStarted: true, colonyBesieged: true, colonyLost: true, techResearched: true, randomEvent: true },
   sharpGraphics: true,
 }
 

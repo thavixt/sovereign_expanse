@@ -45,6 +45,8 @@ export interface GameStore {
   optionsOpen: boolean
   /** The atomic bomb targeting dialog is open. */
   bombTargetingOpen: boolean
+  /** The log entry of the random event shown in its dialog (null: none shown). */
+  randomEventId: number | null
   /** The player's options (see settings.ts). */
   settings: Settings
 
@@ -84,6 +86,8 @@ export interface GameStore {
   setResearchOpen: (open: boolean) => void
   setOptionsOpen: (open: boolean) => void
   setBombTargetingOpen: (open: boolean) => void
+  /** Closes the random event dialog; `resume`: and lets time run again at the last speed. */
+  closeRandomEvent: (resume: boolean) => void
   /** Ends the waiting 2D battle with its result; `withdraw` also sends the player's surviving ships away. */
   resolveBattle: (hulls: Record<ShipId, number>, withdraw: boolean) => void
   /** Ends the waiting ground battle with the troops and defenders left (a retreat leaves both). */
@@ -137,13 +141,23 @@ function latestPlayerLogId(game: GameState | null): number {
   return -1
 }
 
+/** Id of the player's newest random event logged between `before` and `after` (null if none). */
+export function newRandomEvent(before: GameState, after: GameState): number | null {
+  const lastSeen = before.log.at(-1)?.id ?? -1
+  for (let i = after.log.length - 1; i >= 0 && after.log[i].id > lastSeen; i--) {
+    const entry = after.log[i]
+    if (entry.empireId === after.playerId && entry.message.key.startsWith('log.event.')) return entry.id
+  }
+  return null
+}
+
 const gameJustEnded = (before: GameState, after: GameState) => before.outcome === null && after.outcome !== null
 
 /** When the game ends: stop, drop the save (a finished game isn't kept), show the end screen. */
 function endGame(game: GameState): Partial<GameStore> {
   gameLog('info', `Game over: ${game.outcome!.result} on tick ${game.outcome!.tick}`)
   saveGame(game, 'game over')
-  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false, bombTargetingOpen: false }
+  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false, bombTargetingOpen: false, randomEventId: null }
 }
 
 /** Store state for showing `game` from the start: paused, home system selected and centred. */
@@ -163,6 +177,7 @@ function openGame(game: GameState): Partial<GameStore> {
     researchOpen: false,
     optionsOpen: false,
     bombTargetingOpen: false,
+    randomEventId: null,
   }
 }
 
@@ -184,6 +199,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   researchOpen: false,
   optionsOpen: false,
   bombTargetingOpen: false,
+  randomEventId: null,
   settings: loadSettings(),
 
   newGame: (options) => {
@@ -215,6 +231,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       researchOpen: false,
       optionsOpen: false,
       bombTargetingOpen: false,
+      randomEventId: null,
     })
   },
 
@@ -255,11 +272,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const pause = shouldAutoPause(game, next, settings.autoPause)
     // Atomic Bomb research done: pick a target right away.
     const bombsArrived = next.empires[next.playerId].atomicBombs > game.empires[game.playerId].atomicBombs
+    // (An option) a random event pauses the game and opens its dialog.
+    const randomEvent = settings.autoPause.randomEvent ? newRandomEvent(game, next) : null
     // A selected fleet can disappear (colony ship used up, destroyed in battle).
     set({
       game: next,
       ...(pause || isWaiting(next) ? { speed: 0 } : {}),
       ...(bombsArrived ? { bombTargetingOpen: true, researchOpen: false } : {}),
+      ...(randomEvent !== null ? { randomEventId: randomEvent } : {}),
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
       selectedFleetId: selectedFleetId && next.fleets[selectedFleetId] ? selectedFleetId : null,
     })
@@ -336,6 +356,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   setOptionsOpen: (open) => set({ optionsOpen: open }),
   setBombTargetingOpen: (open) => set({ bombTargetingOpen: open }),
+  closeRandomEvent: (resume) => {
+    const { game, resumeSpeed } = get()
+    const canRun = resume && game !== null && !game.outcome && !isWaiting(game)
+    set({ randomEventId: null, ...(canRun ? { speed: resumeSpeed } : {}) })
+  },
 
   resolveBattle: (hulls, withdraw) => {
     const { game, issue } = get()

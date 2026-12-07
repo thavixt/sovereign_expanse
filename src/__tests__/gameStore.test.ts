@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TICKS_PER_DAY } from '../game/data/time'
 import { SHIPS } from '../game/data/ships'
-import { shouldAutoPause, useGameStore } from '../store/gameStore'
+import { newRandomEvent, shouldAutoPause, useGameStore } from '../store/gameStore'
 import { logEvent } from '../game/state'
 import type { EmpireId } from '../game/types'
 import { DEFAULT_SETTINGS } from '../settings'
@@ -68,6 +68,31 @@ describe('auto-pause', () => {
     const rival = Object.keys(before.empires).find((id) => id !== before.playerId) as EmpireId
     const theirs = logEvent(before, rival, { key: 'log.techResearched', params: { tech: 'efficientMining' } })
     expect(shouldAutoPause(before, theirs, DEFAULT_SETTINGS.autoPause)).toBe(false)
+  })
+})
+
+describe('random events', () => {
+  it('pause the game and are shown, if the option is on', () => {
+    useGameStore.getState().newGame(options)
+    const before = useGameStore.getState().game!
+    const after = logEvent(before, before.playerId, { key: 'log.event.tradeWindfall', params: { amount: 50 } })
+    expect(shouldAutoPause(before, after, DEFAULT_SETTINGS.autoPause)).toBe(true)
+    expect(shouldAutoPause(before, after, { ...DEFAULT_SETTINGS.autoPause, randomEvent: false })).toBe(false)
+    expect(newRandomEvent(before, after)).toBe(after.log.at(-1)!.id)
+    // Not other entries, nor rivals' events.
+    expect(newRandomEvent(before, logEvent(before, before.playerId, { key: 'log.techResearched', params: { tech: 'efficientMining' } }))).toBeNull()
+    const rival = Object.keys(before.empires).find((id) => id !== before.playerId) as EmpireId
+    expect(newRandomEvent(before, logEvent(before, rival, { key: 'log.event.tradeWindfall', params: { amount: 50 } }))).toBeNull()
+  })
+
+  it('close their dialog, resuming time only when asked', () => {
+    useGameStore.getState().newGame(options)
+    useGameStore.setState({ speed: 0, resumeSpeed: 2, randomEventId: 7 })
+    useGameStore.getState().closeRandomEvent(false)
+    expect(useGameStore.getState()).toMatchObject({ randomEventId: null, speed: 0 })
+    useGameStore.setState({ randomEventId: 7 })
+    useGameStore.getState().closeRandomEvent(true)
+    expect(useGameStore.getState()).toMatchObject({ randomEventId: null, speed: 2 })
   })
 })
 

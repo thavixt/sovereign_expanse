@@ -35,7 +35,8 @@ text from any published game.
   battles you command yourself, touch controls, and the screen kept on on tablets.
 - **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
   system panel, fleet panel, planet view, research panel, event log, battle report, atomic
-  bomb targeting, notices for rejected orders, options and the end screen.
+  bomb targeting, random event dialog, notices for rejected orders, options and the end
+  screen.
 
 **Next:** see the [Roadmap](#roadmap). A known gap: rush buying, administration and the
 AI's larger fleets put a long game's credits to use, but the biggest empires still out-earn
@@ -106,10 +107,18 @@ what they can spend.
   there is room), ore discovery (a plain tile becomes ore), derelict ship (a free Frigate
   at a colony), and the bad ones (`BAD_EVENTS`, shown as warnings): epidemic (−20%
   population of a colony of 3+), meteor strike (destroys a building, never a Shipyard),
-  embezzlement (−15% of 500+ credits). Each logs `log.event.<name>`. Every effect is
+  embezzlement (−15% of 500+ credits). Each logs `log.event.<name>` (the derelict ship's
+  entry also names its new `fleet`). Every effect is
   immediate, so events keep no state. The AI gets them too. They can be switched off for a
   new game (`GameOptions.randomEvents`, a toggle on the start screen; absent means on).
   Rule tests run without them (`OPTIONS` in `__tests__/helpers.ts`).
+- **Event dialog** (`RandomEventDialog`): with the auto-pause option for random events on
+  (default), one that strikes the player pauses the game and opens a small dialog
+  (`randomEventId` in the store, set by `newRandomEvent` in `advance`): its title, the log
+  text, and a button to what it touched: the planet (opens the planet view), the found ship
+  (selects its fleet) or the research panel (breakthrough). Credit and alloy events have
+  none. Continue (or Space) closes it and resumes; ✕, Esc or a click outside closes it
+  and stays paused.
 
 ### Fleets and sight
 
@@ -433,7 +442,8 @@ the defaults. Defaults are the same on every device.
 - **Pause the game when** (all on by default): one toggle per event in `settings.autoPause`
   (`AUTO_PAUSE_OPTIONS`, and the log entries behind each in `AUTO_PAUSE_EVENTS`): an enemy
   fleet reaches a colony (`log.enemyFleetArrived`), a battle starts (`log.battleStarted`,
-  `log.laneBattleStarted`), a colony is besieged, a colony is lost, research is complete.
+  `log.laneBattleStarted`), a colony is besieged, a colony is lost, research is complete,
+  a random event happens (`log.event.*`, which also opens its dialog: see Random events).
   The store's `shouldAutoPause` pauses when the player gets one of them.
 
 ### Interface
@@ -875,7 +885,7 @@ src/
                            // PlanetView (SurfaceGrid + SurfaceTile, BuildPalette + DraggableTool, ShipyardPanel,
                            // ShipQueue, RallyPointPicker; CompactQueue for both queues, under the grid;
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
-                           // Notice, OptionsDialog, AtomicBombDialog, FpsCounter, StartScreen,
+                           // Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, icons.ts, ui/, rules/ (How to play),
                            // research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
                            // GroundBattleView)

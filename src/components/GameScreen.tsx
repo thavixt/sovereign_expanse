@@ -15,6 +15,7 @@ import OptionsDialog from './OptionsDialog'
 import GroundBattleView from './battle/GroundBattleView'
 import { isWaiting } from '../game/step'
 import AtomicBombDialog from './AtomicBombDialog'
+import RandomEventDialog from './RandomEventDialog'
 import TacticalBattleView from './battle/TacticalBattleView'
 import PlanetView from './PlanetView'
 import SystemPanel from './SystemPanel'
@@ -41,6 +42,7 @@ export default function GameScreen() {
   const researchOpen = useGameStore((s) => s.researchOpen)
   const optionsOpen = useGameStore((s) => s.optionsOpen)
   const bombTargetingOpen = useGameStore((s) => s.bombTargetingOpen)
+  const randomEventId = useGameStore((s) => s.randomEventId)
   const pendingBattle = useGameStore((s) => s.game?.pendingBattles[0] ?? null)
   const pendingInvasion = useGameStore((s) => s.game?.pendingInvasions[0] ?? null)
 
@@ -67,7 +69,9 @@ export default function GameScreen() {
       if (e.code === 'Space') {
         // Pause, or resume at the last speed used.
         e.preventDefault()
-        if (!gameOver) store.togglePause()
+        // With a random event shown, Space closes it and resumes.
+        if (store.randomEventId !== null) store.closeRandomEvent(true)
+        else if (!gameOver) store.togglePause()
       } else if (e.key in SPEED_KEYS) {
         if (!gameOver) store.setSpeed(SPEED_KEYS[e.key])
       } else if (e.key === 'r' || e.key === 'R') {
@@ -79,7 +83,8 @@ export default function GameScreen() {
       } else if (e.key === 'e' || e.key === 'E') {
         store.toggleEventLog()
       } else if (e.key === 'Escape') {
-        if (store.optionsOpen) store.setOptionsOpen(false)
+        if (store.randomEventId !== null) store.closeRandomEvent(false)
+        else if (store.optionsOpen) store.setOptionsOpen(false)
         else if (store.bombTargetingOpen) store.setBombTargetingOpen(false)
         else if (store.researchOpen) store.setResearchOpen(false)
         else if (store.openReportId !== null) store.openReport(null)
@@ -114,6 +119,7 @@ export default function GameScreen() {
       {researchOpen && <ResearchPanel />}
       {optionsOpen && <OptionsDialog />}
       {bombTargetingOpen && <AtomicBombDialog />}
+      {randomEventId !== null && <RandomEventDialog key={randomEventId} entryId={randomEventId} />}
       {pendingBattle && <TacticalBattleView key={pendingBattle} systemId={pendingBattle} />}
       {!pendingBattle && pendingInvasion && (
         <GroundBattleView key={`${pendingInvasion.fleetId}-${pendingInvasion.planetId}`} invasion={pendingInvasion} />

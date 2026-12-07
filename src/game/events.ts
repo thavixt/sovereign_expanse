@@ -82,8 +82,8 @@ const RULES: Record<RandomEvent, EventRule> = {
     colonies: (s, e) => coloniesOf(s, e),
     apply: (s, e, _rng, planet) => {
       const [ships, s1] = newShips(s, [DERELICT_SHIP], e)
-      const [, s2] = addFleet(s1, e, planet!.systemId, ships)
-      return log(s2, e, 'derelictShip', { ship: DERELICT_SHIP, planet: planet!.id }, planet)
+      const [fleetId, s2] = addFleet(s1, e, planet!.systemId, ships)
+      return log(s2, e, 'derelictShip', { ship: DERELICT_SHIP, planet: planet!.id, fleet: fleetId }, planet)
     },
   },
   epidemic: {

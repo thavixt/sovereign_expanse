@@ -479,7 +479,7 @@
       "rushTitle": "Rush buying",
       "rush": "Short of time but not of credits? The ⚡ button next to the item at the front of a colony's construction or shipyard queue finishes it at the next daily update. It costs {{factor}}× the item's price (credits plus alloys) for the share of its days you skip, paid in credits. Rushing isn't refunded if you cancel.",
       "eventsTitle": "Random events",
-      "events": "From day {{grace}} on, something unexpected happens to each empire about once every {{days}} days: a merchant windfall, a salvaged alloy cache, a research breakthrough, settlers, an ore discovery or a derelict warship, but also epidemics, meteor strikes and embezzling officials. Rivals get them too. You can switch them off when starting a new game."
+      "events": "From day {{grace}} on, something unexpected happens to each empire about once every {{days}} days: a merchant windfall, a salvaged alloy cache, a research breakthrough, settlers, an ore discovery or a derelict warship, but also epidemics, meteor strikes and embezzling officials. Rivals get them too. When one strikes you, the game pauses and shows what happened, with a button to the planet, ship or research it touched (an option). You can switch them off when starting a new game."
     },
     "colonies": {
       "populationTitle": "Population",
@@ -646,9 +646,27 @@
       "battleStarted": "A battle starts",
       "colonyBesieged": "A colony is besieged",
       "colonyLost": "A colony is lost",
-      "techResearched": "Research is complete"
+      "techResearched": "Research is complete",
+      "randomEvent": "A random event happens (and show it)"
     },
     "simulatedGroundBattlesHint": "On: invasions are decided at once by troop numbers. Off: when you invade, or a rival invades one of your colonies, the game pauses and you command the battle on the planet’s surface in 2D: tanks against militia."
+  },
+  "randomEvent": {
+    "title": {
+      "oreDiscovery": "Ore Discovered",
+      "tradeWindfall": "Trade Windfall",
+      "alloyCache": "Alloy Cache",
+      "breakthrough": "Research Breakthrough",
+      "settlers": "New Settlers",
+      "derelictShip": "Derelict Ship",
+      "epidemic": "Epidemic",
+      "meteorStrike": "Meteor Strike",
+      "embezzlement": "Embezzlement"
+    },
+    "showPlanet": "Show {{planet}}",
+    "showFleet": "Show the ship",
+    "openResearch": "Open research",
+    "continue": "Continue"
   },
   "tactical": {
     "title": "Battle of {{system}}",
