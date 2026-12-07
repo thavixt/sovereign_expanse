@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ATTITUDE, CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PROPOSAL_DAYS, TRUCE_DAYS, WAR_ATTITUDE } from '../../game/data/diplomacy'
+import { ATTITUDE, GIFTS, TRADE_ATTITUDE, TRADE_CREDITS, TRADE_PER_COLONY, CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PROPOSAL_DAYS, TRUCE_DAYS, WAR_ATTITUDE } from '../../game/data/diplomacy'
 import RulesSection from './RulesSection'
 
 export default function DiplomacyRules() {
@@ -29,6 +29,19 @@ export default function DiplomacyRules() {
             content: CONTENT_WAR_DAYS,
             exhausted: EXHAUSTED_WAR_DAYS,
             offerDays: PROPOSAL_DAYS,
+          })}
+        </p>
+      </RulesSection>
+      <RulesSection title={t('rules.diplomacy.tradeTitle')}>
+        <p>
+          {t('rules.diplomacy.trade', {
+            base: TRADE_CREDITS,
+            perColony: TRADE_PER_COLONY,
+            accept: TRADE_ATTITUDE.accept,
+            offer: TRADE_ATTITUDE.offer,
+            perPoint: GIFTS.creditsPerPoint,
+            max: GIFTS.max,
+            days: GIFTS.days,
           })}
         </p>
       </RulesSection>

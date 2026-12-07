@@ -405,16 +405,24 @@ export interface Relation {
   warEndedAt: number | null
   /** Peace treaties broken between them: who broke one, and when. */
   broken: { by: EmpireId; tick: number }[]
-  /** Tick one of them last offered peace (computer rivals wait a while before offering again). */
+  /** Tick one of them last offered peace or trade (computer rivals wait a while before offering again). */
   lastProposal: number | null
+  /** A trade agreement is in force (only at peace; war ends it). */
+  trade: boolean
+  /** The last agreement cancelled: by whom, when (it sours the other side for a while). */
+  tradeCancelled: { by: EmpireId; tick: number } | null
+  /** Credits given between them: by whom, how many, when. */
+  gifts: { from: EmpireId; credits: number; tick: number }[]
 }
+
+export type ProposalKind = 'peace' | 'trade'
 
 /** A computer rival's offer to the player, waiting for an answer (see diplomacy.ts). */
 export interface Proposal {
   id: number
   from: EmpireId
   to: EmpireId
-  kind: 'peace'
+  kind: ProposalKind
   /** Tick it lapses unanswered. */
   expiresAt: number
 }
@@ -508,6 +516,12 @@ export type Command =
   | { type: 'declareWar'; empireId: EmpireId; target: EmpireId }
   /** Offers peace to an empire it is at war with; a computer rival answers at once. */
   | { type: 'proposePeace'; empireId: EmpireId; target: EmpireId }
+  /** Offers a trade agreement to an empire at peace; a computer rival answers at once. */
+  | { type: 'proposeTrade'; empireId: EmpireId; target: EmpireId }
+  /** Ends a trade agreement. */
+  | { type: 'cancelTrade'; empireId: EmpireId; target: EmpireId }
+  /** Gives credits to an empire it has met. */
+  | { type: 'giveCredits'; empireId: EmpireId; target: EmpireId; credits: number }
   /** The player's answer to a computer rival's offer. */
   | { type: 'answerProposal'; empireId: EmpireId; proposalId: number; accept: boolean }
 

@@ -4,14 +4,15 @@ import { validateCommand } from '../commands'
 import { contextFor } from '../ai/context'
 import { planDiplomacy } from '../ai/diplomacy'
 import { attitudeOf, attitudeWord } from '../attitude'
-import { ATTITUDE, CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, PROPOSAL_DAYS, TRUCE_DAYS, WAR_ATTITUDE } from '../data/diplomacy'
+import { ATTITUDE, GIFTS, TRADE_ATTITUDE, TRADE_ATTITUDE_BONUS, TRADE_CANCELLED, TRADE_CREDITS, TRADE_PER_COLONY, CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, PROPOSAL_DAYS, TRUCE_DAYS, WAR_ATTITUDE } from '../data/diplomacy'
 import { makePeace, warWeariness } from '../diplomacy'
 import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
 import { atWar, pairKey, relationOf } from '../relations'
 import { deserializeGame, serializeGame } from '../save'
 import { createGame } from '../setup'
-import { isBesieged } from '../state'
+import { coloniesOf, isBesieged } from '../state'
+import { empireReport } from '../economy'
 import { stepMany as realStepMany } from '../step'
 import type { Command, EmpireId, FleetId, GameState, RelationStatus, ShipId, ShipType, SystemId } from '../types'
 import { updateVisibility } from '../visibility'
@@ -24,7 +25,7 @@ const diplomatic = () => edit(newGame({ diplomacy: true }), (d) => void (d.fleet
 
 /** The two empires have met, with this status (and no truce). */
 const meet = (s: GameState, a: EmpireId, b: EmpireId, status: RelationStatus, since = s.tick) =>
-  edit(s, (d) => void (d.relations[pairKey(a, b)] = { status, since, truceUntil: null, lastBattle: null, captured: {}, treaty: false, declaredBy: null, warEndedAt: null, broken: [], lastProposal: null }))
+  edit(s, (d) => void (d.relations[pairKey(a, b)] = { status, since, truceUntil: null, lastBattle: null, captured: {}, treaty: false, declaredBy: null, warEndedAt: null, broken: [], lastProposal: null, trade: false, tradeCancelled: null, gifts: [] }))
 
 function place(s: GameState, owner: EmpireId, systemId: SystemId, types: ShipType[], id: string): GameState {
   return edit(s, (d) => {
@@ -292,5 +293,67 @@ describe('computer rivals', () => {
     expect(warWeariness(war(CONTENT_WAR_DAYS, { [rival]: 1 }), rival, player)).toBe('content')
     expect(warWeariness(war(EXHAUSTED_WAR_DAYS - 1, {}), rival, player)).toBeNull()
     expect(warWeariness(war(EXHAUSTED_WAR_DAYS, {}), rival, player)).toBe('exhausted')
+  })
+})
+
+describe('trade and gifts', () => {
+  it('an agreement pays both sides every day, until war ends it', () => {
+    let s = diplomatic()
+    const [player, rival] = s.empireOrder
+    s = edit(meet(s, player, rival, 'peace'), (d) => void (d.empires[rival].temperament = 'peaceful'))
+    expect(attitudeOf(s, rival, player).attitude).toBeGreaterThanOrEqual(TRADE_ATTITUDE.accept)
+    const signed = run(s, { type: 'proposeTrade', empireId: player, target: rival })
+    expect(relationOf(signed, player, rival)?.trade).toBe(true)
+    const income = TRADE_CREDITS + TRADE_PER_COLONY * coloniesOf(s, rival).length
+    expect(empireReport(signed, player).trade).toBe(income)
+    expect(empireReport(signed, player).credits).toBeCloseTo(empireReport(s, player).credits + income)
+    expect(attitudeOf(signed, rival, player).factors).toContainEqual({ reason: 'trade', points: TRADE_ATTITUDE_BONUS })
+    expect(validateCommand(signed, { type: 'proposeTrade', empireId: player, target: rival })?.key).toBe('error.alreadyTrading')
+    // War ends it.
+    const war = run({ ...signed, tick: signed.tick + 1 }, { type: 'declareWar', empireId: player, target: rival })
+    expect(relationOf(war, player, rival)?.trade).toBe(false)
+    expect(empireReport(war, player).trade).toBe(0)
+  })
+
+  it('a rival that dislikes you turns it down; ending one sours it', () => {
+    let s = diplomatic()
+    const [player, rival] = s.empireOrder
+    s = edit(meet(s, player, rival, 'peace'), (d) => void (d.empires[rival].temperament = 'aggressive'))
+    const refused = run(s, { type: 'proposeTrade', empireId: player, target: rival })
+    expect(relationOf(refused, player, rival)?.trade).toBe(false)
+    expect(refused.log.at(-1)!.message).toEqual({ key: 'log.tradeRefused', params: { empire: rival } })
+    const trading = edit(s, (d) => void (d.relations[pairKey(player, rival)].trade = true))
+    const ended = run(trading, { type: 'cancelTrade', empireId: player, target: rival })
+    expect(relationOf(ended, player, rival)).toMatchObject({ trade: false, tradeCancelled: { by: player, tick: s.tick } })
+    expect(attitudeOf(ended, rival, player).factors).toContainEqual({ reason: 'tradeCancelled', points: TRADE_CANCELLED.points })
+  })
+
+  it('gifts move credits and warm attitudes, fading with time', () => {
+    let s = diplomatic()
+    const [player, rival] = s.empireOrder
+    s = edit(meet(s, player, rival, 'peace'), (d) => void (d.empires[player].credits = 1000))
+    expect(validateCommand(s, { type: 'giveCredits', empireId: player, target: rival, credits: 5000 })?.key).toBe('error.notEnoughCredits')
+    expect(validateCommand(s, { type: 'giveCredits', empireId: player, target: rival, credits: 0 })?.key).toBe('error.invalidAmount')
+    const given = run(s, { type: 'giveCredits', empireId: player, target: rival, credits: 200 })
+    expect(given.empires[player].credits).toBe(800)
+    expect(given.empires[rival].credits).toBe(s.empires[rival].credits + 200)
+    expect(attitudeOf(given, rival, player).factors).toContainEqual({ reason: 'gifts', points: 200 / GIFTS.creditsPerPoint })
+    const later = { ...given, tick: given.tick + (GIFTS.days / 2) * DAY }
+    expect(attitudeOf(later, rival, player).factors).toContainEqual({ reason: 'gifts', points: 200 / GIFTS.creditsPerPoint / 2 })
+  })
+
+  it('a rival that likes the player offers trade', () => {
+    let s = diplomatic()
+    const [player, rival] = s.empireOrder
+    s = edit(meet(s, player, rival, 'peace'), (d) => {
+      d.empires[rival].temperament = 'peaceful'
+      d.relations[pairKey(player, rival)].gifts = [{ from: player, credits: 400, tick: d.tick }]
+    })
+    expect(attitudeOf(s, rival, player).attitude).toBeGreaterThanOrEqual(TRADE_ATTITUDE.offer)
+    const offered = planDiplomacy(contextFor(s, rival))
+    expect(offered.proposals).toMatchObject([{ from: rival, to: player, kind: 'trade' }])
+    const accepted = run(offered, { type: 'answerProposal', empireId: player, proposalId: offered.proposals[0].id, accept: true })
+    expect(relationOf(accepted, player, rival)?.trade).toBe(true)
+    expect(deserializeGame(serializeGame(accepted))).toEqual(accepted)
   })
 })

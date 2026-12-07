@@ -22,7 +22,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 18 // 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 19 // 19: trade agreements and gifts (Relation.trade, tradeCancelled, gifts; trade proposals); 18: 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -257,12 +257,15 @@ function isGameState(s: unknown): s is GameState {
         (r.declaredBy === null || r.declaredBy === a || r.declaredBy === b) &&
         (r.warEndedAt === null || isCount(r.warEndedAt)) &&
         isArrayOf(r.broken, (x) => isObject(x) && (x.by === a || x.by === b) && isCount(x.tick)) &&
-        (r.lastProposal === null || isCount(r.lastProposal))
+        (r.lastProposal === null || isCount(r.lastProposal)) &&
+        typeof r.trade === 'boolean' &&
+        (r.tradeCancelled === null || (isObject(r.tradeCancelled) && (r.tradeCancelled.by === a || r.tradeCancelled.by === b) && isCount(r.tradeCancelled.tick))) &&
+        isArrayOf(r.gifts, (g) => isObject(g) && (g.from === a || g.from === b) && isCount(g.credits) && isCount(g.tick))
       )
     }) &&
     isArrayOf(
       s.proposals,
-      (p) => isObject(p) && isCount(p.id) && isEmpireId(p.from) && isEmpireId(p.to) && p.kind === 'peace' && isCount(p.expiresAt),
+      (p) => isObject(p) && isCount(p.id) && isEmpireId(p.from) && isEmpireId(p.to) && (p.kind === 'peace' || p.kind === 'trade') && isCount(p.expiresAt),
     ) &&
     isObject(s.rememberedOrders) &&
     Object.entries(s.rememberedOrders).every(

@@ -20,12 +20,13 @@ export default function CreditsBreakdown() {
   // Numbers only, so the bar re-renders when they change, not on every tick.
   const r = useGameStore(
     useShallow((s) => {
-      if (!s.game) return { net: 0, tax: 0, buildings: 0, buildingUpkeep: 0, shipUpkeep: 0, administration: 0 }
+      if (!s.game) return { net: 0, tax: 0, buildings: 0, trade: 0, buildingUpkeep: 0, shipUpkeep: 0, administration: 0 }
       const report = empireReport(s.game, s.game.playerId)
       return {
         net: report.credits,
         tax: report.tax,
         buildings: report.production.credits,
+        trade: report.trade,
         buildingUpkeep: report.buildingUpkeep,
         shipUpkeep: report.shipUpkeep,
         administration: report.administration,
@@ -35,6 +36,7 @@ export default function CreditsBreakdown() {
   const rows: [string, number][] = [
     [t('credits.tax'), r.tax],
     [t('credits.buildings'), r.buildings],
+    ...(r.trade > 0 ? [[t('credits.trade'), r.trade] as [string, number]] : []),
     [t('credits.buildingUpkeep'), -r.buildingUpkeep],
     [t('credits.shipUpkeep'), -r.shipUpkeep],
     [t('credits.administration'), -r.administration],

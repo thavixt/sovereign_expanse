@@ -227,7 +227,10 @@ reasons expandable like morale.
 - **Proposals:** they expire, and accepting and declining work.
 - **Balance check:** AI-vs-AI games still see wars (record how many, and colonies taken).
 
-## Stage 3: Trade agreements and gifts
+## Stage 3: Trade agreements and gifts (built)
+
+Built as planned. In AI games rivals sign only 1–3 agreements in 1,500 days, since neighbours
+rarely reach +25. The player can earn one with gifts.
 
 **Trade agreement:**
 - **Propose:** `proposeTrade { empireId, target }`, at peace only.

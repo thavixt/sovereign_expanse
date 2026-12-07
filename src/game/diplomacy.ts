@@ -3,11 +3,11 @@
 // relations, and holds the rules a computer rival answers peace offers by.
 import { fleetsStrength } from './ai/strength'
 import { attitudeOf } from './attitude'
-import { CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, PEACE_STRENGTH_RATIO, PROPOSAL_DAYS, QUIET_WAR_DAYS, TRUCE_DAYS } from './data/diplomacy'
+import { CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, TRADE_ATTITUDE, PEACE_STRENGTH_RATIO, PROPOSAL_DAYS, QUIET_WAR_DAYS, TRUCE_DAYS } from './data/diplomacy'
 import { TICKS_PER_DAY } from './data/time'
 import { diplomacyOn, pairKey, relationOf } from './relations'
 import { logEvent } from './state'
-import type { EmpireId, GameMessage, GameState, Relation } from './types'
+import type { EmpireId, GameMessage, GameState, ProposalKind, Relation } from './types'
 
 const err = (key: string, params?: GameMessage['params']): GameMessage => ({ key: `error.${key}`, ...(params ? { params } : {}) })
 
@@ -23,6 +23,9 @@ const firstRelation = (tick: number): Relation => ({
   warEndedAt: null,
   broken: [],
   lastProposal: null,
+  trade: false,
+  tradeCancelled: null,
+  gifts: [],
 })
 
 const withRelation = (state: GameState, a: EmpireId, b: EmpireId, change: Partial<Relation>): GameState => {
@@ -60,7 +63,7 @@ export function validateProposePeace(state: GameState, empireId: EmpireId, targe
   const problem = diplomaticTarget(state, empireId, target)
   if (problem) return problem
   if (relationOf(state, empireId, target)!.status !== 'war') return err('notAtWar')
-  if (state.proposals.some((p) => p.from === empireId && p.to === target)) return err('proposalPending')
+  if (state.proposals.some((p) => p.from === empireId && p.to === target && p.kind === 'peace')) return err('proposalPending')
   // Not while a 2D battle between them waits to be fought.
   const waiting = state.pendingBattles.some((systemId) =>
     Object.values(state.fleets).some((f) => f.systemId === systemId && f.path.length === 0 && (f.owner === empireId || f.owner === target)),
@@ -79,7 +82,8 @@ export function validateAnswerProposal(state: GameState, empireId: EmpireId, pro
 export function declareWar(state: GameState, empireId: EmpireId, target: EmpireId): GameState {
   const relation = relationOf(state, empireId, target)!
   const broken = relation.treaty ? [...relation.broken, { by: empireId, tick: state.tick }] : relation.broken
-  const s = withRelation(state, empireId, target, { status: 'war', since: state.tick, truceUntil: null, captured: {}, treaty: false, declaredBy: empireId, broken })
+  // War ends any trade agreement.
+  const s = withRelation(state, empireId, target, { status: 'war', since: state.tick, truceUntil: null, captured: {}, treaty: false, declaredBy: empireId, broken, trade: false })
   const params = { empire: empireId, target }
   return logEvent(logEvent(s, empireId, { key: 'log.warDeclared', params }), target, { key: 'log.warDeclared', params })
 }
@@ -127,29 +131,103 @@ export const acceptsPeace = (state: GameState, ai: EmpireId, proposer: EmpireId)
  */
 export function proposePeace(state: GameState, empireId: EmpireId, target: EmpireId): GameState {
   const s = withRelation(state, empireId, target, { lastProposal: state.tick })
-  if (s.empires[target].isPlayer) {
-    const proposal = { id: s.nextId, from: empireId, to: target, kind: 'peace' as const, expiresAt: s.tick + PROPOSAL_DAYS * TICKS_PER_DAY }
-    const next = { ...s, nextId: s.nextId + 1, proposals: [...s.proposals, proposal] }
-    return logEvent(next, target, { key: 'log.peaceProposed', params: { empire: empireId, proposal: proposal.id } })
-  }
+  if (s.empires[target].isPlayer) return offerToPlayer(s, empireId, target, 'peace')
   if (acceptsPeace(s, target, empireId)) return makePeace(s, empireId, target)
   return logEvent(s, empireId, { key: 'log.peaceRefused', params: { empire: target } })
 }
 
-/** The player's answer to an offer: peace if accepted (and still at war), otherwise the offer is gone. */
+/** An offer from a computer rival to the player, waiting in GameState.proposals. */
+function offerToPlayer(state: GameState, from: EmpireId, to: EmpireId, kind: ProposalKind): GameState {
+  const proposal = { id: state.nextId, from, to, kind, expiresAt: state.tick + PROPOSAL_DAYS * TICKS_PER_DAY }
+  const next = { ...state, nextId: state.nextId + 1, proposals: [...state.proposals, proposal] }
+  return logEvent(next, to, { key: kind === 'peace' ? 'log.peaceProposed' : 'log.tradeProposed', params: { empire: from, proposal: proposal.id } })
+}
+
+// ---------------------------------------------------------------- trade and gifts
+
+export function validateProposeTrade(state: GameState, empireId: EmpireId, target: EmpireId): GameMessage | null {
+  const problem = diplomaticTarget(state, empireId, target)
+  if (problem) return problem
+  const relation = relationOf(state, empireId, target)!
+  if (relation.status !== 'peace') return err('notAtPeace')
+  if (relation.trade) return err('alreadyTrading')
+  if (state.proposals.some((p) => p.from === empireId && p.to === target && p.kind === 'trade')) return err('proposalPending')
+  return null
+}
+
+export function validateCancelTrade(state: GameState, empireId: EmpireId, target: EmpireId): GameMessage | null {
+  const problem = diplomaticTarget(state, empireId, target)
+  if (problem) return problem
+  return relationOf(state, empireId, target)!.trade ? null : err('noTrade')
+}
+
+export function validateGiveCredits(state: GameState, empireId: EmpireId, target: EmpireId, credits: number): GameMessage | null {
+  const problem = diplomaticTarget(state, empireId, target)
+  if (problem) return problem
+  if (!Number.isInteger(credits) || credits <= 0) return err('invalidAmount')
+  if (state.empires[empireId].credits < credits) return err('notEnoughCredits', { cost: credits })
+  return null
+}
+
+/** A computer rival agrees to trade with an empire at peace it likes well enough. */
+export const acceptsTrade = (state: GameState, ai: EmpireId, proposer: EmpireId): boolean =>
+  relationOf(state, ai, proposer)?.status === 'peace' && attitudeOf(state, ai, proposer).attitude >= TRADE_ATTITUDE.accept
+
+function signTrade(state: GameState, a: EmpireId, b: EmpireId): GameState {
+  const s = withRelation(state, a, b, { trade: true })
+  const cleared = { ...s, proposals: s.proposals.filter((p) => !(p.kind === 'trade' && pairKey(p.from, p.to) === pairKey(a, b))) }
+  return logEvent(logEvent(cleared, a, { key: 'log.tradeSigned', params: { empire: b } }), b, { key: 'log.tradeSigned', params: { empire: a } })
+}
+
+/** An offer of a trade agreement: a computer rival answers at once, the player gets a proposal. */
+export function proposeTrade(state: GameState, empireId: EmpireId, target: EmpireId): GameState {
+  const s = withRelation(state, empireId, target, { lastProposal: state.tick })
+  if (s.empires[target].isPlayer) return offerToPlayer(s, empireId, target, 'trade')
+  if (acceptsTrade(s, target, empireId)) return signTrade(s, empireId, target)
+  return logEvent(s, empireId, { key: 'log.tradeRefused', params: { empire: target } })
+}
+
+/** Ends the agreement; the other side holds it against the canceller for a while. */
+export function cancelTrade(state: GameState, empireId: EmpireId, target: EmpireId): GameState {
+  const s = withRelation(state, empireId, target, { trade: false, tradeCancelled: { by: empireId, tick: state.tick } })
+  return logEvent(logEvent(s, empireId, { key: 'log.tradeEnded', params: { empire: target } }), target, { key: 'log.tradeEnded', params: { empire: empireId } })
+}
+
+/** Credits handed over; the receiver remembers the gift (see attitude.ts). */
+export function giveCredits(state: GameState, empireId: EmpireId, target: EmpireId, credits: number): GameState {
+  const giver = state.empires[empireId]
+  const receiver = state.empires[target]
+  let s: GameState = {
+    ...state,
+    empires: { ...state.empires, [empireId]: { ...giver, credits: giver.credits - credits }, [target]: { ...receiver, credits: receiver.credits + credits } },
+  }
+  const gifts = [...relationOf(s, empireId, target)!.gifts, { from: empireId, credits, tick: s.tick }]
+  s = withRelation(s, empireId, target, { gifts })
+  s = logEvent(s, empireId, { key: 'log.giftSent', params: { empire: target, amount: credits } })
+  return logEvent(s, target, { key: 'log.giftReceived', params: { empire: empireId, amount: credits } })
+}
+
+/** The player's answer to an offer: peace or trade if accepted (and still possible), otherwise the offer is gone. */
 export function answerProposal(state: GameState, proposalId: number, accept: boolean): GameState {
   const proposal = state.proposals.find((p) => p.id === proposalId)!
   const s = { ...state, proposals: state.proposals.filter((p) => p.id !== proposalId) }
-  if (accept && relationOf(s, proposal.from, proposal.to)?.status === 'war') return makePeace(s, proposal.from, proposal.to)
+  const relation = relationOf(s, proposal.from, proposal.to)
+  if (proposal.kind === 'trade') {
+    if (accept && relation?.status === 'peace' && !relation.trade) return signTrade(s, proposal.from, proposal.to)
+    return logEvent(s, proposal.from, { key: 'log.tradeRefused', params: { empire: proposal.to } })
+  }
+  if (accept && relation?.status === 'war') return makePeace(s, proposal.from, proposal.to)
   return logEvent(s, proposal.from, { key: 'log.peaceRefused', params: { empire: proposal.to } })
 }
 
-/** Daily: offers past their time, or no longer meaningful (peace came another way, an empire is out), lapse. */
+/** Daily: offers past their time, or no longer meaningful (peace or war came another way, an empire is out), lapse. */
 export function expireProposals(state: GameState): GameState {
   const live = state.proposals.filter(
     (p) =>
       p.expiresAt > state.tick &&
-      relationOf(state, p.from, p.to)?.status === 'war' &&
+      (p.kind === 'peace'
+        ? relationOf(state, p.from, p.to)?.status === 'war'
+        : relationOf(state, p.from, p.to)?.status === 'peace' && !relationOf(state, p.from, p.to)?.trade) &&
       state.empires[p.from].eliminatedAt === null &&
       state.empires[p.to].eliminatedAt === null,
   )

@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TICKS_PER_DAY } from '../game/data/time'
 import { attitudeOf, attitudeWord } from '../game/attitude'
+import { GIFT_AMOUNTS, TRADE_CREDITS, TRADE_PER_COLONY } from '../game/data/diplomacy'
 import { metEmpires } from '../game/diplomacy'
+import { coloniesOf } from '../game/state'
 import { relationOf } from '../game/relations'
 import type { EmpireId } from '../game/types'
-import { cssColor, empireName } from '../i18n/message'
+import { cssColor, empireName, formatRate } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
 
 /**
@@ -59,7 +61,8 @@ export default function DiplomacyPanel() {
             const out = empire.eliminatedAt !== null
             const { attitude, factors } = attitudeOf(game, id, playerId)
             const word = attitudeWord(attitude)
-            const offer = game.proposals.find((p) => p.from === id && p.to === playerId)
+            const offers = game.proposals.filter((p) => p.from === id && p.to === playerId)
+            const tradeIncome = relation.trade ? TRADE_CREDITS + TRADE_PER_COLONY * coloniesOf(game, id).length : 0
             return (
               <li key={id} className="rounded-xl border border-slate-700 bg-slate-800/40 p-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -98,9 +101,10 @@ export default function DiplomacyPanel() {
                         ))}
                       </ul>
                     </details>
-                    {offer && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-700/60 bg-emerald-500/10 px-3 py-2 text-sm">
-                        <span className="flex-1">{t('diplomacy.offersPeace', { count: days(offer.expiresAt - game.tick) })}</span>
+                    {relation.trade && <p className="mt-2 text-xs text-amber-200">{t('diplomacy.trading', { value: formatRate(tradeIncome) })}</p>}
+                    {offers.map((offer) => (
+                      <div key={offer.id} className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-700/60 bg-emerald-500/10 px-3 py-2 text-sm">
+                        <span className="flex-1">{t(offer.kind === 'peace' ? 'diplomacy.offersPeace' : 'diplomacy.offersTrade', { count: days(offer.expiresAt - game.tick) })}</span>
                         <button type="button" onClick={() => issue({ type: 'answerProposal', empireId: playerId, proposalId: offer.id, accept: false })} className={`${button} border-red-600/70 text-red-200 hover:border-red-400`}>
                           {t('proposal.decline')}
                         </button>
@@ -108,7 +112,7 @@ export default function DiplomacyPanel() {
                           {t('proposal.accept')}
                         </button>
                       </div>
-                    )}
+                    ))}
                     <div className="mt-3 flex flex-wrap gap-2">
                       {atWar ? (
                         <button
@@ -136,6 +140,35 @@ export default function DiplomacyPanel() {
                           {arming === id ? t('diplomacy.confirmWar') : t('diplomacy.declareWar')}
                         </button>
                       )}
+                      {!atWar &&
+                        (relation.trade ? (
+                          <button
+                            type="button"
+                            onClick={() => issue({ type: 'cancelTrade', empireId: playerId, target: id })}
+                            className={`${button} border-slate-600 text-slate-300 hover:border-slate-400`}
+                          >
+                            {t('diplomacy.cancelTrade')}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => issue({ type: 'proposeTrade', empireId: playerId, target: id })}
+                            className={`${button} border-amber-600/70 text-amber-200 hover:border-amber-400`}
+                          >
+                            {t('diplomacy.proposeTrade')}
+                          </button>
+                        ))}
+                      {GIFT_AMOUNTS.map((amount) => (
+                        <button
+                          key={amount}
+                          type="button"
+                          disabled={game.empires[playerId].credits < amount}
+                          onClick={() => issue({ type: 'giveCredits', empireId: playerId, target: id, credits: amount })}
+                          className={`${button} border-slate-600 text-slate-300 enabled:hover:border-slate-400`}
+                        >
+                          {t('diplomacy.gift', { amount })}
+                        </button>
+                      ))}
                     </div>
                   </>
                 )}

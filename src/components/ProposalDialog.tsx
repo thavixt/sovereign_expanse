@@ -4,7 +4,7 @@ import { cssColor, empireName } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
 
 /**
- * A computer rival's offer of peace to the player (it paused the game): Accept, Decline, or
+ * A computer rival's offer of peace or trade to the player (it paused the game): Accept, Decline, or
  * Later (the offer stays in the diplomacy panel until it lapses).
  */
 export default function ProposalDialog({ proposalId }: { proposalId: number }) {
@@ -33,10 +33,10 @@ export default function ProposalDialog({ proposalId }: { proposalId: number }) {
       >
         <header className="mb-3 flex items-center gap-3">
           <span className="text-3xl" aria-hidden="true">
-            🕊️
+            {proposal.kind === 'peace' ? '🕊️' : '🤝'}
           </span>
           <h2 id="proposal-title" className="flex-1 text-lg font-semibold text-slate-100">
-            {t('proposal.title')}
+            {t(proposal.kind === 'peace' ? 'proposal.title' : 'proposal.tradeTitle')}
           </h2>
           <button type="button" onClick={() => closeProposal(false)} aria-label={t('system.close')} className="text-slate-500 hover:text-white">
             ✕
@@ -46,7 +46,7 @@ export default function ProposalDialog({ proposalId }: { proposalId: number }) {
           <span className="font-semibold" style={{ color: cssColor(from.color) }}>
             {empireName(t, from)}
           </span>{' '}
-          {t('proposal.peace')}
+          {t(proposal.kind === 'peace' ? 'proposal.peace' : 'proposal.trade')}
         </p>
         <p className="mb-5 text-xs text-slate-400">{t('proposal.lapses', { count: Math.max(1, Math.ceil((proposal.expiresAt - tick) / TICKS_PER_DAY)) })}</p>
         <div className="flex flex-wrap justify-end gap-2">
@@ -57,7 +57,7 @@ export default function ProposalDialog({ proposalId }: { proposalId: number }) {
             {t('proposal.decline')}
           </button>
           <button type="button" autoFocus onClick={() => answer(true)} className={`${button} bg-emerald-500 font-semibold text-slate-950 hover:bg-emerald-400`}>
-            {t('proposal.accept')}
+            {t(proposal.kind === 'peace' ? 'proposal.accept' : 'proposal.acceptTrade')}
           </button>
         </div>
       </div>

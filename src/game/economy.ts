@@ -1,5 +1,6 @@
 // The daily economy: staffing, production, tax and upkeep, bankruptcy, population growth,
 // and the construction and shipyard queues. Runs once per game day (see step.ts).
+import { TRADE_CREDITS, TRADE_PER_COLONY } from './data/diplomacy'
 import { ADJACENCY, BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from './data/buildings'
 import { ADMINISTRATION, AI_PRODUCTION, MIN_GROWTH, RUSH_COST_FACTOR, TAX_PER_POP } from './data/economy'
 import { HABITABILITY } from './data/planets'
@@ -53,6 +54,8 @@ export interface EmpireReport {
   shipUpkeep: number
   /** For colonies beyond the first few (ADMINISTRATION). */
   administration: number
+  /** From trade agreements (diplomacy). */
+  trade: number
   /** Net daily change. */
   credits: number
   alloys: number
@@ -187,6 +190,18 @@ export function colonyReport(state: GameState, planet: Planet, idled: ReadonlySe
 export const administrationCost = (colonies: number): number =>
   ADMINISTRATION.perExcessSquared * Math.max(0, colonies - ADMINISTRATION.freeColonies) ** 2
 
+/** Daily credits from the empire's trade agreements: TRADE_CREDITS plus TRADE_PER_COLONY per colony of each partner. */
+export function tradeIncome(state: GameState, empireId: EmpireId): number {
+  let income = 0
+  for (const [key, relation] of Object.entries(state.relations)) {
+    if (!relation.trade) continue
+    const [a, b] = key.split('|') as [EmpireId, EmpireId]
+    if (a !== empireId && b !== empireId) continue
+    income += TRADE_CREDITS + TRADE_PER_COLONY * coloniesOf(state, a === empireId ? b : a).length
+  }
+  return income
+}
+
 export function empireReport(state: GameState, empireId: EmpireId, idled: IdledBuildings = new Map()): EmpireReport {
   const report: EmpireReport = {
     population: 0,
@@ -195,6 +210,7 @@ export function empireReport(state: GameState, empireId: EmpireId, idled: IdledB
     buildingUpkeep: 0,
     shipUpkeep: 0,
     administration: 0,
+    trade: 0,
     credits: 0,
     alloys: 0,
     research: 0,
@@ -212,7 +228,8 @@ export function empireReport(state: GameState, empireId: EmpireId, idled: IdledB
     if (fleet.owner === empireId) for (const ship of fleet.ships) report.shipUpkeep += shipUpkeep(ship.type, state.empires[empireId])
   }
   report.administration = administrationCost(coloniesOf(state, empireId).length)
-  report.credits = report.tax + report.production.credits - report.buildingUpkeep - report.shipUpkeep - report.administration
+  report.trade = tradeIncome(state, empireId)
+  report.credits = report.tax + report.production.credits + report.trade - report.buildingUpkeep - report.shipUpkeep - report.administration
   report.alloys = report.production.alloys
   report.research = report.production.research
   return report

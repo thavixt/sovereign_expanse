@@ -67,3 +67,16 @@ export const WAR_ATTITUDE = { aggressive: -10, balanced: -30, peaceful: -50 } as
 export const WAR_WEALTH_BOLDNESS = 30
 /** It starts a second war only if its strength is this many times what its plan needs. */
 export const SECOND_WAR_STRENGTH = 1.5
+
+/** A trade agreement pays each side this many credits a day… */
+export const TRADE_CREDITS = 2
+/** …plus this many per colony of its partner. */
+export const TRADE_PER_COLONY = 0.5
+/** A computer rival agrees to trade at this attitude or better, and offers it from `offer` on. */
+export const TRADE_ATTITUDE = { accept: 10, offer: 25 } as const
+/** Gifts and trade in attitudes: points per credits given (up to `max`, fading over `days`), an agreement, and one cancelled on it (fading over `cancelDays`). */
+export const GIFTS = { creditsPerPoint: 20, max: 30, days: 200 } as const
+export const TRADE_ATTITUDE_BONUS = 15
+export const TRADE_CANCELLED = { points: -10, days: 200 } as const
+/** Gifts the diplomacy panel offers. */
+export const GIFT_AMOUNTS = [100, 500] as const

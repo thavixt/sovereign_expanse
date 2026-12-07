@@ -4,7 +4,20 @@ import { defendingTroops, invade, invasionTroops, resolveInvasion, resolveShipBa
 import { BUILDINGS } from './data/buildings'
 import { BASE_DEFENSE } from './data/combat'
 import { TECHS } from './data/techs'
-import { answerProposal, declareWar, proposePeace, validateAnswerProposal, validateDeclareWar, validateProposePeace } from './diplomacy'
+import {
+  answerProposal,
+  cancelTrade,
+  declareWar,
+  giveCredits,
+  proposePeace,
+  proposeTrade,
+  validateAnswerProposal,
+  validateCancelTrade,
+  validateDeclareWar,
+  validateGiveCredits,
+  validateProposePeace,
+  validateProposeTrade,
+} from './diplomacy'
 import { acceptOffer, declineOffer, offerCost } from './merchants'
 import { atWar } from './relations'
 import { modifiersOf } from './modifiers'
@@ -250,6 +263,12 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       return validateProposePeace(state, cmd.empireId, cmd.target)
     case 'answerProposal':
       return validateAnswerProposal(state, cmd.empireId, cmd.proposalId)
+    case 'proposeTrade':
+      return validateProposeTrade(state, cmd.empireId, cmd.target)
+    case 'cancelTrade':
+      return validateCancelTrade(state, cmd.empireId, cmd.target)
+    case 'giveCredits':
+      return validateGiveCredits(state, cmd.empireId, cmd.target, cmd.credits)
   }
 }
 
@@ -373,6 +392,12 @@ function apply(state: GameState, cmd: Command): GameState {
       return proposePeace(state, cmd.empireId, cmd.target)
     case 'answerProposal':
       return answerProposal(state, cmd.proposalId, cmd.accept)
+    case 'proposeTrade':
+      return proposeTrade(state, cmd.empireId, cmd.target)
+    case 'cancelTrade':
+      return cancelTrade(state, cmd.empireId, cmd.target)
+    case 'giveCredits':
+      return giveCredits(state, cmd.empireId, cmd.target, cmd.credits)
   }
 }
 

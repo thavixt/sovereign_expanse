@@ -1,11 +1,11 @@
 // A computer rival's diplomacy, on its turns before its military plans: it offers peace in
-// wars it is weary of, and declares war on an empire it dislikes enough once its fleets are
+// wars it is weary of, trade to empires it likes, and declares war on an empire it dislikes enough once its fleets are
 // ready to attack one of its colonies. Through commands only, like everything the AI does.
 import { AI_AGGRESSION, AI_BOLD_CREDITS } from '../data/ai'
-import { PROPOSAL_COOLDOWN_DAYS, SECOND_WAR_STRENGTH, WAR_ATTITUDE, WAR_WEALTH_BOLDNESS } from '../data/diplomacy'
+import { PROPOSAL_COOLDOWN_DAYS, SECOND_WAR_STRENGTH, TRADE_ATTITUDE, WAR_ATTITUDE, WAR_WEALTH_BOLDNESS } from '../data/diplomacy'
 import { TICKS_PER_DAY } from '../data/time'
 import { attitudeOf } from '../attitude'
-import { acceptsPeace, metEmpires, warWeariness } from '../diplomacy'
+import { acceptsPeace, acceptsTrade, metEmpires, warWeariness } from '../diplomacy'
 import { relationOf } from '../relations'
 import type { EmpireId, GameState, SystemId } from '../types'
 import { act, type AiContext } from './context'
@@ -36,7 +36,8 @@ export function planDiplomacy(ctx: AiContext): GameState {
 
   // Offers made to it (only an AI-controlled player's empire gets any, in simulations).
   for (const proposal of s.proposals.filter((p) => p.to === me)) {
-    s = act(s, { type: 'answerProposal', empireId: me, proposalId: proposal.id, accept: acceptsPeace(s, me, proposal.from) })
+    const accept = proposal.kind === 'peace' ? acceptsPeace(s, me, proposal.from) : acceptsTrade(s, me, proposal.from)
+    s = act(s, { type: 'answerProposal', empireId: me, proposalId: proposal.id, accept })
   }
 
   // Peace in wars it is weary of (not too often to the same empire).
@@ -45,6 +46,14 @@ export function planDiplomacy(ctx: AiContext): GameState {
     if (relation.status !== 'war' || s.empires[other].eliminatedAt !== null) continue
     if (relation.lastProposal !== null && s.tick - relation.lastProposal < cooldown) continue
     if (warWeariness(s, me, other)) s = act(s, { type: 'proposePeace', empireId: me, target: other })
+  }
+
+  // Trade with empires at peace it likes.
+  for (const other of metEmpires(s, me)) {
+    const relation = relationOf(s, me, other)!
+    if (relation.status !== 'peace' || relation.trade || s.empires[other].eliminatedAt !== null) continue
+    if (relation.lastProposal !== null && s.tick - relation.lastProposal < cooldown) continue
+    if (attitudeOf(s, me, other).attitude >= TRADE_ATTITUDE.offer) s = act(s, { type: 'proposeTrade', empireId: me, target: other })
   }
 
   // War: on the empire it dislikes most among those it would dare attack.

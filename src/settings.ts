@@ -19,7 +19,7 @@ export const AUTO_PAUSE_EVENTS: Record<AutoPauseOption, readonly string[]> = {
   techResearched: ['log.techResearched'],
   randomEvent: RANDOM_EVENTS.map((event) => `log.event.${event}`),
   warDeclared: ['log.warDeclared'],
-  proposal: ['log.peaceProposed'],
+  proposal: ['log.peaceProposed', 'log.tradeProposed'],
 }
 
 export interface Settings {

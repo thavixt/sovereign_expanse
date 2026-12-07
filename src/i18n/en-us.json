@@ -72,6 +72,7 @@
     "buildingUpkeep": "Building upkeep",
     "shipUpkeep": "Ship upkeep",
     "administration": "Administration",
+    "trade": "Trade agreements",
     "net": "Net",
     "administrationHint": "Every colony beyond the first {{free}} costs administration, more the bigger the empire."
   },
@@ -301,6 +302,12 @@
     "peaceSigned": "Peace with {{empire}} is signed. A truce holds for the next days.",
     "peaceRefused": "{{empire}} refused our offer of peace.",
     "peaceProposed": "{{empire}} offers us peace.",
+    "tradeProposed": "{{empire}} offers us a trade agreement.",
+    "tradeSigned": "A trade agreement with {{empire}} is signed.",
+    "tradeRefused": "{{empire}} turned down a trade agreement.",
+    "tradeEnded": "The trade agreement with {{empire}} has ended.",
+    "giftSent": "We sent {{amount}} credits to {{empire}}.",
+    "giftReceived": "{{empire}} sent us a gift of {{amount}} credits.",
     "piratesLeft": "The pirates at {{system}} have slipped away.",
     "piratesPlunder": "Pirates are plundering {{planet}}! Every day of the siege costs us credits.",
     "pirateBounty": "A bounty of {{amount}} credits was paid for the pirates destroyed at {{system}}.",
@@ -392,6 +399,10 @@
     "notAtWar": "We are not at war with them.",
     "proposalPending": "An offer is already waiting for their answer.",
     "proposalGone": "That offer is no longer open.",
+    "notAtPeace": "We are at war with them.",
+    "alreadyTrading": "We already have a trade agreement with them.",
+    "noTrade": "We have no trade agreement with them.",
+    "invalidAmount": "That is not an amount that can be given.",
     "noDiplomacy": "Diplomacy is off in this game.",
     "notMet": "We have not met that empire yet.",
     "alreadyAtWar": "We are already at war with them.",
@@ -562,7 +573,9 @@
       "attitudeTitle": "Attitudes",
       "attitude": "Every rival has an attitude toward you, from hostile to warm, with its reasons listed on the Diplomacy screen. A war ({{atWar}}), colonies close to theirs ({{border}}), having no room left to settle, and broken treaties ({{betrayal}} for breaking one with them, less for breaking them with others) make rivals hostile; a common enemy (+{{common}}) and time make them friendlier. A rival’s temperament (aggressive, balanced or peaceful) shifts all of it.",
       "rivalsTitle": "What rivals do",
-      "rivals": "A rival declares war on an empire it dislikes enough (an attitude of {{aggressive}} or lower for an aggressive one, {{balanced}} for a balanced one, {{peaceful}} for a peaceful one) once its fleets are strong enough to attack that empire’s weakest known colony, and rarely fights two wars of its own at once. After {{minWar}} days of war, if it is losing colonies, outmatched, or nothing has been fought for a long while, it offers peace, and so it does once it has taken colonies and the war has lasted {{content}} days, or after {{exhausted}} days of war whatever happened; a rich rival is also bolder about starting wars; its offer to you waits {{offerDays}} days for your answer. It accepts your offers by the same rule, unless it truly loathes you."
+      "rivals": "A rival declares war on an empire it dislikes enough (an attitude of {{aggressive}} or lower for an aggressive one, {{balanced}} for a balanced one, {{peaceful}} for a peaceful one) once its fleets are strong enough to attack that empire’s weakest known colony, and rarely fights two wars of its own at once. After {{minWar}} days of war, if it is losing colonies, outmatched, or nothing has been fought for a long while, it offers peace, and so it does once it has taken colonies and the war has lasted {{content}} days, or after {{exhausted}} days of war whatever happened; a rich rival is also bolder about starting wars; its offer to you waits {{offerDays}} days for your answer. It accepts your offers by the same rule, unless it truly loathes you.",
+      "tradeTitle": "Trade and gifts",
+      "trade": "At peace, offer a trade agreement: each side earns {{base}} credits a day plus {{perColony}} for every colony of its partner, for as long as it lasts. A rival agrees once its attitude is at least {{accept}}, and offers one itself from {{offer}}. War ends it, and ending it yourself sours the other side for a while. You can also give credits to any empire you have met: every {{perPoint}} credits warm its attitude by a point (up to {{max}}), fading over {{days}} days."
     },
     "combat": {
       "battlesTitle": "Battles",
@@ -697,7 +710,7 @@
       "techResearched": "Research is complete",
       "randomEvent": "A random event happens (and show it)",
       "warDeclared": "A rival declares war on you",
-      "proposal": "A rival offers peace (and show the offer)"
+      "proposal": "A rival offers peace or trade (and show the offer)"
     },
     "simulatedGroundBattlesHint": "On: invasions are decided at once by troop numbers. Off: when you invade, or a rival invades one of your colonies, the game pauses and you command the battle on the planet’s surface in 2D: tanks against militia."
   },
@@ -725,7 +738,13 @@
     "confirmWar": "Click again to declare war",
     "attitude": "Their attitude toward you",
     "offersPeace_one": "They offer peace (for {{count}} more day).",
-    "offersPeace_other": "They offer peace (for {{count}} more days)."
+    "offersPeace_other": "They offer peace (for {{count}} more days).",
+    "offersTrade_one": "They offer a trade agreement (for {{count}} more day).",
+    "offersTrade_other": "They offer a trade agreement (for {{count}} more days).",
+    "trading": "Trade agreement: {{value}} credits a day for us",
+    "proposeTrade": "Offer trade",
+    "cancelTrade": "End trade",
+    "gift": "Give {{amount}} credits"
   },
   "attitude": {
     "hostile": "Hostile",
@@ -746,7 +765,10 @@
     "trespass": "Our warships are in their systems",
     "commonEnemy": "We have a common enemy",
     "stronger": "They fear our fleets",
-    "weaker": "Our fleets look weak to them"
+    "weaker": "Our fleets look weak to them",
+    "trade": "Our trade agreement",
+    "tradeCancelled": "We cancelled our trade agreement",
+    "gifts": "Our gifts"
   },
   "temperament": {
     "aggressive": "Aggressive",
@@ -760,7 +782,10 @@
     "lapses_other": "The offer stands for {{count}} more days.",
     "accept": "Make peace",
     "decline": "Refuse",
-    "later": "Later"
+    "later": "Later",
+    "tradeTitle": "An Offer of Trade",
+    "trade": "offers a trade agreement: both sides earn credits every day while it lasts, and war ends it.",
+    "acceptTrade": "Agree"
   },
   "merchant": {
     "offer": {

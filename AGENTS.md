@@ -322,8 +322,8 @@ default, so 2D is the default):
 
 ### Diplomacy
 
-Stages 1 and 2 of `docs/DIPLOMACY.md` (war and peace, attitudes and AI diplomacy; trade
-comes later). A new-game option, `GameOptions.diplomacy` (on by default on the start
+The three stages of `docs/DIPLOMACY.md`: war and peace, attitudes and AI diplomacy, trade
+and gifts. A new-game option, `GameOptions.diplomacy` (on by default on the start
 screen; absent means off, as in older saves and in rule tests, `OPTIONS` in
 `__tests__/helpers.ts`). Numbers in `data/diplomacy.ts`.
 
@@ -343,7 +343,8 @@ screen; absent means off, as in older saves and in rule tests, `OPTIONS` in
   `truceUntil`, `lastBattle` (`noteBattle`, every battle round between empires at war),
   `captured` (colonies each took from the other this war, `noteCapture`), `treaty` (the
   peace was signed), `declaredBy`, `warEndedAt`, `broken` (treaties broken, by whom and
-  when) and `lastProposal`. No entry means not met. First contact (`updateContacts`, at
+  when), `lastProposal`, `trade` (an agreement in force), `tradeCancelled` (by whom, when)
+  and `gifts`. No entry means not met. First contact (`updateContacts`, at
   every visibility update): the first time one of two empires sees the other's colony or
   fleet, they get a relation at peace (no treaty) and `log.firstContact`.
 - **Commands** (`diplomacy.ts`):
@@ -354,6 +355,14 @@ screen; absent means off, as in older saves and in rule tests, `OPTIONS` in
     `Proposal` in `GameState.proposals` (`log.peaceProposed`), lapsing after
     `PROPOSAL_DAYS` (15; `expireProposals`, daily) or once no longer at war.
     `answerProposal` accepts or refuses it (refused: `log.peaceRefused` for the proposer).
+  - `proposeTrade` (met, at peace, no agreement yet): a rival answers at once
+    (`acceptsTrade`: at peace, attitude ≥ `TRADE_ATTITUDE.accept` (10)); the player gets a
+    `trade` proposal. Signed (`log.tradeSigned`), each side earns `TRADE_CREDITS` (2) +
+    `TRADE_PER_COLONY` (0.5) × the partner's colonies a day (`tradeIncome`, the `trade`
+    line of `EmpireReport` and the credits breakdown). War ends it (`declareWar`);
+    `cancelTrade` ends it too (`log.tradeEnded`), souring the other side.
+  - `giveCredits` (met; 100 or 500 in the panel, `GIFT_AMOUNTS`): the credits change hands
+    (`log.giftSent` / `log.giftReceived`) and the receiver remembers it.
   - Peace (`makePeace`; `log.peaceSigned`): a treaty with a truce of `TRUCE_DAYS` (100);
     battles between them end at the next round (nobody fires) and sieges lift at once.
 - **War-weariness** (`warWeariness`, after `MIN_WAR_DAYS` (90) at war): exhausted after
@@ -369,25 +378,32 @@ screen; absent means off, as in older saves and in rule tests, `OPTIONS` in
   to settle, −15), at war (−30), a recent war (−20 fading over 300 days), betrayal (−40 per
   treaty they broke with it, fading over 600 days), reputation (−10 per treaty broken with
   others, down to −30, fading likewise), trespassing warships at peace (−10), a common enemy
-  (+15), and their seen forces against its own (+10 far stronger, −10 far weaker). Words:
+  (+15), their seen forces against its own (+10 far stronger, −10 far weaker), a trade
+  agreement (+15, `TRADE_ATTITUDE_BONUS`), an agreement they cancelled (−10 fading over 200
+  days, `TRADE_CANCELLED`) and their gifts (a point per 20 credits, up to +30, fading over
+  200 days, `GIFTS`). Words:
   hostile, wary, neutral, friendly, warm (`attitudeWord`).
 - **AI** (`planDiplomacy` in `ai/diplomacy.ts`, on its turns before the military): answers
   offers made to it (only an AI-controlled player gets any, in simulations), offers peace in
-  wars it is weary of (not within `PROPOSAL_COOLDOWN_DAYS` (60) of its last offer to them),
+  wars it is weary of and trade to empires at peace at attitude ≥ `TRADE_ATTITUDE.offer`
+  (25) (neither within `PROPOSAL_COOLDOWN_DAYS` (60) of its last offer to them),
   and from its `firstAttackDay` declares war on the empire it dislikes most among those at
   or below `WAR_ATTITUDE` (aggressive −10, balanced −30, peaceful −50; up to +30 higher as
   its credits approach `AI_BOLD_CREDITS`), if its military strength is at least its
   `attackRatio` × the weakest colony of theirs it knows (× `SECOND_WAR_STRENGTH` (1.5) if
   it already has a war of its own). Tuning: in 1,500-day AI games, 4–24 declarations of war,
-  3–15 peace treaties and 8–18 colonies captured (similar to games without diplomacy).
+  3–15 peace treaties and 8–18 colonies captured (similar to games without diplomacy), but
+  only 1–3 trade agreements: neighbours rarely like each other that much. The player can win
+  a rival over with gifts.
 - **UI:** the Diplomacy panel (`DiplomacyPanel`, a top-bar button and the T key, since D
   pans the map): each empire met, its status (War / Peace / Truce N days), for how long, its
   colonies known, temperament, its attitude toward the player with the reasons, any offer it
-  made (Accept / Refuse), and Offer peace or Declare war (two clicks). A rival's offer pauses
-  the game and opens `ProposalDialog` (Make peace / Refuse / Later; `proposalId` in the
+  made (Accept / Refuse), its trade agreement and what it earns, and Offer peace or Declare
+  war (two clicks), Offer trade or End trade, and gifts. A rival's offer (peace or
+  trade) pauses the game and opens `ProposalDialog` (Make peace / Refuse / Later; `proposalId` in the
   store). `RelationBadge` marks other empires' fleets and colonies War or Peace in the
   system and fleet panels. Auto-pause: "A rival declares war on you" (`warDeclared`) and "A
-  rival offers peace" (`proposal`). How to play has a Diplomacy tab (`DiplomacyRules`).
+  rival offers peace or trade" (`proposal`). How to play has a Diplomacy tab (`DiplomacyRules`).
 
 ### Research
 
@@ -579,8 +595,8 @@ the defaults. Defaults are the same on every device.
   (`AUTO_PAUSE_OPTIONS`, and the log entries behind each in `AUTO_PAUSE_EVENTS`): an enemy
   fleet reaches a colony (`log.enemyFleetArrived`), a battle starts (`log.battleStarted`,
   `log.laneBattleStarted`), a colony is besieged, a colony is lost, research is complete,
-  a rival declares war (`log.warDeclared`), a rival offers peace (`log.peaceProposed`, which
-  also opens its dialog), a random event happens (`log.event.*`, which also opens its dialog: see Random events).
+  a rival declares war (`log.warDeclared`), a rival offers peace or trade (`log.peaceProposed`,
+  `log.tradeProposed`, which also open its dialog), a random event happens (`log.event.*`, which also opens its dialog: see Random events).
   The store's `shouldAutoPause` pauses when the player gets one of them.
 
 ### Interface
@@ -1060,7 +1076,8 @@ Commented out lines are reserved for later consideration, skip for now.
 1. **Species and traits:** playable factions with their own bonuses and preferred planets
    (through `modifiersOf`); rivals get one each.
 2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires (in progress:
-   `docs/DIPLOMACY.md`; stages 1 and 2, war and peace and attitudes, are built).
+   `docs/DIPLOMACY.md`; all three stages are built; alliances and more are
+   later ideas there).
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
 3. **Ground combat with unit types** instead of one tank per transport.
    <!-- 6. **Espionage and heroes/officers** who lead fleets and govern colonies. -->

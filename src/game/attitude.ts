@@ -2,7 +2,7 @@
 // the state each time with its reasons (like morale), never stored. Numbers in
 // data/diplomacy.ts (ATTITUDE).
 import { fleetsStrength } from './ai/strength'
-import { ATTITUDE, ATTITUDE_WORDS } from './data/diplomacy'
+import { ATTITUDE, ATTITUDE_WORDS, GIFTS, TRADE_ATTITUDE_BONUS, TRADE_CANCELLED } from './data/diplomacy'
 import { COLONISABLE } from './data/planets'
 import { TICKS_PER_DAY } from './data/time'
 import { systemsInRange } from './graph'
@@ -22,6 +22,9 @@ export type AttitudeReason =
   | 'commonEnemy'
   | 'stronger'
   | 'weaker'
+  | 'trade'
+  | 'tradeCancelled'
+  | 'gifts'
 
 export interface AttitudeFactor {
   reason: AttitudeReason
@@ -84,6 +87,12 @@ export function attitudeOf(state: GameState, ai: EmpireId, other: EmpireId): { a
       relationOf(state, other, third)?.status === 'war',
   )
   if (common) add('commonEnemy', ATTITUDE.commonEnemy)
+
+  // Trade and gifts.
+  if (relation?.trade) add('trade', TRADE_ATTITUDE_BONUS)
+  if (relation?.tradeCancelled?.by === other) add('tradeCancelled', TRADE_CANCELLED.points * fade(state.tick - relation.tradeCancelled.tick, TRADE_CANCELLED.days))
+  const given = (relation?.gifts ?? []).filter((g) => g.from === other).reduce((sum, g) => sum + (g.credits / GIFTS.creditsPerPoint) * fade(state.tick - g.tick, GIFTS.days), 0)
+  add('gifts', Math.min(GIFTS.max, given))
 
   // Their forces it has seen against its own fleets.
   const mine = fleetsStrength(state, Object.values(state.fleets).filter((f) => f.owner === ai))
