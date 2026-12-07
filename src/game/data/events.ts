@@ -20,10 +20,11 @@ export const EVENT_WEIGHTS: Record<RandomEvent, number> = {
   embezzlement: 2,
   merchant: 3,
   solarFlare: 2,
+  mutiny: 2,
 }
 
 /** Events shown as warnings in the event log. */
-export const BAD_EVENTS: readonly RandomEvent[] = ['epidemic', 'meteorStrike', 'embezzlement', 'solarFlare']
+export const BAD_EVENTS: readonly RandomEvent[] = ['epidemic', 'meteorStrike', 'embezzlement', 'solarFlare', 'mutiny']
 
 /** Trade windfall: credits, base plus per colony. */
 export const WINDFALL_CREDITS = { base: 40, perColony: 15 } as const
@@ -44,6 +45,9 @@ export const EMBEZZLEMENT_SHARE = 0.15
 
 /** Solar flare: every ship in the system loses this share of its full hull (keeping at least 1 hull). */
 export const SOLAR_FLARE_DAMAGE = 0.3
+
+/** Mutiny: a ship deserts from a fleet of at least two ships this many lanes or more from every colony of its empire. */
+export const MUTINY_MIN_LANES = 3
 
 /** Merchants: a ship costs this many times its credits + alloys, in credits. */
 export const MERCHANT_SHIP_MARKUP = 1.5

@@ -15,17 +15,19 @@ import {
   EVENT_WEIGHTS,
   SETTLERS_POPULATION,
   SOLAR_FLARE_DAMAGE,
+  MUTINY_MIN_LANES,
   WINDFALL_CREDITS,
 } from './data/events'
 import { TICKS_PER_DAY } from './data/time'
 import { TECHS } from './data/techs'
 import { housingOf } from './economy'
+import { systemsInRange } from './graph'
 import { maxHull } from './modifiers'
 import { createOffer, offerOf } from './merchants'
 import { addResearch, researchProgress } from './research'
 import { Rng } from './rng'
 import { addFleet, coloniesOf, isDocked, logEvent, newShips, withFleet, withPlanet } from './state'
-import { RANDOM_EVENTS, type EmpireId, type GameState, type Planet, type RandomEvent, type SystemId } from './types'
+import { RANDOM_EVENTS, type EmpireId, type Fleet, type GameState, type Planet, type RandomEvent, type SystemId } from './types'
 
 interface EventRule {
   /** For an event about one colony: the colonies it could strike (none: it can't happen). */
@@ -129,6 +131,17 @@ const RULES: Record<RandomEvent, EventRule> = {
       return logEvent(out, e, { key: 'log.event.solarFlare', params: { system } }, system)
     },
   },
+  mutiny: {
+    // Far from home, a crew turns its ship and is gone.
+    possible: (s, e) => mutinousFleets(s, e).length > 0,
+    apply: (s, e, rng) => {
+      const fleet = rng.pick(mutinousFleets(s, e))
+      const ship = rng.pick(fleet.ships)
+      const out = withFleet(s, { ...fleet, ships: fleet.ships.filter((sh) => sh.id !== ship.id) })
+      const empire = out.empires[e]
+      return log(withEmpire(out, e, { shipsLost: empire.shipsLost + 1 }), e, 'mutiny', { fleet: fleet.id, ship: ship.type }, null)
+    },
+  },
   embezzlement: {
     possible: (s, e) => s.empires[e].credits >= EMBEZZLEMENT_MIN_CREDITS,
     apply: (s, e) => {
@@ -141,6 +154,23 @@ const RULES: Record<RandomEvent, EventRule> = {
 /** Systems where the empire has a fleet stopped (where a solar flare can strike), in a stable order. */
 const flareSystems = (s: GameState, e: EmpireId): SystemId[] =>
   [...new Set(Object.values(s.fleets).filter((f) => f.owner === e && isDocked(f)).map((f) => f.systemId))].sort()
+
+/**
+ * The empire's fleets of two or more ships at least MUTINY_MIN_LANES from all its colonies,
+ * and not in a battle (one of them may lose a ship to mutiny).
+ */
+function mutinousFleets(s: GameState, e: EmpireId): Fleet[] {
+  const home = systemsInRange(s, coloniesOf(s, e).map((p) => p.systemId), MUTINY_MIN_LANES - 1)
+  const fighting = new Set([...s.laneBattles.flatMap((b) => b.lane.fleetIds), ...s.pendingInvasions.map((p) => p.fleetId)])
+  return Object.values(s.fleets).filter(
+    (f) =>
+      f.owner === e &&
+      f.ships.length >= 2 &&
+      !home.has(f.systemId) &&
+      !fighting.has(f.id) &&
+      !(isDocked(f) && (s.battles[f.systemId] || s.pendingBattles.includes(f.systemId))),
+  )
+}
 
 /** The events that can happen to the empire now, each with the colonies it could strike (null: not about a colony). */
 export function possibleEvents(state: GameState, empireId: EmpireId): Map<RandomEvent, Planet[] | null> {

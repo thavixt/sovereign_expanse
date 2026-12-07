@@ -10,15 +10,17 @@ import {
   EVENT_GRACE_DAYS,
   SETTLERS_POPULATION,
   SOLAR_FLARE_DAMAGE,
+  MUTINY_MIN_LANES,
   WINDFALL_CREDITS,
 } from '../data/events'
 import { SHIPS } from '../data/ships'
 import { TECHS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
 import { applyEvent, possibleEvents } from '../events'
+import { hopDistances } from '../graph'
 import { Rng } from '../rng'
 import { deserializeGame, serializeGame } from '../save'
-import { RANDOM_EVENTS, type FleetId, type GameState, type ShipId } from '../types'
+import { RANDOM_EVENTS, type FleetId, type GameState, type ShipId, type SystemId } from '../types'
 import { edit, homeworld, newGame, playerFleets, stepMany } from './helpers'
 
 const DAY = TICKS_PER_DAY
@@ -113,5 +115,26 @@ describe('random events', () => {
     expect(s.log.at(-1)!.message).toEqual({ key: 'log.event.solarFlare', params: { system: at } })
     // No fleet stopped anywhere: no flare.
     expect(possibleEvents(edit(s, (d) => void (d.fleets = {})), s.playerId).has('solarFlare')).toBe(false)
+  })
+
+  it('lets a crew desert far from home, never from a lone ship or near a colony', () => {
+    const base = newGame()
+    const hops = hopDistances(base.systems, homeworld(base).systemId)
+    const far = [...hops].find(([, d]) => d >= MUTINY_MIN_LANES)![0]
+    const near = [...hops].find(([, d]) => d === MUTINY_MIN_LANES - 1)![0]
+    const place = (systemId: SystemId, count: number) =>
+      edit(base, (d) => {
+        d.fleets = {}
+        const ships = Array.from({ length: count }, (_, i) => ({ id: `s${i}` as ShipId, type: 'frigate' as const, hull: SHIPS.frigate.hull }))
+        d.fleets['away' as FleetId] = { id: 'away' as FleetId, owner: d.playerId, ships, systemId, path: [], progress: 0 }
+      })
+    expect(possibleEvents(place(far, 1), base.playerId).has('mutiny')).toBe(false)
+    expect(possibleEvents(place(near, 2), base.playerId).has('mutiny')).toBe(false)
+    const s = place(far, 2)
+    expect(possibleEvents(s, s.playerId).has('mutiny')).toBe(true)
+    const after = apply(s, 'mutiny')
+    expect(after.fleets['away' as FleetId].ships).toHaveLength(1)
+    expect(after.empires[s.playerId].shipsLost).toBe(s.empires[s.playerId].shipsLost + 1)
+    expect(after.log.at(-1)!.message).toEqual({ key: 'log.event.mutiny', params: { fleet: 'away', ship: 'frigate' } })
   })
 })
