@@ -2,7 +2,7 @@
 // another empire. Rules in unrest.ts.
 
 /** Below this morale, a colony's unrest grows by a day each day. */
-export const UNREST_MORALE = 20
+export const UNREST_MORALE = 15
 /** At or above it, unrest falls by this many days a day (to 0). */
 export const UNREST_RECOVERY = 2
 /** The owner is warned the day unrest reaches this many days. */

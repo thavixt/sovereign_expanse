@@ -140,7 +140,7 @@ what they can spend.
   them above `.high`.
 - **Unrest and secession** (`unrest.ts`, numbers in `data/unrest.ts`; part of random
   events, so off with them): `Colony.unrest` counts days of unrest. Each day after the
-  events, it rises by 1 while the colony's morale is below `UNREST_MORALE` (20) and falls
+  events, it rises by 1 while the colony's morale is below `UNREST_MORALE` (15) and falls
   by `UNREST_RECOVERY` (2) otherwise. Reaching `UNREST_WARNING_DAYS` (30) logs
   `log.colonyUnrest` (a warning). From `SECESSION_DAYS` (60) on, it breaks away with a
   `SECESSION_CHANCE` (5%) a day, unless it is its owner's homeworld or an armed fleet of
@@ -149,7 +149,8 @@ what they can spend.
   buildings; queues, orders, defense and unrest are reset (`secede`; `log.colonySeceded`,
   a warning that counts as "A colony is lost" for auto-pause, and `log.colonyDefected`).
   The planet view shows the player's unrest under morale. In AI games it is rare (0–3
-  secessions in 1,500 days), since the AI answers unrest with a Defense Battery, then a
+  secessions in 1,500 days; at 20, built-out colonies of mid-sized empires were all in
+  unrest, with up to 23 secessions), since the AI answers unrest with a Defense Battery, then a
   Habitat Dome. The plan for more events is in `docs/EVENTS.md`.
 
 ### Fleets and sight

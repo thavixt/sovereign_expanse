@@ -29,15 +29,16 @@ time breaks away and joins another empire. The player sees it coming and can act
 **Rules** (`unrest.ts`, numbers in `data/unrest.ts`):
 
 - **Unrest:** `Colony.unrest` counts days of unrest. Every daily update, after the economy:
-  - below `UNREST_MORALE` (20) morale, it goes up by 1;
+  - below `UNREST_MORALE` (15) morale, it goes up by 1;
   - otherwise it goes down by `UNREST_RECOVERY` (2), to a minimum of 0.
 
   So a short spell of good morale doesn't wipe it out at once.
 - **Typical cases:**
-  - A crowded colony of a large empire (sprawl −20, crowded −15) sits at 15 morale, so
-    it's in unrest.
-  - A staffed Defense Battery (+5) or room to grow (+5 instead of −15) lifts it to 20 or
-    more, which ends it.
+  - A built-out colony is crowded (−15) and, with Habitat Domes, has idle workers (−10):
+    25 morale before sprawl. With sprawl −11 or worse (a large empire), it is in unrest.
+  - A staffed Defense Battery (+5) or room to grow (+5 instead of −15) lifts it out.
+  - (Tuned from 20 after AI games: at 20 every mid-sized empire was in unrest and up to 23
+    colonies seceded per game; at 15 it is 0–3.)
   - Those remedies are visible and cheap.
 - **Warning:** the day a colony's unrest reaches `UNREST_WARNING_DAYS` (30), its owner gets
   `log.colonyUnrest`, a warning.
