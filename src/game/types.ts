@@ -60,6 +60,7 @@ export const RANDOM_EVENTS = [
   'solarFlare',
   'mutiny',
   'ancientRuins',
+  'refugees',
 ] as const
 export type RandomEvent = (typeof RANDOM_EVENTS)[number]
 

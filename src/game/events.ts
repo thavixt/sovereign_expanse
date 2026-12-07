@@ -17,6 +17,7 @@ import {
   SOLAR_FLARE_DAMAGE,
   MUTINY_MIN_LANES,
   RUINS_CREDITS,
+  REFUGEES_POPULATION,
   WINDFALL_CREDITS,
 } from './data/events'
 import { TICKS_PER_DAY } from './data/time'
@@ -117,6 +118,15 @@ const RULES: Record<RandomEvent, EventRule> = {
       const surface = planet!.surface.map((t, i) => (i === tile ? { ...t, terrain: 'plain' as const } : t))
       const s1 = withEmpire(withPlanet(s, { ...planet!, surface }), e, { credits: s.empires[e].credits + RUINS_CREDITS })
       return log(s1, e, 'ancientRuins', { planet: planet!.id, amount: RUINS_CREDITS }, planet)
+    },
+  },
+  refugees: {
+    // Unlike settlers they come whether or not there is room: past the cap, the colony is
+    // crowded (morale) and shrinks back by itself.
+    colonies: (s, e) => coloniesOf(s, e),
+    apply: (s, e, _rng, planet) => {
+      const colony = { ...planet!.colony!, population: planet!.colony!.population + REFUGEES_POPULATION }
+      return log(withPlanet(s, { ...planet!, colony }), e, 'refugees', { planet: planet!.id, count: REFUGEES_POPULATION }, planet)
     },
   },
   merchant: {

@@ -105,8 +105,9 @@ what they can spend.
   by weight among those that can happen to it right now: trade windfall (credits), alloy
   cache, research breakthrough (25% of the current project), settlers (+1 population where
   there is room), ore discovery (a plain tile becomes ore), derelict ship (a free Frigate
-  at a colony), ancient ruins (a rough tile becomes plain, plus `RUINS_CREDITS` (60)), a
-  merchant (see below), and the bad ones (`BAD_EVENTS`, shown as warnings): epidemic (−20%
+  at a colony), ancient ruins (a rough tile becomes plain, plus `RUINS_CREDITS` (60)),
+  refugees (+`REFUGEES_POPULATION` (2) at any colony, even past its cap, which then shrinks
+  back), a merchant (see below), and the bad ones (`BAD_EVENTS`, shown as warnings): epidemic (−20%
   population of a colony of 3+), meteor strike (destroys a building, never a Shipyard),
   embezzlement (−15% of 500+ credits), solar flare (in a system where the empire has a
   fleet stopped, every ship, whoever owns it, loses `SOLAR_FLARE_DAMAGE` (30%) of its full

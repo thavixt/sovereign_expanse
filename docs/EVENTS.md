@@ -135,7 +135,7 @@ Otherwise it lets the offer expire.
 - **AI:** it buys when rich.
 - **Saves:** the save round trip.
 
-## Stage 3: New one-off events
+## Stage 3: New one-off events (built)
 
 Immediate effects, like today's events, for more variety:
 

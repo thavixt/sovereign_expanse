@@ -22,6 +22,7 @@ export const EVENT_WEIGHTS: Record<RandomEvent, number> = {
   solarFlare: 2,
   mutiny: 2,
   ancientRuins: 2,
+  refugees: 2,
 }
 
 /** Events shown as warnings in the event log. */
@@ -52,6 +53,9 @@ export const MUTINY_MIN_LANES = 3
 
 /** Ancient ruins: a rough tile is cleared (becomes plain) and these credits are found. */
 export const RUINS_CREDITS = 60
+
+/** Refugees: population arriving at a colony, even past its cap (it then shrinks back by itself). */
+export const REFUGEES_POPULATION = 2
 
 /** Merchants: a ship costs this many times its credits + alloys, in credits. */
 export const MERCHANT_SHIP_MARKUP = 1.5

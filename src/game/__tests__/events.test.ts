@@ -12,11 +12,13 @@ import {
   SOLAR_FLARE_DAMAGE,
   MUTINY_MIN_LANES,
   RUINS_CREDITS,
+  REFUGEES_POPULATION,
   WINDFALL_CREDITS,
 } from '../data/events'
 import { SHIPS } from '../data/ships'
 import { TECHS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
+import { housingOf } from '../economy'
 import { applyEvent, possibleEvents } from '../events'
 import { hopDistances } from '../graph'
 import { Rng } from '../rng'
@@ -150,5 +152,15 @@ describe('random events', () => {
     expect(after.empires[s.playerId].credits).toBe(s.empires[s.playerId].credits + RUINS_CREDITS)
     const flat = edit(s, (d) => d.planets[home.id].surface.forEach((t) => void (t.terrain === 'rough' && (t.terrain = 'plain'))))
     expect(possibleEvents(flat, s.playerId).has('ancientRuins')).toBe(false)
+  })
+
+  it('brings refugees to any colony, even a full one, which then shrinks back', () => {
+    const base = newGame()
+    const home = homeworld(base)
+    const full = edit(base, (d) => void (d.planets[home.id].colony!.population = housingOf(d.planets[home.id], d.empires[d.playerId])))
+    const cap = full.planets[home.id].colony!.population
+    const after = apply(full, 'refugees')
+    expect(after.planets[home.id].colony!.population).toBeCloseTo(cap + REFUGEES_POPULATION)
+    expect(stepMany(after, 200 * DAY).planets[home.id].colony!.population).toBeCloseTo(cap)
   })
 })
