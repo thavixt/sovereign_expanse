@@ -150,7 +150,10 @@ Immediate effects, like today's events, for more variety:
 **Tests:** each effect, and when it can't happen (no fleet, no rough tile, a fleet near
 home).
 
-## Stage 4: Pirate raiders
+## Stage 4: Pirate raiders (built)
+
+Built as planned, with two numbers tuned after AI games: the event's weight is 6 (at 3, an
+empire saw a raid only every ~580 days) and raids stay `PIRATE_STAY_DAYS` (40) days.
 
 A pirate fleet appears at the edge of an empire's space, raids its weakest colony nearby,
 and leaves after a while. Destroying pirates pays a bounty. Raids grow with the game's

@@ -26,6 +26,8 @@ import { housingOf } from './economy'
 import { systemsInRange } from './graph'
 import { maxHull } from './modifiers'
 import { createOffer, offerOf } from './merchants'
+import { PIRATE_START_DAY } from './data/pirates'
+import { raidSystems, spawnRaid } from './pirates'
 import { addResearch, researchProgress } from './research'
 import { Rng } from './rng'
 import { addFleet, coloniesOf, isDocked, logEvent, newShips, withFleet, withPlanet } from './state'
@@ -128,6 +130,10 @@ const RULES: Record<RandomEvent, EventRule> = {
       const colony = { ...planet!.colony!, population: planet!.colony!.population + REFUGEES_POPULATION }
       return log(withPlanet(s, { ...planet!, colony }), e, 'refugees', { planet: planet!.id, count: REFUGEES_POPULATION }, planet)
     },
+  },
+  pirateRaid: {
+    possible: (s, e) => Math.floor(s.tick / TICKS_PER_DAY) >= PIRATE_START_DAY && raidSystems(s, e).length > 0,
+    apply: (s, e, rng) => spawnRaid(s, e, rng),
   },
   merchant: {
     // One merchant at a time: none while one is waiting.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { EmpireId, ShipId, SystemId } from '../../game/types'
+import type { EmpireId, GameState, ShipId, SystemId } from '../../game/types'
 import { cssColor, empireName } from '../../i18n/message'
 import { useGameStore } from '../../store/gameStore'
 import { renderResolution } from '../../render/resolution'
@@ -23,6 +23,9 @@ interface Snapshot {
 }
 
 /** The battle's numbers for the panels: ships alive and lost per empire, and how it ended. */
+/** Empires in turn order, the pirates (not in it) last. */
+const battleOrder = (state: GameState): EmpireId[] => [...state.empireOrder, ...Object.values(state.empires).filter((e) => e.pirate).map((e) => e.id)]
+
 function snapshotOf(battle: TacticalBattle, order: readonly EmpireId[]): Snapshot {
   const owners = order
     .map((id) => ({
@@ -69,7 +72,7 @@ export default function TacticalBattleView({ systemId }: { systemId: SystemId })
     const battle = createBattle(state, systemId)
     battleRef.current = battle
     selectedRef.current = new Set(battle.units.filter((u) => u.owner === battle.playerId).map((u) => u.id))
-    const colors = new Map(state.empireOrder.map((id) => [id, state.empires[id].color]))
+    const colors = new Map(Object.values(state.empires).map((e) => [e.id, e.color]))
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     let view: View = fitView(1, 1)
@@ -104,7 +107,7 @@ export default function TacticalBattleView({ systemId }: { systemId: SystemId })
       sinceRefresh += dt * 1000
       if (sinceRefresh > PANEL_REFRESH || battle.ended) {
         sinceRefresh = 0
-        setSnapshot(snapshotOf(battle, state.empireOrder))
+        setSnapshot(snapshotOf(battle, battleOrder(state)))
       }
       frame = requestAnimationFrame(loop)
     }
@@ -235,7 +238,7 @@ export default function TacticalBattleView({ systemId }: { systemId: SystemId })
             disabled={!!ended}
             onClick={withBattle((battle) => {
               autoResolve(battle)
-              setSnapshot(snapshotOf(battle, game.empireOrder))
+              setSnapshot(snapshotOf(battle, battleOrder(game)))
             })}
           >
             {t('tactical.autoResolve')}

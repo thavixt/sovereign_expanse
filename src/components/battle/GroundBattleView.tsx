@@ -69,7 +69,7 @@ export default function GroundBattleView({ invasion }: { invasion: PendingInvasi
     const battle = createGroundBattle(state, fleetId, planetId)
     battleRef.current = battle
     selectedRef.current = new Set(battle.units.filter((u) => u.side === battle.playerSide).map((u) => u.id))
-    const colors = new Map(state.empireOrder.map((id) => [id, state.empires[id].color]))
+    const colors = new Map(Object.values(state.empires).map((e) => [e.id, e.color]))
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     let view: View = fitView(1, 1)

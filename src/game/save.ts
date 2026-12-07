@@ -21,7 +21,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 14 // 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 15 // 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -116,6 +116,7 @@ function isGameState(s: unknown): s is GameState {
     (e.title === null || isOneOf(EMPIRE_TITLES)(e.title)) &&
     isCount(e.color) &&
     typeof e.isPlayer === 'boolean' &&
+    typeof e.pirate === 'boolean' &&
     isSystemId(e.homeSystemId) &&
     isNumber(e.credits) &&
     isNumber(e.alloys) &&
@@ -195,8 +196,9 @@ function isGameState(s: unknown): s is GameState {
     Object.values(empires).every(validEmpire) &&
     Object.values(fleets).every(validFleet) &&
     isArrayOf(s.empireOrder, isEmpireId) &&
-    new Set(s.empireOrder).size === Object.keys(empires).length &&
-    (s.empireOrder as unknown[]).length === Object.keys(empires).length &&
+    // Every empire is in the turn order once, except the pirates (never in it).
+    new Set(s.empireOrder).size === (s.empireOrder as unknown[]).length &&
+    Object.values(empires).every((e) => (s.empireOrder as unknown[]).includes(e.id) !== (e.pirate === true)) &&
     isEmpireId(s.playerId) &&
     isArrayOf(s.log, validLogEntry) &&
     (s.outcome === null || (isObject(s.outcome) && (s.outcome.result === 'victory' || s.outcome.result === 'defeat') && isCount(s.outcome.tick))) &&
@@ -233,6 +235,16 @@ function isGameState(s: unknown): s is GameState {
         isCount(o.credits) &&
         isCount(o.alloys) &&
         isCount(o.expiresAt),
+    ) &&
+    isObject(s.pirates) &&
+    Object.entries(s.pirates).every(
+      ([id, o]) =>
+        id in fleets &&
+        isObject(o) &&
+        isEmpireId(o.victim) &&
+        (o.target === null || isPlanetId(o.target)) &&
+        isCount(o.leavesAt) &&
+        typeof o.plundered === 'boolean',
     ) &&
     isObject(s.ai) &&
     Object.entries(s.ai).every(([id, m]) => isEmpireId(id) && validAiMemory(m)) &&

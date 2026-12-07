@@ -113,9 +113,9 @@ what they can spend.
   fleet stopped, every ship, whoever owns it, loses `SOLAR_FLARE_DAMAGE` (30%) of its full
   hull, keeping at least 1), mutiny (a ship deserts from a fleet of 2+ ships that is
   `MUTINY_MIN_LANES` (3) or more lanes from all the empire's colonies and not in a battle;
-  it counts as lost). Each logs `log.event.<name>` (the derelict ship's
+  it counts as lost), pirate raid (see below). Each logs `log.event.<name>` (the derelict ship's
   entry also names its new `fleet`). Every effect is
-  immediate, so events keep no state (except the merchant's offer). The AI gets them too. They can be switched off for a
+  immediate, so events keep no state (except the merchant's offer and pirate orders). The AI gets them too. They can be switched off for a
   new game (`GameOptions.randomEvents`, a toggle on the start screen; absent means on).
   Rule tests run without them (`OPTIONS` in `__tests__/helpers.ts`).
 - **Event dialog** (`RandomEventDialog`): with the auto-pause option for random events on
@@ -138,6 +138,30 @@ what they can spend.
   view ("Merchant in orbit") while it waits. The AI (`planOffers`, every day) takes a ship
   while keeping `AI_RUSH_RESERVE`, buys alloys below `AI_MERCHANT_ALLOYS.low` and sells
   them above `.high`.
+- **Pirates** (`pirates.ts`, numbers in `data/pirates.ts`): the `pirateRaid` event (weight 6,
+  from `PIRATE_START_DAY` (120)) puts a pirate fleet in a system with no colony and no fleet
+  2–3 lanes from the nearest of the victim's colonies (`raidSystems`), worth
+  `PIRATE_POINTS` (3 + day ÷ 100, up to 20) of Frigates (1), Destroyers (1.5, from day 300)
+  and Cruisers (3, from day 500) (`raidShips`). The victim gets `log.event.pirateRaid` even
+  without sight of it (the dialog shows the system).
+  - **The faction:** one pseudo-empire, `PIRATE_ID`, created with the first raid
+    (`Empire.pirate`; `empireName` gives it its own name). It is in `state.empires` (fleets
+    need an owner) but never in `empireOrder`, so it has no economy, AI, sight or events,
+    is never eliminated, doesn't count as a rival and never owns colonies. `logEvent`
+    ignores it. Combat sorts it after the empires (`turnRank`); the battle views take
+    colours from every empire.
+  - **Orders** (`GameState.pirates`, by fleet: victim, target, `leavesAt`, plundered;
+    `dailyPirates`, daily after the AI): a docked raid sails at the victim's colony with the
+    lowest defense within `PIRATE_RANGE` (4) lanes (chosen again if that colony changes
+    hands), fighting by the usual rules on the way. While it besieges its target, the
+    victim loses `PLUNDER_PER_POP` (2) × population credits a day (`log.piratesPlunder`
+    once, a warning). After `PIRATE_STAY_DAYS` (40), or with no target left, it vanishes
+    once out of battle (`log.piratesLeft` if the victim sees it).
+  - **Bounty:** when a battle ends (`endBattle` → `payBounty`), every pirate ship it cost
+    them pays `PIRATE_BOUNTY` (40) credits to each other side (`log.pirateBounty`).
+  - **Tuning:** in 1,500-day AI games, 10–27 raids, about half plundering a colony before
+    being destroyed or leaving; raids grow to about 11 ships late. The AI treats pirate
+    fleets like any threat it has seen.
 - **Unrest and secession** (`unrest.ts`, numbers in `data/unrest.ts`; part of random
   events, so off with them): `Colony.unrest` counts days of unrest. Each day after the
   events, it rises by 1 while the colony's morale is below `UNREST_MORALE` (15) and falls
@@ -887,7 +911,7 @@ src/
     types.ts               // ids, GameState, Empire, StarSystem, Planet, Fleet, Ship, Command, GameMessage
     rng.ts                 // seeded PRNG (mulberry32)
     data/                  // buildings (and adjacency), ships, techs, planet types, morale, random
-                           // events, unrest, AI tuning, name syllables (constants)
+                           // events, unrest, pirates, AI tuning, name syllables (constants)
     galaxy/                // generate.ts (stars, planets, surfaces), lanes.ts, names.ts
     setup.ts               // createGame(options) => GameState, homeworld placement
     graph.ts               // hyperlane graph helpers (hop distances, systems in range)
@@ -898,6 +922,7 @@ src/
                            // production, growth, queues, rush costs, bankruptcy
     events.ts              // random events: dailyEvents, possibleEvents, applyEvent
     merchants.ts           // merchants' offers: createOffer, acceptOffer, expireOffers
+    pirates.ts             // pirate raids: raidSystems, raidShips, spawnRaid, dailyPirates
     unrest.ts              // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
     movement.ts            // fleet movement, pathfinding (A*), interception, enemy arrival log entries
     combat.ts              // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade

@@ -123,6 +123,7 @@ export function createGame(rawOptions: GameOptions): GameState {
       title: isPlayer && options.empireName ? null : titles[i % titles.length],
       color: isPlayer ? options.empireColor : rivalColors[i - 1],
       isPlayer,
+      pirate: false,
       homeSystemId,
       credits: START_CREDITS,
       alloys: START_ALLOYS,
@@ -173,6 +174,7 @@ export function createGame(rawOptions: GameOptions): GameState {
     pendingInvasions: [],
     laneBattles: [],
     offers: [],
+    pirates: {},
     ai: Object.fromEntries(empireOrder.filter((id) => !empires[id].isPlayer).map((id) => [id, emptyMemory()])),
   }
   for (const id of empireOrder) {

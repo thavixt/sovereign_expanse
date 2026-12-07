@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { BUILDING_OUTPUT, BUILDING_UPKEEP } from '../../game/data/buildings'
 import { ADMINISTRATION, RUSH_COST_FACTOR, TAX_PER_POP } from '../../game/data/economy'
 import { EVENT_CHANCE, EVENT_GRACE_DAYS } from '../../game/data/events'
+import { PIRATE_BOUNTY, PIRATE_START_DAY } from '../../game/data/pirates'
 import { administrationCost } from '../../game/economy'
 import { formatRate } from '../../i18n/message'
 import { ALLOYS_ICON, CREDITS_ICON, RESEARCH_ICON } from '../icons'
@@ -31,7 +32,7 @@ export default function EconomyRules() {
         <p>{t('rules.economy.rush', { factor: RUSH_COST_FACTOR })}</p>
       </RulesSection>
       <RulesSection title={t('rules.economy.eventsTitle')}>
-        <p>{t('rules.economy.events', { days: Math.round(1 / EVENT_CHANCE), grace: EVENT_GRACE_DAYS })}</p>
+        <p>{t('rules.economy.events', { days: Math.round(1 / EVENT_CHANCE), grace: EVENT_GRACE_DAYS, pirateDay: PIRATE_START_DAY, bounty: PIRATE_BOUNTY })}</p>
       </RulesSection>
     </div>
   )

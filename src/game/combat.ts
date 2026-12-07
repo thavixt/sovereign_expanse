@@ -1,6 +1,7 @@
 // Battles, sieges, repairs and invasion. Battles are fought once per game day (see step.ts)
 // in every system where one empire can hurt another: every empire is at war with every
 // other in v1. Fleets only fight while docked; fleets passing through are not intercepted.
+import { PIRATE_BOUNTY } from './data/pirates'
 import {
   BASE_DEFENSE,
   BATTLE_REPORT_LIMIT,
@@ -66,8 +67,13 @@ function presenceIn(state: GameState, systemId: SystemId): Map<EmpireId, Presenc
     const planet = state.planets[pid]
     if (planet.colony) get(planet.colony.owner).colonies.push(planet)
   }
-  const order = state.empireOrder
-  return new Map([...found].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)))
+  return new Map([...found].sort(([a], [b]) => turnRank(state, a) - turnRank(state, b)))
+}
+
+/** An empire's place in the turn order; the pirates (not in it) come last. */
+const turnRank = (state: GameState, id: EmpireId): number => {
+  const i = state.empireOrder.indexOf(id)
+  return i < 0 ? state.empireOrder.length : i
 }
 
 type Target =
@@ -229,6 +235,22 @@ function endBattle(state: GameState, battle: Battle, presence: Map<EmpireId, Pre
   battle.sides.forEach((side, i) => {
     s = logEvent(s, side.empireId, { key: key[outcomes[i]], params: { system: battle.systemId, report: report.id } }, battle.systemId)
   })
+  return payBounty(s, battle)
+}
+
+/** Every pirate ship lost in the battle pays PIRATE_BOUNTY to each empire that fought them. */
+function payBounty(state: GameState, battle: Battle): GameState {
+  const pirates = battle.sides.filter((side) => state.empires[side.empireId]?.pirate)
+  const sunk = pirates.reduce((n, side) => n + Object.values(side.lost).reduce((a, b) => a + (b ?? 0), 0), 0)
+  if (sunk === 0) return state
+  let s = state
+  for (const side of battle.sides) {
+    const empire = s.empires[side.empireId]
+    if (empire.pirate) continue
+    const amount = sunk * PIRATE_BOUNTY
+    s = { ...s, empires: { ...s.empires, [empire.id]: { ...empire, credits: empire.credits + amount } } }
+    s = logEvent(s, empire.id, { key: 'log.pirateBounty', params: { amount, system: battle.systemId } }, battle.systemId)
+  }
   return s
 }
 
@@ -378,8 +400,7 @@ function lanePresence(state: GameState, battle: LaneBattle): Map<EmpireId, Prese
     if (!found.has(fleet.owner)) found.set(fleet.owner, { fleets: [], colonies: [] })
     found.get(fleet.owner)!.fleets.push(fleet)
   }
-  const order = state.empireOrder
-  return new Map([...found].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)))
+  return new Map([...found].sort(([a], [b]) => turnRank(state, a) - turnRank(state, b)))
 }
 
 /** Fleets that are fighting on a lane (they don't move until the battle is over). */

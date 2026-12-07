@@ -18,6 +18,7 @@ const WARNING_KEYS = new Set([
   'log.fleetIntercepted',
   'log.colonyUnrest',
   'log.colonySeceded',
+  'log.piratesPlunder',
   ...BAD_EVENTS.map((e) => `log.event.${e}`),
 ])
 

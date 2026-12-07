@@ -23,10 +23,11 @@ export const EVENT_WEIGHTS: Record<RandomEvent, number> = {
   mutiny: 2,
   ancientRuins: 2,
   refugees: 2,
+  pirateRaid: 6,
 }
 
 /** Events shown as warnings in the event log. */
-export const BAD_EVENTS: readonly RandomEvent[] = ['epidemic', 'meteorStrike', 'embezzlement', 'solarFlare', 'mutiny']
+export const BAD_EVENTS: readonly RandomEvent[] = ['epidemic', 'meteorStrike', 'embezzlement', 'solarFlare', 'mutiny', 'pirateRaid']
 
 /** Trade windfall: credits, base plus per colony. */
 export const WINDFALL_CREDITS = { base: 40, perColony: 15 } as const

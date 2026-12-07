@@ -61,6 +61,7 @@ export const RANDOM_EVENTS = [
   'mutiny',
   'ancientRuins',
   'refugees',
+  'pirateRaid',
 ] as const
 export type RandomEvent = (typeof RANDOM_EVENTS)[number]
 
@@ -198,6 +199,8 @@ export interface Empire {
   /** 0xRRGGBB */
   color: number
   isPlayer: boolean
+  /** The pirates' pseudo-empire (see data/pirates.ts): it owns raiders, never colonies, and is not in `empireOrder`. */
+  pirate: boolean
   homeSystemId: SystemId
   credits: number
   alloys: number
@@ -362,6 +365,20 @@ export interface GameState {
   laneBattles: LaneBattle[]
   /** Merchants' deals waiting for an answer (at most one per empire). */
   offers: TradeOffer[]
+  /** Orders of the pirate fleets, by fleet (see pirates.ts). */
+  pirates: Record<FleetId, PirateOrders>
+}
+
+/** What a pirate fleet is up to. */
+export interface PirateOrders {
+  /** The empire it raids. */
+  victim: EmpireId
+  /** The colony it raids (null: none chosen yet). */
+  target: PlanetId | null
+  /** Tick it slips away (once out of battle). */
+  leavesAt: number
+  /** It has plundered a colony (logged once). */
+  plundered: boolean
 }
 
 export type GameResult = 'victory' | 'defeat'

@@ -20,6 +20,7 @@ const EVENT_ICON: Record<RandomEvent, string> = {
   mutiny: '🏴',
   ancientRuins: '🏛️',
   refugees: '🧳',
+  pirateRaid: '☠️',
 }
 
 /**

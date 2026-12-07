@@ -41,8 +41,10 @@ export function withoutFleet(state: GameState, fleetId: FleetId): GameState {
   return { ...state, fleets }
 }
 
-/** Appends a log entry for `empireId`, dropping the oldest beyond LOG_LIMIT. */
+/** Appends a log entry for `empireId`, dropping the oldest beyond LOG_LIMIT (none for the pirates). */
 export function logEvent(state: GameState, empireId: EmpireId, message: GameMessage, systemId?: SystemId): GameState {
+  // Nobody reads the pirates' log: it would only crowd out real entries.
+  if (state.empires[empireId]?.pirate) return state
   const entry = { id: state.nextId, tick: state.tick, empireId, message, ...(systemId ? { systemId } : {}) }
   const log = [...state.log, entry]
   return { ...state, nextId: state.nextId + 1, log: log.length > LOG_LIMIT ? log.slice(-LOG_LIMIT) : log }
