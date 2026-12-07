@@ -24,7 +24,8 @@ function OptionRow({ id, title, hint, children }: { id: string; title: string; h
 export default function OptionsDialog() {
   const { t } = useTranslation()
   const settings = useGameStore((s) => s.settings)
-  const { setOptionsOpen, updateSettings } = useGameStore.getState()
+  const inGame = useGameStore((s) => s.game !== null)
+  const { setOptionsOpen, updateSettings, quitToMenu } = useGameStore.getState()
   const close = () => setOptionsOpen(false)
 
   // Esc closes it, on the start screen as in a game.
@@ -103,6 +104,18 @@ export default function OptionsDialog() {
             </ul>
           </li>
         </ul>
+        {inGame && (
+          <footer className="mt-2 flex items-center gap-4 border-t border-slate-800 pt-4">
+            <p className="min-w-0 flex-1 text-xs text-slate-400">{t('topBar.menuHint')}</p>
+            <button
+              type="button"
+              onClick={quitToMenu}
+              className="shrink-0 rounded-lg border border-slate-600 px-4 py-2 text-sm text-slate-200 transition hover:border-slate-400 hover:text-white"
+            >
+              {t('topBar.menu')}
+            </button>
+          </footer>
+        )}
       </div>
     </div>
   )

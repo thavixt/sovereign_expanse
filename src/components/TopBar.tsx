@@ -28,7 +28,7 @@ export default function TopBar() {
   )
   const speed = useGameStore((s) => s.speed)
   const revealMap = useGameStore((s) => s.revealMap)
-  const { setSpeed, togglePause, focusSystem, quitToMenu, toggleRevealMap, setEndScreenOpen, setResearchOpen, setOptionsOpen } = useGameStore.getState()
+  const { setSpeed, togglePause, focusSystem, toggleRevealMap, setEndScreenOpen, setResearchOpen, setOptionsOpen } = useGameStore.getState()
   if (!player) return null
 
   const button = 'rounded-md px-2.5 py-1 text-sm transition'
@@ -77,6 +77,21 @@ export default function TopBar() {
 
       <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
         <span className="min-w-16 text-right text-sm tabular-nums text-slate-300">{t('topBar.day', { day: daysPassed })}</span>
+        {import.meta.env.DEV && (
+          <label className="flex items-center gap-1.5 text-xs text-slate-400">
+            <input type="checkbox" checked={revealMap} onChange={toggleRevealMap} />
+            {t('dev.revealMap')}
+          </label>
+        )}
+        <button
+          type="button"
+          onClick={() => setOptionsOpen(true)}
+          title={t('topBar.options')}
+          aria-label={t('topBar.options')}
+          className={`${button} text-slate-400 hover:text-white`}
+        >
+          <span aria-hidden="true">⚙</span> {t('topBar.menu')}
+        </button>
         {outcome ? (
           <>
             <span className="text-sm font-semibold text-amber-300">{t('topBar.gameOver')}</span>
@@ -115,24 +130,6 @@ export default function TopBar() {
             ))}
           </div>
         )}
-        {import.meta.env.DEV && (
-          <label className="flex items-center gap-1.5 text-xs text-slate-400">
-            <input type="checkbox" checked={revealMap} onChange={toggleRevealMap} />
-            {t('dev.revealMap')}
-          </label>
-        )}
-        <button
-          type="button"
-          onClick={() => setOptionsOpen(true)}
-          title={t('topBar.options')}
-          aria-label={t('topBar.options')}
-          className={`${button} text-slate-400 hover:text-white`}
-        >
-          <span aria-hidden="true">⚙</span>
-        </button>
-        <button type="button" onClick={quitToMenu} title={t('topBar.menuHint')} className={`${button} text-slate-400 hover:text-white`}>
-          {t('topBar.menu')}
-        </button>
       </div>
     </div>
   )

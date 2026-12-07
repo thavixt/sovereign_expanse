@@ -83,7 +83,7 @@
     "speed": "{{speed}}×",
     "speedLabel": "Speed {{speed}}× (key {{speed}})",
     "home": "Centre on homeworld",
-    "menu": "Main menu",
+    "menu": "Menu",
     "research": "Research",
     "perDay": "{{value}}/day",
     "perDayTitle": "{{name}}: {{value}} per day",
