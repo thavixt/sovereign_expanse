@@ -282,7 +282,8 @@
       "epidemic": "An epidemic sweeps {{planet}}: a fifth of its people are lost.",
       "meteorStrike": "A meteor struck {{planet}} and destroyed a {{building}}.",
       "embezzlement": "Corrupt officials vanished with {{amount}} credits from the treasury.",
-      "merchant": "A merchant ship has docked at {{planet}} with an offer."
+      "merchant": "A merchant ship has docked at {{planet}} with an offer.",
+      "solarFlare": "The star of {{system}} flared up and scorched every ship in the system."
     },
     "merchantDeal": {
       "ship": "Bought a {{ship}} from the merchant at {{planet}} for {{credits}} credits.",
@@ -494,7 +495,7 @@
       "rushTitle": "Rush buying",
       "rush": "Short of time but not of credits? The ⚡ button next to the item at the front of a colony's construction or shipyard queue finishes it at the next daily update. It costs {{factor}}× the item's price (credits plus alloys) for the share of its days you skip, paid in credits. Rushing isn't refunded if you cancel.",
       "eventsTitle": "Random events",
-      "events": "From day {{grace}} on, something unexpected happens to each empire about once every {{days}} days: a merchant windfall, a salvaged alloy cache, a research breakthrough, settlers, an ore discovery, a derelict warship or a merchant with a deal for you (a ship, or alloys bought or sold, for a limited time), but also epidemics, meteor strikes and embezzling officials. Rivals get them too. When one strikes you, the game pauses and shows what happened, with a button to the planet, ship or research it touched (an option). You can switch them off when starting a new game."
+      "events": "From day {{grace}} on, something unexpected happens to each empire about once every {{days}} days: a merchant windfall, a salvaged alloy cache, a research breakthrough, settlers, an ore discovery, a derelict warship or a merchant with a deal for you (a ship, or alloys bought or sold, for a limited time), but also epidemics, meteor strikes, embezzling officials and solar flares that scorch the ships in a system. Rivals get them too. When one strikes you, the game pauses and shows what happened, with a button to the planet, ship or research it touched (an option). You can switch them off when starting a new game."
     },
     "colonies": {
       "populationTitle": "Population",
@@ -693,10 +694,13 @@
       "epidemic": "Epidemic",
       "meteorStrike": "Meteor Strike",
       "embezzlement": "Embezzlement",
-      "merchant": "A Merchant Calls"
+      "merchant": "A Merchant Calls",
+      "solarFlare": "Solar Flare"
     },
     "showPlanet": "Show {{planet}}",
-    "showFleet": "Show the ship",
+    "showFleet": "Show the fleet",
+    "showShip": "Show the ship",
+    "showSystem": "Show {{system}}",
     "openResearch": "Open research",
     "continue": "Continue"
   },

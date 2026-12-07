@@ -14,16 +14,18 @@ import {
   EVENT_GRACE_DAYS,
   EVENT_WEIGHTS,
   SETTLERS_POPULATION,
+  SOLAR_FLARE_DAMAGE,
   WINDFALL_CREDITS,
 } from './data/events'
 import { TICKS_PER_DAY } from './data/time'
 import { TECHS } from './data/techs'
 import { housingOf } from './economy'
+import { maxHull } from './modifiers'
 import { createOffer, offerOf } from './merchants'
 import { addResearch, researchProgress } from './research'
 import { Rng } from './rng'
-import { addFleet, coloniesOf, logEvent, newShips, withPlanet } from './state'
-import { RANDOM_EVENTS, type EmpireId, type GameState, type Planet, type RandomEvent } from './types'
+import { addFleet, coloniesOf, isDocked, logEvent, newShips, withFleet, withPlanet } from './state'
+import { RANDOM_EVENTS, type EmpireId, type GameState, type Planet, type RandomEvent, type SystemId } from './types'
 
 interface EventRule {
   /** For an event about one colony: the colonies it could strike (none: it can't happen). */
@@ -112,6 +114,21 @@ const RULES: Record<RandomEvent, EventRule> = {
       return log(s1, e, 'merchant', { planet: planet!.id, offer: offer.id }, planet)
     },
   },
+  solarFlare: {
+    // A star flares where the empire has a fleet: every ship there is scorched, whoever owns it.
+    possible: (s, e) => flareSystems(s, e).length > 0,
+    apply: (s, e, rng) => {
+      const system = rng.pick(flareSystems(s, e))
+      let out = s
+      for (const fleet of Object.values(s.fleets)) {
+        if (fleet.systemId !== system || !isDocked(fleet)) continue
+        const owner = s.empires[fleet.owner]
+        const ships = fleet.ships.map((sh) => ({ ...sh, hull: Math.max(Math.min(1, sh.hull), sh.hull - SOLAR_FLARE_DAMAGE * maxHull(sh.type, owner)) }))
+        out = withFleet(out, { ...fleet, ships })
+      }
+      return logEvent(out, e, { key: 'log.event.solarFlare', params: { system } }, system)
+    },
+  },
   embezzlement: {
     possible: (s, e) => s.empires[e].credits >= EMBEZZLEMENT_MIN_CREDITS,
     apply: (s, e) => {
@@ -120,6 +137,10 @@ const RULES: Record<RandomEvent, EventRule> = {
     },
   },
 }
+
+/** Systems where the empire has a fleet stopped (where a solar flare can strike), in a stable order. */
+const flareSystems = (s: GameState, e: EmpireId): SystemId[] =>
+  [...new Set(Object.values(s.fleets).filter((f) => f.owner === e && isDocked(f)).map((f) => f.systemId))].sort()
 
 /** The events that can happen to the empire now, each with the colonies it could strike (null: not about a colony). */
 export function possibleEvents(state: GameState, empireId: EmpireId): Map<RandomEvent, Planet[] | null> {

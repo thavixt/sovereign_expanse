@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { BAD_EVENTS } from '../game/data/events'
-import type { FleetId, PlanetId, RandomEvent } from '../game/types'
+import type { FleetId, PlanetId, RandomEvent, SystemId } from '../game/types'
 import { formatMessage, planetName } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
 import MerchantOfferCard from './MerchantOfferCard'
@@ -16,6 +16,7 @@ const EVENT_ICON: Record<RandomEvent, string> = {
   meteorStrike: '☄️',
   embezzlement: '🕳️',
   merchant: '🛒',
+  solarFlare: '☀️',
 }
 
 /**
@@ -39,6 +40,7 @@ export default function RandomEventDialog({ entryId }: { entryId: number }) {
   const params = entry.message.params ?? {}
   const planet = typeof params.planet === 'string' ? planets[params.planet as PlanetId] : undefined
   const fleet = typeof params.fleet === 'string' ? fleets[params.fleet as FleetId] : undefined
+  const system = typeof params.system === 'string' ? systems[params.system as SystemId] : undefined
   // A merchant's deal, while it waits.
   const offer = event === 'merchant' ? offers.find((o) => o.id === params.offer) : undefined
 
@@ -46,7 +48,7 @@ export default function RandomEventDialog({ entryId }: { entryId: number }) {
     if (event === 'breakthrough') return { label: t('randomEvent.openResearch'), go: () => setResearchOpen(true) }
     if (fleet)
       return {
-        label: t('randomEvent.showFleet'),
+        label: t(event === 'derelictShip' ? 'randomEvent.showShip' : 'randomEvent.showFleet'),
         go: () => {
           focusSystem(fleet.systemId)
           selectSystem(fleet.systemId)
@@ -61,6 +63,14 @@ export default function RandomEventDialog({ entryId }: { entryId: number }) {
           focusSystem(planet.systemId)
           selectSystem(planet.systemId)
           openPlanet(planet.id)
+        },
+      }
+    if (system)
+      return {
+        label: t('randomEvent.showSystem', { system: system.name }),
+        go: () => {
+          focusSystem(system.id)
+          selectSystem(system.id)
         },
       }
     return null

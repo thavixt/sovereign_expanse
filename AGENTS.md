@@ -107,7 +107,9 @@ what they can spend.
   there is room), ore discovery (a plain tile becomes ore), derelict ship (a free Frigate
   at a colony), a merchant (see below), and the bad ones (`BAD_EVENTS`, shown as warnings): epidemic (−20%
   population of a colony of 3+), meteor strike (destroys a building, never a Shipyard),
-  embezzlement (−15% of 500+ credits). Each logs `log.event.<name>` (the derelict ship's
+  embezzlement (−15% of 500+ credits), solar flare (in a system where the empire has a
+  fleet stopped, every ship, whoever owns it, loses `SOLAR_FLARE_DAMAGE` (30%) of its full
+  hull, keeping at least 1). Each logs `log.event.<name>` (the derelict ship's
   entry also names its new `fleet`). Every effect is
   immediate, so events keep no state (except the merchant's offer). The AI gets them too. They can be switched off for a
   new game (`GameOptions.randomEvents`, a toggle on the start screen; absent means on).
@@ -116,7 +118,7 @@ what they can spend.
   (default), one that strikes the player pauses the game and opens a small dialog
   (`randomEventId` in the store, set by `newRandomEvent` in `advance`): its title, the log
   text, and a button to what it touched: the planet (opens the planet view), the found ship
-  (selects its fleet) or the research panel (breakthrough). Credit and alloy events have
+  (selects its fleet), the system (solar flare) or the research panel (breakthrough). Credit and alloy events have
   none. Continue (or Space) closes it and resumes; ✕, Esc or a click outside closes it
   and stays paused.
 - **Merchants** (`merchants.ts`, numbers in `data/events.ts`): the `merchant` event docks

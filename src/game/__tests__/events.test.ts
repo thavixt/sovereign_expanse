@@ -9,14 +9,16 @@ import {
   EVENT_CHANCE,
   EVENT_GRACE_DAYS,
   SETTLERS_POPULATION,
+  SOLAR_FLARE_DAMAGE,
   WINDFALL_CREDITS,
 } from '../data/events'
+import { SHIPS } from '../data/ships'
 import { TECHS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
 import { applyEvent, possibleEvents } from '../events'
 import { Rng } from '../rng'
 import { deserializeGame, serializeGame } from '../save'
-import { RANDOM_EVENTS, type GameState } from '../types'
+import { RANDOM_EVENTS, type FleetId, type GameState, type ShipId } from '../types'
 import { edit, homeworld, newGame, playerFleets, stepMany } from './helpers'
 
 const DAY = TICKS_PER_DAY
@@ -91,5 +93,25 @@ describe('random events', () => {
     s = edit(s, (d) => void (d.empires[d.playerId].credits = EMBEZZLEMENT_MIN_CREDITS * 2))
     s = apply(s, 'embezzlement')
     expect(s.empires[s.playerId].credits).toBe(EMBEZZLEMENT_MIN_CREDITS * 2 * (1 - EMBEZZLEMENT_SHARE))
+  })
+
+  it('scorches every ship where a star flares, but destroys none', () => {
+    const base = newGame()
+    const at = playerFleets(base)[0].systemId
+    const rival = base.empireOrder[1]
+    let s = edit(base, (d) => {
+      d.fleets = {}
+      const ships = (id: string, hull: number) => [{ id: id as ShipId, type: 'cruiser' as const, hull }]
+      d.fleets['mine' as FleetId] = { id: 'mine' as FleetId, owner: d.playerId, ships: ships('m', SHIPS.cruiser.hull), systemId: at, path: [], progress: 0 }
+      d.fleets['worn' as FleetId] = { id: 'worn' as FleetId, owner: rival, ships: ships('w', 10), systemId: at, path: [], progress: 0 }
+    })
+    expect(possibleEvents(s, s.playerId).has('solarFlare')).toBe(true)
+    s = apply(s, 'solarFlare')
+    expect(s.fleets['mine' as FleetId].ships[0].hull).toBeCloseTo(SHIPS.cruiser.hull * (1 - SOLAR_FLARE_DAMAGE))
+    // Whoever owns them, and never below 1 hull.
+    expect(s.fleets['worn' as FleetId].ships[0].hull).toBe(1)
+    expect(s.log.at(-1)!.message).toEqual({ key: 'log.event.solarFlare', params: { system: at } })
+    // No fleet stopped anywhere: no flare.
+    expect(possibleEvents(edit(s, (d) => void (d.fleets = {})), s.playerId).has('solarFlare')).toBe(false)
   })
 })
