@@ -31,7 +31,9 @@ Each of these must ask "are these two at war?" instead of "are these two differe
 | `ai/` | Its memory of threats, threatened colonies, attack targets |
 | `tactical/engine.ts` | `hostile(a, b)`, and who takes part in a 2D battle |
 
-## Stage 1: War and peace
+## Stage 1: War and peace (built)
+
+Built as planned, except the panel's key: T, since D pans the map (WASD).
 
 The rules for relations, with the AI kept close to today's behaviour.
 

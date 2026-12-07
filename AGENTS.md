@@ -34,7 +34,7 @@ text from any published game.
   sharp graphics, simulated or 2D battles), auto-pause, 2D fleet battles and 2D ground
   battles you command yourself, touch controls, and the screen kept on on tablets.
 - **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
-  system panel, fleet panel, planet view, research panel, event log, battle report, atomic
+  system panel, fleet panel, planet view, research panel, diplomacy panel, event log, battle report, atomic
   bomb targeting, random event dialog, notices for rejected orders, options and the end
   screen.
 
@@ -236,7 +236,7 @@ what they can spend.
   filed under the nearer system and the survivors carry on along their routes. Always
   simulated (even with 2D battles on). The map shows a pulsing ring at the spot.
 - **Who shoots whom:** ships fire at enemy ships and at enemy colonies that still have
-  defense. Colonies fire at enemy ships only, with `PLANET_ATTACK_PER_DEFENSE` (0.2) ×
+  defense (enemy: at war, see Diplomacy). Colonies fire at enemy ships only, with `PLANET_ATTACK_PER_DEFENSE` (0.2) ×
   their current defense, so two colonies in one system never fight each other. Unarmed
   fleets alone never start a battle. Each volley is split over its targets in proportion
   to their hull or defense, and all volleys of a day land at the same time.
@@ -319,6 +319,45 @@ default, so 2D is the default):
     can only go down), settled by `settleInvasion` like a simulated invasion: a win
     captures the colony, survivors reboard, and on a loss or retreat the colony loses the
     population that fell. A retreat logs `invasionRetreated`.
+
+### Diplomacy
+
+Stage 1 of `docs/DIPLOMACY.md` (war and peace; attitudes and trade come later). A new-game
+option, `GameOptions.diplomacy` (on by default on the start screen; absent means off, as in
+older saves and in rule tests, `OPTIONS` in `__tests__/helpers.ts`).
+
+- **Who fights** (`atWar` in `relations.ts`, a pure lookup every module uses): with
+  diplomacy off, every empire against every other, as before. With it on, two empires fight
+  only while at war; the pirates are always at war with everyone. Empires that haven't met
+  count as at war (for now). Everything hostile goes through it: `hostileArmedFleetAt` /
+  `enemyFleetAt` (sieges, morale, colonising, defense regeneration), who takes part in a
+  battle (`involved` in `combat.ts`: an empire at peace with everyone present stays out of
+  it, its report and its log), volleys, the Suicide Bomber, lane battles, interception and
+  `log.enemyFleetArrived`, `invade` / `firePlanetLaser` / `dropAtomicBomb`
+  (`error.notAtWar`), the empire a seceding colony joins, the AI's view of its memory
+  (`contextFor` filters colonies and threats to empires at war), and the 2D engine
+  (`TacticalBattle.wars`: only those pairs fight; bystanders are left out). Battle outcomes
+  look at everyone still there (`everyoneIn`).
+- **Relations** (`GameState.relations`, by `pairKey`): `status` war or peace, `since`,
+  `truceUntil`, `lastBattle` (`noteBattle`, every battle round between empires at war) and
+  `captured` (colonies each took from the other this war, `noteCapture` in invasions). No
+  entry means not met. First contact (`updateContacts`, at every visibility update): the
+  first time one of two empires sees the other's colony or fleet, they get a relation (at
+  war, for now) and `log.firstContact`.
+- **Commands** (`diplomacy.ts`): `declareWar` (met, at peace, no truce; `log.warDeclared`
+  to both) and `proposePeace` (met, at war, no 2D battle between them waiting; to a
+  computer rival only, for now). The rival accepts when war-weary (`warWeariness`): at war
+  `MIN_WAR_DAYS` (90) and it lost more colonies to the proposer than it took, or nothing was
+  fought for `QUIET_WAR_DAYS` (120), or its fleets' strength is below
+  `PEACE_STRENGTH_RATIO` (0.8) × the proposer's forces it remembers. Otherwise
+  `log.peaceRefused`. Peace (`makePeace`; `log.peaceSigned`) starts a truce of
+  `TRUCE_DAYS` (100); battles between them end at the next round (nobody fires) and sieges
+  lift at once. The AI doesn't declare war or offer peace yet.
+- **UI:** the Diplomacy panel (`DiplomacyPanel`, a top-bar button and the T key, since D
+  pans the map): each empire met, its status (War / Peace / Truce N days), for how long,
+  its colonies known, and Offer peace or Declare war (two clicks). `RelationBadge` marks
+  other empires' fleets and colonies War or Peace in the system and fleet panels.
+  Auto-pause: "A rival declares war on you" (`warDeclared`).
 
 ### Research
 
@@ -510,7 +549,7 @@ the defaults. Defaults are the same on every device.
   (`AUTO_PAUSE_OPTIONS`, and the log entries behind each in `AUTO_PAUSE_EVENTS`): an enemy
   fleet reaches a colony (`log.enemyFleetArrived`), a battle starts (`log.battleStarted`,
   `log.laneBattleStarted`), a colony is besieged, a colony is lost, research is complete,
-  a random event happens (`log.event.*`, which also opens its dialog: see Random events).
+  a rival declares war (`log.warDeclared`), a random event happens (`log.event.*`, which also opens its dialog: see Random events).
   The store's `shouldAutoPause` pauses when the player gets one of them.
 
 ### Interface
@@ -740,8 +779,9 @@ inline in logic.
 
 ### Combat
 
-- Every empire is at war with every other. A battle starts when fleets of different
-  empires are in the same system (or meet on a hyperlane), or a fleet is in a system with
+- Without diplomacy, every empire is at war with every other; with it, only empires at
+  war fight (see Diplomacy). A battle starts when fleets of empires at war are in the same
+  system (or meet on a hyperlane), or a fleet is in a system with
   an enemy colony that has defense.
 - Fleets can't slip past each other: a fleet passing through a system with an armed enemy
   fleet is stopped there and fights.
@@ -803,7 +843,7 @@ inline in logic.
   parallax layers whose drift direction wanders, still with reduced motion): the version
   at the top, a fullscreen button top right (browser tabs only: hidden in the installed app,
   which opens full screen anyway; `fullscreen.ts`, `FullscreenButton`), new game (empire name, colour, galaxy size, number of rivals, difficulty,
-  seed: random or typed, random events on or off; the colour last picked is remembered in localStorage,
+  seed: random or typed, random events on or off, diplomacy on or off; the colour last picked is remembered in localStorage,
   `sovereign-expanse.empireColor`, via `loadEmpireColor` / `saveEmpireColor`), Options, continue the saved game, and "How to play": a tabbed
   rules dialog (`components/rules/`) covering the goal and flow of a game, resources and
   research, colonies, fleets, combat and controls. Its numbers and the building and ship
@@ -820,7 +860,7 @@ inline in logic.
   day's credits come from and go: `CreditsBreakdown`), alloys, research
   per day and the current project, speed controls (pause, 1×, 2×, 4×), Options, Main menu
   (and Results after the game ends). Keys (in `GameScreen`): Space pauses or resumes at the
-  last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, F
+  last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, T the diplomacy panel (with diplomacy on), F
   sends the selected fleet to the system under the mouse pointer (or else the open system
   panel's; `sendSelectedFleet`, fed by the map's `onHover`), P opens or closes the planet of
   the selected system or fleet (`togglePlanet`), E opens or closes the event log, Esc
@@ -935,6 +975,8 @@ src/
     unrest.ts              // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
     movement.ts            // fleet movement, pathfinding (A*), interception, enemy arrival log entries
     combat.ts              // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
+    relations.ts           // atWar, pairKey, relationOf (who fights whom), noteBattle, noteCapture
+    diplomacy.ts           // declareWar, proposePeace / makePeace, warWeariness, updateContacts (first contact)
     research.ts            // projects and queue, daily points (addResearch), researchBlocker
     superweapons.ts        // ship limits, Planet Cracker, atomic bombs (the bomber is in combat.ts)
     modifiers.ts           // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
@@ -958,7 +1000,7 @@ src/
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
                            // Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, MerchantOfferCard, icons.ts, ui/, rules/ (How to play),
-                           // research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
+                           // DiplomacyPanel, RelationBadge, research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
                            // GroundBattleView)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
@@ -984,7 +1026,8 @@ Commented out lines are reserved for later consideration, skip for now.
 <!-- 2. **Sound and music**, especially cues for the events that pause the game. -->
 1. **Species and traits:** playable factions with their own bonuses and preferred planets
    (through `modifiersOf`); rivals get one each.
-2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires.
+2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires (in progress:
+   `docs/DIPLOMACY.md`; stage 1, war and peace, is built).
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
 3. **Ground combat with unit types** instead of one tank per transport.
    <!-- 6. **Espionage and heroes/officers** who lead fleets and govern colonies. -->

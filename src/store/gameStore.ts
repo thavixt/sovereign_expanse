@@ -41,6 +41,8 @@ export interface GameStore {
   endScreenOpen: boolean
   /** The research panel is open. */
   researchOpen: boolean
+  /** The diplomacy panel is open. */
+  diplomacyOpen: boolean
   /** The Options dialog is open. */
   optionsOpen: boolean
   /** The atomic bomb targeting dialog is open. */
@@ -84,6 +86,7 @@ export interface GameStore {
   toggleEventLog: () => void
   setEndScreenOpen: (open: boolean) => void
   setResearchOpen: (open: boolean) => void
+  setDiplomacyOpen: (open: boolean) => void
   setOptionsOpen: (open: boolean) => void
   setBombTargetingOpen: (open: boolean) => void
   /** Closes the random event dialog; `resume`: and lets time run again at the last speed. */
@@ -157,7 +160,7 @@ const gameJustEnded = (before: GameState, after: GameState) => before.outcome ==
 function endGame(game: GameState): Partial<GameStore> {
   gameLog('info', `Game over: ${game.outcome!.result} on tick ${game.outcome!.tick}`)
   saveGame(game, 'game over')
-  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false, bombTargetingOpen: false, randomEventId: null }
+  return { speed: 0, endScreenOpen: true, selectedPlanetId: null, openReportId: null, researchOpen: false, diplomacyOpen: false, bombTargetingOpen: false, randomEventId: null }
 }
 
 /** Store state for showing `game` from the start: paused, home system selected and centred. */
@@ -175,6 +178,7 @@ function openGame(game: GameState): Partial<GameStore> {
     logSeenId: latestPlayerLogId(game),
     endScreenOpen: game.outcome !== null,
     researchOpen: false,
+    diplomacyOpen: false,
     optionsOpen: false,
     bombTargetingOpen: false,
     randomEventId: null,
@@ -197,6 +201,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   logSeenId: -1,
   endScreenOpen: false,
   researchOpen: false,
+  diplomacyOpen: false,
   optionsOpen: false,
   bombTargetingOpen: false,
   randomEventId: null,
@@ -229,6 +234,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       openReportId: null,
       endScreenOpen: false,
       researchOpen: false,
+      diplomacyOpen: false,
       optionsOpen: false,
       bombTargetingOpen: false,
       randomEventId: null,
@@ -353,6 +359,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   setEndScreenOpen: (open) => set({ endScreenOpen: open }),
 
   setResearchOpen: (open) => set({ researchOpen: open }),
+  setDiplomacyOpen: (open) => set({ diplomacyOpen: open }),
 
   setOptionsOpen: (open) => set({ optionsOpen: open }),
   setBombTargetingOpen: (open) => set({ bombTargetingOpen: open }),

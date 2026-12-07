@@ -2,6 +2,7 @@
 import { LOG_LIMIT } from './data/economy'
 import { SHIPS } from './data/ships'
 import { maxHull } from './modifiers'
+import { atWar } from './relations'
 import type { EmpireId, RememberedOrders, Fleet, FleetId, GameMessage, GameState, Planet, Ship, ShipId, ShipType, SystemId } from './types'
 
 export const isDocked = (fleet: Fleet): boolean => fleet.path.length === 0
@@ -15,13 +16,13 @@ export const coloniesOf = (state: GameState, empireId: EmpireId): Planet[] =>
 
 export const fleetAttack = (fleet: Fleet): number => fleet.ships.reduce((sum, s) => sum + SHIPS[s.type].attack, 0)
 
-/** True if another empire has an armed fleet docked at the system (every empire is at war in v1). */
+/** True if an empire at war with this one has an armed fleet docked at the system. */
 export const hostileArmedFleetAt = (state: GameState, systemId: SystemId, empireId: EmpireId): boolean =>
-  fleetsAt(state, systemId).some((f) => f.owner !== empireId && fleetAttack(f) > 0)
+  fleetsAt(state, systemId).some((f) => atWar(state, f.owner, empireId) && fleetAttack(f) > 0)
 
-/** True if another empire has any fleet docked at the system. */
+/** True if an empire at war with this one has any fleet docked at the system. */
 export const enemyFleetAt = (state: GameState, systemId: SystemId, empireId: EmpireId): boolean =>
-  fleetsAt(state, systemId).some((f) => f.owner !== empireId)
+  fleetsAt(state, systemId).some((f) => atWar(state, f.owner, empireId))
 
 /** A colony is besieged when its defense is down and an enemy fleet is in orbit: it produces nothing and can be invaded. */
 export const isBesieged = (state: GameState, planet: Planet): boolean =>

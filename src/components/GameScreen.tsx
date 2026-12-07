@@ -6,6 +6,7 @@ import type { GameSpeed } from '../game/types'
 import { useGameStore } from '../store/gameStore'
 import BattleReportView from './BattleReportView'
 import EndScreen from './EndScreen'
+import DiplomacyPanel from './DiplomacyPanel'
 import ResearchPanel from './research/ResearchPanel'
 import EventLog from './EventLog'
 import FleetPanel from './FleetPanel'
@@ -40,6 +41,7 @@ export default function GameScreen() {
   const openReportId = useGameStore((s) => s.openReportId)
   const endScreenOpen = useGameStore((s) => s.endScreenOpen)
   const researchOpen = useGameStore((s) => s.researchOpen)
+  const diplomacyOpen = useGameStore((s) => s.diplomacyOpen)
   const optionsOpen = useGameStore((s) => s.optionsOpen)
   const bombTargetingOpen = useGameStore((s) => s.bombTargetingOpen)
   const randomEventId = useGameStore((s) => s.randomEventId)
@@ -76,6 +78,8 @@ export default function GameScreen() {
         if (!gameOver) store.setSpeed(SPEED_KEYS[e.key])
       } else if (e.key === 'r' || e.key === 'R') {
         store.setResearchOpen(!store.researchOpen)
+      } else if ((e.key === 't' || e.key === 'T') && store.game?.options.diplomacy) {
+        store.setDiplomacyOpen(!store.diplomacyOpen)
       } else if (e.key === 'f' || e.key === 'F') {
         store.sendSelectedFleet()
       } else if (e.key === 'p' || e.key === 'P') {
@@ -87,6 +91,7 @@ export default function GameScreen() {
         else if (store.optionsOpen) store.setOptionsOpen(false)
         else if (store.bombTargetingOpen) store.setBombTargetingOpen(false)
         else if (store.researchOpen) store.setResearchOpen(false)
+        else if (store.diplomacyOpen) store.setDiplomacyOpen(false)
         else if (store.openReportId !== null) store.openReport(null)
         else if (store.selectedPlanetId) store.openPlanet(null)
         else if (store.selectedFleetId) store.selectFleet(null)
@@ -117,6 +122,7 @@ export default function GameScreen() {
       {selectedPlanetId && <PlanetView key={selectedPlanetId} planetId={selectedPlanetId} />}
       {openReportId !== null && <BattleReportView key={openReportId} reportId={openReportId} />}
       {researchOpen && <ResearchPanel />}
+      {diplomacyOpen && <DiplomacyPanel />}
       {optionsOpen && <OptionsDialog />}
       {bombTargetingOpen && <AtomicBombDialog />}
       {randomEventId !== null && <RandomEventDialog key={randomEventId} entryId={randomEventId} />}

@@ -6,6 +6,7 @@ import { fleetsAt, isBesieged } from '../game/state'
 import type { SystemId } from '../game/types'
 import { knowledgeOf } from '../game/visibility'
 import { cssColor, empireName, fleetLabel, planetName } from '../i18n/message'
+import RelationBadge from './RelationBadge'
 import { useGameStore } from '../store/gameStore'
 
 const PLANET_DOT_SIZE = { small: 'size-3', medium: 'size-4', large: 'size-5' } as const
@@ -94,6 +95,7 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
                       <span className="text-right text-xs">
                         <span className="block font-medium" style={{ color: cssColor(owner.color) }}>
                           {t('system.colonyOf', { empire: empireName(t, owner) })}
+                          <RelationBadge empireId={owner.id} />
                         </span>
                         <span className="block text-slate-400">{t('system.population', { value: colony.population.toFixed(1) })}</span>
                         {isBesieged(game, planet) ? (
@@ -131,6 +133,7 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
                       {fleet.owner !== game.playerId && (
                         <span className="text-xs" style={{ color: cssColor(game.empires[fleet.owner].color) }}>
                           {t('system.fleetOf', { empire: empireName(t, game.empires[fleet.owner]) })}
+                          <RelationBadge empireId={fleet.owner} />
                         </span>
                       )}
                     </button>

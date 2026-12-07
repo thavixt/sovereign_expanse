@@ -235,6 +235,8 @@ export interface GameOptions {
   empireColor: number
   /** Random events (events.ts); on unless switched off. */
   randomEvents?: boolean
+  /** Diplomacy (relations.ts, diplomacy.ts); off (everyone always at war) unless switched on. */
+  diplomacy?: boolean
 }
 
 /** A translatable message from the simulation: an i18n key plus its parameters. */
@@ -372,6 +374,23 @@ export interface GameState {
    * if that empire takes the colony back (see colonyOrders.ts).
    */
   rememberedOrders: Record<PlanetId, Partial<Record<EmpireId, RememberedOrders>>>
+  /** Relations between empires that have met, by pair (`pairKey` in relations.ts). */
+  relations: Record<string, Relation>
+}
+
+export type RelationStatus = 'war' | 'peace'
+
+/** How two empires stand (see relations.ts, diplomacy.ts). */
+export interface Relation {
+  status: RelationStatus
+  /** Tick the status last changed (or they met). */
+  since: number
+  /** Until this tick neither side may declare war (after a peace treaty); null: no truce. */
+  truceUntil: number | null
+  /** Tick of the last battle between them (null: none yet). */
+  lastBattle: number | null
+  /** Colonies each has taken from the other in the current war, by taker. */
+  captured: Partial<Record<EmpireId, number>>
 }
 
 /** A lost colony's shipyard orders, kept for its former owner. */
@@ -459,5 +478,9 @@ export type Command =
   | { type: 'acceptOffer'; empireId: EmpireId; offerId: number }
   /** Sends a merchant away. */
   | { type: 'declineOffer'; empireId: EmpireId; offerId: number }
+  /** Ends a peace with an empire it has met (not during a truce). */
+  | { type: 'declareWar'; empireId: EmpireId; target: EmpireId }
+  /** Offers peace to an empire it is at war with; a computer rival answers at once. */
+  | { type: 'proposePeace'; empireId: EmpireId; target: EmpireId }
 
 export type CommandType = Command['type']

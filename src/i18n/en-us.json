@@ -24,6 +24,8 @@
     "options": "Options",
     "randomEvents": "Random events",
     "randomEventsHint": "Windfalls, discoveries and disasters, for every empire",
+    "diplomacy": "Diplomacy",
+    "diplomacyHint": "Empires meet, declare war and make peace. Off: everyone is always at war",
     "fullscreen": "Full screen",
     "exitFullscreen": "Leave full screen"
   },
@@ -294,6 +296,10 @@
       "sellAlloys": "Sold {{alloys}} alloys to the merchant at {{planet}} for {{credits}} credits."
     },
     "merchantLeft": "The merchant at {{planet}} has left.",
+    "firstContact": "First contact: we have met {{empire}}.",
+    "warDeclared": "{{empire}} has declared war on {{target}}!",
+    "peaceSigned": "Peace with {{empire}} is signed. A truce holds for the next days.",
+    "peaceRefused": "{{empire}} refused our offer of peace.",
     "piratesLeft": "The pirates at {{system}} have slipped away.",
     "piratesPlunder": "Pirates are plundering {{planet}}! Every day of the siege costs us credits.",
     "pirateBounty": "A bounty of {{amount}} credits was paid for the pirates destroyed at {{system}}.",
@@ -382,6 +388,12 @@
     "planetRuined": "That planet is uninhabitable now.",
     "invasionUnderway": "An invasion of that planet is already underway.",
     "offerGone": "The merchant has already left.",
+    "notAtWar": "We are not at war with them.",
+    "noDiplomacy": "Diplomacy is off in this game.",
+    "notMet": "We have not met that empire yet.",
+    "alreadyAtWar": "We are already at war with them.",
+    "truce_one": "The truce has {{count}} more day to run.",
+    "truce_other": "The truce has {{count}} more days to run.",
     "nothingToRush": "Nothing to rush: the queue is empty or done by tomorrow anyway.",
     "rallyHere": "New ships are already built in that system."
   },
@@ -542,7 +554,9 @@
     },
     "combat": {
       "battlesTitle": "Battles",
-      "battles": "Every empire is at war with every other. Once a day, stopped fleets fight enemy fleets and enemy colonies in the same system. Fleets that meet an enemy fleet on a hyperlane stop there and fight it out in flight (if either side is armed). Each side deals its total attack (±{{spread}}%), split over the enemy’s ships and planetary defense by their hull. Ships at 0 hull are destroyed. Fleets can't slip past each other: a fleet passing through a system where an armed enemy fleet is (stopped there, or arriving at the same moment) is stopped there and has to fight. Each battle ends with a report in the event log. In Options you can switch simulated fleet battles off and command battles between your ships and enemy ships yourself, in 2D.",
+      "battles": "Without diplomacy, every empire is at war with every other; with it (a new-game option), only empires at war fight, and fleets of empires at peace share systems freely. Once a day, stopped fleets fight enemy fleets and enemy colonies in the same system. Fleets that meet an enemy fleet on a hyperlane stop there and fight it out in flight (if either side is armed). Each side deals its total attack (±{{spread}}%), split over the enemy’s ships and planetary defense by their hull. Ships at 0 hull are destroyed. Fleets can't slip past each other: a fleet passing through a system where an armed enemy fleet is (stopped there, or arriving at the same moment) is stopped there and has to fight. Each battle ends with a report in the event log. In Options you can switch simulated fleet battles off and command battles between your ships and enemy ships yourself, in 2D.",
+      "diplomacyTitle": "Diplomacy",
+      "diplomacy": "With diplomacy on, open the Diplomacy screen (T, or the button in the top bar) to see the empires you have met. You meet an empire when you first see one of its colonies or fleets; for now you meet at war. Offer peace to end a war: a rival accepts once it is weary of it (it has been at war for {{minWar}} days, and is losing colonies, outmatched, or nothing has been fought for a long while). Peace brings a truce of {{truce}} days in which neither side can declare war. At peace, your fleets can't besiege, invade or bomb their colonies, and theirs can't touch yours.",
       "defenseTitle": "Planetary defense",
       "defense": "Every colony has {{base}} defense, plus {{battery}} for each staffed Defense Battery, and shoots back at enemy ships. It recovers {{regen}} a day while no enemy fleet is in orbit.",
       "siegeTitle": "Sieges",
@@ -671,12 +685,33 @@
       "colonyBesieged": "A colony is besieged",
       "colonyLost": "A colony is lost",
       "techResearched": "Research is complete",
-      "randomEvent": "A random event happens (and show it)"
+      "randomEvent": "A random event happens (and show it)",
+      "warDeclared": "A rival declares war on you"
     },
     "simulatedGroundBattlesHint": "On: invasions are decided at once by troop numbers. Off: when you invade, or a rival invades one of your colonies, the game pauses and you command the battle on the planet’s surface in 2D: tanks against militia."
   },
   "pirates": {
     "name": "Pirates"
+  },
+  "diplomacy": {
+    "title": "Diplomacy",
+    "open": "Relations with other empires (T)",
+    "subtitle": "The empires you have met, and where you stand with them.",
+    "noneMet": "You haven't met another empire yet.",
+    "war": "War",
+    "peace": "Peace",
+    "truce_one": "Truce: {{count}} day",
+    "truce_other": "Truce: {{count}} days",
+    "eliminated": "Out of the game",
+    "atWarFor_one": "At war for {{count}} day",
+    "atWarFor_other": "At war for {{count}} days",
+    "atPeaceFor_one": "At peace for {{count}} day",
+    "atPeaceFor_other": "At peace for {{count}} days",
+    "knownColonies_one": "{{count}} colony known",
+    "knownColonies_other": "{{count}} colonies known",
+    "proposePeace": "Offer peace",
+    "declareWar": "Declare war",
+    "confirmWar": "Click again to declare war"
   },
   "merchant": {
     "offer": {

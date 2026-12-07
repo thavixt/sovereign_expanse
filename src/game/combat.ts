@@ -1,6 +1,6 @@
 // Battles, sieges, repairs and invasion. Battles are fought once per game day (see step.ts)
-// in every system where one empire can hurt another: every empire is at war with every
-// other in v1. Fleets only fight while docked; fleets passing through are not intercepted.
+// in every system where one empire can hurt another it is at war with (relations.ts; with
+// diplomacy off, every empire is at war with every other). Fleets only fight while docked; fleets passing through are not intercepted.
 import { PIRATE_BOUNTY } from './data/pirates'
 import {
   BASE_DEFENSE,
@@ -18,6 +18,7 @@ import {
 import { SHIPS, type DamageVs, type ShipSize } from './data/ships'
 import { defenseMultiplier, maxHull, modifiersOf, shipAttack } from './modifiers'
 import { colonyReport } from './economy'
+import { atWar, noteBattle, noteCapture } from './relations'
 import { Rng } from './rng'
 import { enemyFleetAt, fleetsAt, isDocked, logEvent, rememberOrders, withFleet, withoutFleet, withPlanet } from './state'
 import type {
@@ -55,8 +56,11 @@ interface Presence {
   colonies: Planet[]
 }
 
-/** Who is in a system: docked fleets and colonies, per empire (in empire order). */
-function presenceIn(state: GameState, systemId: SystemId): Map<EmpireId, Presence> {
+/** Who takes part in a battle in a system: docked fleets and colonies, per empire at war with another there (in turn order). */
+const presenceIn = (state: GameState, systemId: SystemId): Map<EmpireId, Presence> => involved(state, everyoneIn(state, systemId))
+
+/** Everyone in a system, at war or not: docked fleets and colonies, per empire. */
+function everyoneIn(state: GameState, systemId: SystemId): Map<EmpireId, Presence> {
   const found = new Map<EmpireId, Presence>()
   const get = (id: EmpireId) => {
     if (!found.has(id)) found.set(id, { fleets: [], colonies: [] })
@@ -67,7 +71,20 @@ function presenceIn(state: GameState, systemId: SystemId): Map<EmpireId, Presenc
     const planet = state.planets[pid]
     if (planet.colony) get(planet.colony.owner).colonies.push(planet)
   }
-  return new Map([...found].sort(([a], [b]) => turnRank(state, a) - turnRank(state, b)))
+  return found
+}
+
+/**
+ * Only empires at war with another one present take part (a bystander at peace with
+ * everyone there is left out), in turn order.
+ */
+function involved(state: GameState, found: Map<EmpireId, Presence>): Map<EmpireId, Presence> {
+  const ids = [...found.keys()]
+  return new Map(
+    [...found]
+      .filter(([id]) => ids.some((other) => atWar(state, id, other)))
+      .sort(([a], [b]) => turnRank(state, a) - turnRank(state, b)),
+  )
 }
 
 /** An empire's place in the turn order; the pirates (not in it) come last. */
@@ -116,7 +133,7 @@ function volleysIn(state: GameState, presence: Map<EmpireId, Presence>): Volley[
     const enemyShips: Target[] = []
     const enemyColonies: Target[] = []
     for (const [other, theirs] of presence) {
-      if (other === empireId) continue
+      if (!atWar(state, empireId, other)) continue
       for (const f of theirs.fleets) {
         f.ships.forEach((s, i) => enemyShips.push({ kind: 'ship', fleetId: f.id, shipIndex: i, size: SHIPS[s.type].size, weight: s.hull }))
       }
@@ -172,7 +189,7 @@ function detonateBomber(
   systemId: SystemId,
 ): { state: GameState; battle: Battle } | null {
   const bomberOwner = [...presence].find(
-    ([id, own]) => hasBomber(own.fleets) && [...presence].some(([other, theirs]) => other !== id && theirs.fleets.length > 0),
+    ([id, own]) => hasBomber(own.fleets) && [...presence].some(([other, theirs]) => atWar(state, id, other) && theirs.fleets.length > 0),
   )?.[0]
   if (!bomberOwner) return null
   let s = state
@@ -186,7 +203,7 @@ function detonateBomber(
   }
   for (const [empireId, own] of presence) {
     for (const fleet of own.fleets) {
-      if (empireId !== bomberOwner) {
+      if (atWar(state, empireId, bomberOwner)) {
         lose(fleet, fleet.ships)
         s = withoutFleet(s, fleet.id)
       }
@@ -211,7 +228,7 @@ function armedEmpires(state: GameState, presence: Map<EmpireId, Presence>): Set<
 }
 
 /**
- * Records a finished battle: a report, and a log entry for every side. `presence` is who is
+ * Records a finished battle: a report, and a log entry for every side. `presence` is everyone
  * left where it was fought (the one side still armed is the victor). The caller removes the
  * battle from wherever it was kept.
  */
@@ -278,7 +295,7 @@ function battleRound(
   const volleys = volleysIn(state, presence)
   if (volleys.length === 0) return { state, battle: existing ?? null, over: true }
 
-  let s = state
+  let s = noteBattle(state, [...presence.keys()])
   let battle: Battle = existing ?? { systemId, startTick: state.tick, rounds: 0, sides: [], shipIds: [] }
   for (const empireId of presence.keys()) {
     if (!battle.sides.some((side) => side.empireId === empireId)) s = logEvent(s, empireId, arena.startMessage, systemId)
@@ -343,7 +360,7 @@ function battleRound(
       if (defense === 0) {
         s = logEvent(s, colony.owner, { key: 'log.colonyBesieged', params: { planet: planet.id } }, systemId)
         for (const other of presence.keys()) {
-          if (other !== colony.owner) s = logEvent(s, other, { key: 'log.siegeBegun', params: { planet: planet.id } }, systemId)
+          if (atWar(s, other, colony.owner)) s = logEvent(s, other, { key: 'log.siegeBegun', params: { planet: planet.id } }, systemId)
         }
       }
     }
@@ -370,7 +387,7 @@ function fightRound(state: GameState, systemId: SystemId, rng: Rng): GameState {
   }
   const { state: s, battle, over } = battleRound(state, arena, state.battles[systemId], rng)
   if (!battle) return s
-  if (over) return endBattle(withoutSystemBattle(s, systemId), battle, presenceIn(s, systemId))
+  if (over) return endBattle(withoutSystemBattle(s, systemId), battle, everyoneIn(s, systemId))
   return { ...s, battles: { ...s.battles, [systemId]: battle } }
 }
 
@@ -391,8 +408,11 @@ function lanePosition(fleet: Fleet): { systems: [SystemId, SystemId]; key: strin
 /** The fleet placed at `at` along its lane (0 at the lane's first system). */
 const placedAt = (fleet: Fleet, lo: SystemId, at: number): Fleet => ({ ...fleet, progress: fleet.systemId === lo ? at : 1 - at })
 
-/** Who is in a lane battle: its fleets that still exist, per empire. */
-function lanePresence(state: GameState, battle: LaneBattle): Map<EmpireId, Presence> {
+/** Who takes part in a lane battle: its fleets that still exist, per empire at war with another there. */
+const lanePresence = (state: GameState, battle: LaneBattle): Map<EmpireId, Presence> => involved(state, everyoneInLaneBattle(state, battle))
+
+/** A lane battle's fleets that still exist, per empire, at war or not. */
+function everyoneInLaneBattle(state: GameState, battle: LaneBattle): Map<EmpireId, Presence> {
   const found = new Map<EmpireId, Presence>()
   for (const id of battle.lane.fleetIds) {
     const fleet = state.fleets[id]
@@ -400,7 +420,7 @@ function lanePresence(state: GameState, battle: LaneBattle): Map<EmpireId, Prese
     if (!found.has(fleet.owner)) found.set(fleet.owner, { fleets: [], colonies: [] })
     found.get(fleet.owner)!.fleets.push(fleet)
   }
-  return new Map([...found].sort(([a], [b]) => turnRank(state, a) - turnRank(state, b)))
+  return found
 }
 
 /** Fleets that are fighting on a lane (they don't move until the battle is over). */
@@ -423,7 +443,7 @@ export function engageOnLanes(before: GameState, after: GameState): GameState {
     for (let j = i + 1; j < moving.length; j++) {
       const a = s.fleets[moving[i].id]
       const b = s.fleets[moving[j].id]
-      if (!a || !b || a.owner === b.owner) continue
+      if (!a || !b || !atWar(s, a.owner, b.owner)) continue
       const pa = lanePosition(a)!
       const pb = lanePosition(b)!
       if (pa.key !== pb.key) continue
@@ -484,7 +504,7 @@ function fightLaneBattles(state: GameState, rng: Rng): GameState {
     if (over || !battle) {
       laneBattles.splice(index, 1)
       s = { ...next, laneBattles }
-      if (battle) s = endBattle(s, battle, lanePresence(next, original))
+      if (battle) s = endBattle(s, battle, everyoneInLaneBattle(next, original))
     } else {
       laneBattles[index] = { ...battle, lane: original.lane }
       s = { ...next, laneBattles }
@@ -573,7 +593,7 @@ export function isShipBattle(state: GameState, systemId: SystemId, empireId: Emp
   let enemyShips = false
   let armed = fleetsAttack(state, own.fleets) > 0
   for (const [id, other] of presence) {
-    if (id === empireId || other.fleets.length === 0) continue
+    if (!atWar(state, id, empireId) || other.fleets.length === 0) continue
     enemyShips = true
     if (fleetsAttack(state, other.fleets) > 0) armed = true
   }
@@ -609,7 +629,7 @@ export function resolveShipBattle(state: GameState, systemId: SystemId, hulls: R
   }
   battle = { ...battle, sides, rounds: battle.rounds + 1 }
   s = withoutSystemBattle({ ...s, pendingBattles: s.pendingBattles.filter((id) => id !== systemId) }, systemId)
-  return endBattle(s, battle, presenceIn(s, systemId))
+  return endBattle(s, battle, everyoneIn(s, systemId))
 }
 
 /** Troops a fleet would land (every Troop Transport). */
@@ -684,7 +704,7 @@ function settleInvasion(state: GameState, fleetId: FleetId, planetId: PlanetId, 
       defense: 0,
       unrest: 0,
     }
-    s = withPlanet(rememberOrders(s, planet), { ...planet, colony: captured })
+    s = noteCapture(withPlanet(rememberOrders(s, planet), { ...planet, colony: captured }), attacker, defender)
     s = logEvent(s, attacker, { key: 'log.colonyCaptured', params }, planet.systemId)
     return logEvent(s, defender, { key: 'log.colonyLost', params }, planet.systemId)
   }

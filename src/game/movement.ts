@@ -2,6 +2,7 @@
 // same time whatever its drawn length; routes minimise the number of lanes.
 import { shipSpeed } from './modifiers'
 import { TICKS_PER_DAY } from './data/time'
+import { atWar } from './relations'
 import { fleetAttack, logEvent, withFleet } from './state'
 import type { Empire, EmpireId, Fleet, FleetId, GameState, StarSystem, SystemId } from './types'
 
@@ -109,7 +110,7 @@ export function moveFleets(state: GameState): GameState {
       ...Object.values(state.fleets).filter((f) => f.path.length === 0 && f.systemId === fleet.systemId),
       ...(reached.get(fleet.systemId) ?? []),
     ]
-    return there.find((f) => f.owner !== fleet.owner && fleetAttack(f) > 0)?.owner ?? null
+    return there.find((f) => atWar(state, f.owner, fleet.owner) && fleetAttack(f) > 0)?.owner ?? null
   }
 
   for (const fleet of moved) {
@@ -137,7 +138,7 @@ function logArrival(before: GameState, state: GameState, fleet: Fleet): GameStat
   let s = state
   const owners = new Set(before.systems[systemId].planetIds.map((id) => before.planets[id].colony?.owner))
   for (const owner of owners) {
-    if (owner && owner !== fleet.owner) s = logEvent(s, owner, { key: 'log.enemyFleetArrived', params: { system: systemId, empire: fleet.owner } }, systemId)
+    if (owner && atWar(state, owner, fleet.owner)) s = logEvent(s, owner, { key: 'log.enemyFleetArrived', params: { system: systemId, empire: fleet.owner } }, systemId)
   }
   return s
 }

@@ -15,6 +15,8 @@ export const OPTIONS: GameOptions = {
   empireColor: 0x38bdf8,
   // Rule tests see only the rules: no random events (events.test.ts turns them on).
   randomEvents: false,
+  // …and no diplomacy: every empire at war with every other (diplomacy.test.ts turns it on).
+  diplomacy: false,
 }
 
 export const newGame = (overrides: Partial<GameOptions> = {}): GameState => createGame({ ...OPTIONS, ...overrides })

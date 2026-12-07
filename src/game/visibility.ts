@@ -1,6 +1,7 @@
 // Fog of war. Each empire's `knowledge` maps systems to "explored" (seen once) or "visible"
 // (in sensor range of its colonies now). Systems never seen are absent: "unknown".
 import { colonySensorRange, shipSensorRange } from './modifiers'
+import { updateContacts } from './diplomacy'
 import { systemsInRange } from './graph'
 import type { Empire, EmpireId, GameState, Knowledge, SystemId } from './types'
 
@@ -64,5 +65,6 @@ export function updateVisibility(state: GameState): GameState {
     empires[id] = { ...empire, knowledge }
     changed = true
   }
-  return changed ? { ...state, empires } : state
+  // What an empire sees can mean first contact (diplomacy).
+  return updateContacts(changed ? { ...state, empires } : state)
 }

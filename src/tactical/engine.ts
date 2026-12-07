@@ -4,6 +4,7 @@
 // as a 'resolveBattle' command. For speed it updates its own objects in place.
 import { damageAgainst, SHIPS } from '../game/data/ships'
 import { maxHull, shipAttack, shipSpeed } from '../game/modifiers'
+import { atWar, pairKey } from '../game/relations'
 import { fleetsAt } from '../game/state'
 import type { EmpireId, GameState, ShipId, ShipType, SystemId } from '../game/types'
 
@@ -78,6 +79,8 @@ export type BattleEnd = 'victory' | 'defeat' | 'draw'
 export interface TacticalBattle {
   systemId: SystemId
   playerId: EmpireId
+  /** Pairs of empires here at war with each other (`pairKey`): only they fight. */
+  wars: string[]
   units: Unit[]
   /** Ships destroyed so far (they keep hull 0 in the result). */
   destroyed: Unit[]
@@ -94,12 +97,16 @@ const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
  * other empire's in its own group on the right, armed ships in front.
  */
 export function createBattle(state: GameState, systemId: SystemId): TacticalBattle {
-  const byOwner = new Map<EmpireId, { id: ShipId; type: ShipType; hull: number }[]>()
+  const present = new Map<EmpireId, { id: ShipId; type: ShipType; hull: number }[]>()
   for (const fleet of fleetsAt(state, systemId)) {
-    const list = byOwner.get(fleet.owner) ?? []
+    const list = present.get(fleet.owner) ?? []
     list.push(...fleet.ships)
-    byOwner.set(fleet.owner, list)
+    present.set(fleet.owner, list)
   }
+  // Only empires at war with someone here take part (a bystander at peace with all stays out).
+  const owners = [...present.keys()]
+  const wars = owners.flatMap((a) => owners.filter((b) => a < b && atWar(state, a, b)).map((b) => pairKey(a, b)))
+  const byOwner = new Map([...present].filter(([id]) => owners.some((other) => atWar(state, id, other))))
   const playerId = state.playerId
   const others = [...byOwner.keys()].filter((id) => id !== playerId)
   const units: Unit[] = []
@@ -135,17 +142,17 @@ export function createBattle(state: GameState, systemId: SystemId): TacticalBatt
     const band = (ARENA.height - 120) / others.length
     place(owner, byOwner.get(owner)!, ARENA.width - 240, 60 + band * i, 60 + band * (i + 1), Math.PI)
   })
-  return { systemId, playerId, units, destroyed: [], shots: [], blasts: [], time: 0, ended: null }
+  return { systemId, playerId, wars, units, destroyed: [], shots: [], blasts: [], time: 0, ended: null }
 }
 
 const isArmed = (u: Unit) => u.damage > 0
-const hostile = (a: Unit, b: Unit) => a.owner !== b.owner
+const hostile = (battle: TacticalBattle, a: Unit, b: Unit) => a.owner !== b.owner && battle.wars.includes(pairKey(a.owner, b.owner))
 
 function nearestHostile(battle: TacticalBattle, unit: Unit, onlyArmed = false): Unit | null {
   let best: Unit | null = null
   let bestDist = Infinity
   for (const other of battle.units) {
-    if (!hostile(unit, other) || (onlyArmed && !isArmed(other))) continue
+    if (!hostile(battle, unit, other) || (onlyArmed && !isArmed(other))) continue
     const d = dist(unit, other)
     if (d < bestDist) [best, bestDist] = [other, d]
   }
@@ -173,6 +180,7 @@ export function updateBattle(battle: TacticalBattle, dt: number): void {
     const order = unit.order
     // Who to shoot at: the ordered target, else the nearest enemy.
     let target: Unit | null = order?.kind === 'attack' ? (byId.get(order.target) ?? null) : null
+    if (target && !hostile(battle, unit, target)) target = null
     if (order?.kind === 'attack' && !target) unit.order = null
     target ??= nearestHostile(battle, unit)
 
@@ -245,7 +253,7 @@ function nearestInRange(battle: TacticalBattle, unit: Unit): Unit | null {
 /** Over when the player has no ships left, no enemy ships are left, or nobody can shoot. */
 function endOf(battle: TacticalBattle): BattleEnd | null {
   const mine = battle.units.filter((u) => u.owner === battle.playerId)
-  const theirs = battle.units.filter((u) => u.owner !== battle.playerId)
+  const theirs = battle.units.filter((u) => battle.wars.includes(pairKey(u.owner, battle.playerId)))
   if (mine.length === 0) return theirs.length === 0 ? 'draw' : 'defeat'
   if (theirs.length === 0) return 'victory'
   // Both sides still have ships: it goes on while anyone can shoot (an armed side hunts

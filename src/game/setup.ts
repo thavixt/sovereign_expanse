@@ -176,6 +176,7 @@ export function createGame(rawOptions: GameOptions): GameState {
     offers: [],
     pirates: {},
     rememberedOrders: {},
+    relations: {},
     ai: Object.fromEntries(empireOrder.filter((id) => !empires[id].isPlayer).map((id) => [id, emptyMemory()])),
   }
   for (const id of empireOrder) {

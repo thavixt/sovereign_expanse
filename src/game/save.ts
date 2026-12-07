@@ -21,7 +21,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 16 // 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 17 // 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -70,7 +70,8 @@ function isGameState(s: unknown): s is GameState {
     isOneOf(DIFFICULTIES)(options.difficulty) &&
     isString(options.empireName) &&
     isCount(options.empireColor) &&
-    (options.randomEvents === undefined || typeof options.randomEvents === 'boolean')
+    (options.randomEvents === undefined || typeof options.randomEvents === 'boolean') &&
+    (options.diplomacy === undefined || typeof options.diplomacy === 'boolean')
 
   const validSystem = (sys: Obj) =>
     isString(sys.name) &&
@@ -236,6 +237,22 @@ function isGameState(s: unknown): s is GameState {
         isCount(o.alloys) &&
         isCount(o.expiresAt),
     ) &&
+    isObject(s.relations) &&
+    Object.entries(s.relations).every(([key, r]) => {
+      const [a, b] = key.split('|')
+      return (
+        isEmpireId(a) &&
+        isEmpireId(b) &&
+        a < b &&
+        isObject(r) &&
+        (r.status === 'war' || r.status === 'peace') &&
+        isCount(r.since) &&
+        (r.truceUntil === null || isCount(r.truceUntil)) &&
+        (r.lastBattle === null || isCount(r.lastBattle)) &&
+        isObject(r.captured) &&
+        Object.entries(r.captured).every(([id, n]) => (id === a || id === b) && isCount(n))
+      )
+    }) &&
     isObject(s.rememberedOrders) &&
     Object.entries(s.rememberedOrders).every(
       ([id, byEmpire]) =>

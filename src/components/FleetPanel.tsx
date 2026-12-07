@@ -8,6 +8,7 @@ import { fleetsAt, isBesieged, isDocked } from '../game/state'
 import { SHIP_TYPES, type FleetId, type PlanetId, type ShipCounts, type ShipType } from '../game/types'
 import { knowledgeOf } from '../game/visibility'
 import { cssColor, empireName, fleetLabel, planetName } from '../i18n/message'
+import RelationBadge from './RelationBadge'
 import { useGameStore } from '../store/gameStore'
 import { SHIP_ICON } from './icons'
 
@@ -73,7 +74,13 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg font-semibold">{fleetLabel(t, fleet)}</h2>
           <p className="text-xs text-slate-400">
-            {!mine && `${empireName(t, owner)} · `}
+            {!mine && (
+              <>
+                {empireName(t, owner)}
+                <RelationBadge empireId={owner.id} />
+                {' · '}
+              </>
+            )}
             {docked
               ? t('fleet.docked', { system: systemName(fleet.systemId) })
               : `${t('fleet.moving', { system: systemName(destination) })}, ${t('fleet.eta', { count: etaDays })}`}

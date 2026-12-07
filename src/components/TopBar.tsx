@@ -28,7 +28,8 @@ export default function TopBar() {
   )
   const speed = useGameStore((s) => s.speed)
   const revealMap = useGameStore((s) => s.revealMap)
-  const { setSpeed, togglePause, focusSystem, toggleRevealMap, setEndScreenOpen, setResearchOpen, setOptionsOpen } = useGameStore.getState()
+  const diplomacy = useGameStore((s) => s.game?.options.diplomacy === true)
+  const { setSpeed, togglePause, focusSystem, toggleRevealMap, setEndScreenOpen, setResearchOpen, setDiplomacyOpen, setOptionsOpen } = useGameStore.getState()
   if (!player) return null
 
   const button = 'rounded-md px-2.5 py-1 text-sm transition'
@@ -73,6 +74,18 @@ export default function TopBar() {
             <span className={`text-xs ${report.research > 0 ? 'font-semibold text-amber-300' : 'text-slate-500'}`}>· {t('research.topBarNone')}</span>
           )}
         </button>
+        {diplomacy && (
+          <button
+            type="button"
+            onClick={() => setDiplomacyOpen(true)}
+            title={t('diplomacy.open')}
+            aria-keyshortcuts="T"
+            className="-my-1 flex items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-slate-800"
+          >
+            <span aria-hidden="true">🤝</span>
+            {t('diplomacy.title')}
+          </button>
+        )}
       </div>
 
       <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">

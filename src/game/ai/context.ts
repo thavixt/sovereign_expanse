@@ -5,6 +5,7 @@ import { TICKS_PER_DAY } from '../data/time'
 import { applyCommand } from '../commands'
 import { habitabilityFor } from '../economy'
 import { hopDistances, systemsInRange } from '../graph'
+import { atWar } from '../relations'
 import { coloniesOf, isDocked } from '../state'
 import type { AiMemory, Command, Empire, EmpireId, Fleet, GameState, Planet, PlanetId, SystemId } from '../types'
 import { emptyMemory } from './memory'
@@ -28,7 +29,15 @@ export interface AiContext {
 
 export function contextFor(state: GameState, empireId: EmpireId, groundEmpire: EmpireId | null = null): AiContext {
   const empire = state.empires[empireId]
-  const memory = state.ai[empireId] ?? emptyMemory()
+  // What it remembers of empires it is at war with: at peace, others' colonies and fleets
+  // are neither targets nor threats (the memory itself keeps everything it saw).
+  const raw = state.ai[empireId] ?? emptyMemory()
+  const hostile = (owner: EmpireId) => atWar(state, empireId, owner)
+  const memory: AiMemory = {
+    ...raw,
+    colonies: Object.fromEntries(Object.entries(raw.colonies).filter(([, c]) => hostile(c.owner))),
+    threats: Object.fromEntries(Object.entries(raw.threats).filter(([, t]) => hostile(t.owner))),
+  }
   const colonies = coloniesOf(state, empireId)
   const homeOwned = colonies.some((p) => p.systemId === empire.homeSystemId)
   const capital = homeOwned

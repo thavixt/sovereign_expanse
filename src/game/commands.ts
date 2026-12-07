@@ -4,7 +4,9 @@ import { defendingTroops, invade, invasionTroops, resolveInvasion, resolveShipBa
 import { BUILDINGS } from './data/buildings'
 import { BASE_DEFENSE } from './data/combat'
 import { TECHS } from './data/techs'
+import { declareWar, proposePeace, validateDeclareWar, validateProposePeace } from './diplomacy'
 import { acceptOffer, declineOffer, offerCost } from './merchants'
+import { atWar } from './relations'
 import { modifiersOf } from './modifiers'
 import { queueResearch, researchBlocker, setResearch, unqueueResearch } from './research'
 import { COLONISABLE } from './data/planets'
@@ -181,6 +183,7 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!isDocked(fleet) || fleet.systemId !== planet.systemId) return err('notInSystem')
       if (!fleet.ships.some((s) => s.type === 'troopTransport')) return err('noTroopTransports')
       if (!planet.colony || planet.colony.owner === cmd.empireId) return err('notEnemyColony')
+      if (!atWar(state, cmd.empireId, planet.colony.owner)) return err('notAtWar')
       if (!isBesieged(state, planet)) return err('notBesieged')
       if (state.pendingInvasions.some((p) => p.planetId === planet.id)) return err('invasionUnderway')
       return null
@@ -205,6 +208,7 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!fleet.ships.some((s) => s.type === 'planetCracker')) return err('noPlanetCracker')
       if (planet.ruin === 'shattered') return err('planetShattered')
       if (planet.colony?.owner === cmd.empireId) return err('ownColony')
+      if (planet.colony && !atWar(state, cmd.empireId, planet.colony.owner)) return err('notAtWar')
       return null
     }
     case 'dropAtomicBomb': {
@@ -212,6 +216,7 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       const planet = state.planets[cmd.planetId]
       if (!planet) return err('notFound')
       if (!planet.colony || planet.colony.owner === cmd.empireId) return err('notBombTarget')
+      if (!atWar(state, cmd.empireId, planet.colony.owner)) return err('notAtWar')
       if (!empire.knowledge[planet.systemId]) return err('systemUnknown')
       return null
     }
@@ -239,6 +244,10 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!offer || offer.empireId !== cmd.empireId || state.planets[offer.planetId].colony?.owner !== cmd.empireId) return err('offerGone')
       return cmd.type === 'acceptOffer' ? canAfford(empire, offerCost(offer)) : null
     }
+    case 'declareWar':
+      return validateDeclareWar(state, cmd.empireId, cmd.target)
+    case 'proposePeace':
+      return validateProposePeace(state, cmd.empireId, cmd.target)
   }
 }
 
@@ -356,6 +365,10 @@ function apply(state: GameState, cmd: Command): GameState {
       return acceptOffer(state, cmd.offerId)
     case 'declineOffer':
       return declineOffer(state, cmd.offerId)
+    case 'declareWar':
+      return declareWar(state, cmd.empireId, cmd.target)
+    case 'proposePeace':
+      return proposePeace(state, cmd.empireId, cmd.target)
   }
 }
 

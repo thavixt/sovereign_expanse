@@ -6,15 +6,16 @@
 import { SECESSION_CHANCE, SECESSION_DAYS, UNREST_MORALE, UNREST_RECOVERY, UNREST_WARNING_DAYS } from './data/unrest'
 import { colonyReport } from './economy'
 import { hopDistances } from './graph'
+import { atWar } from './relations'
 import { Rng } from './rng'
 import { coloniesOf, fleetAttack, fleetsAt, logEvent, rememberOrders, withPlanet } from './state'
 import type { EmpireId, GameState, Planet } from './types'
 
-/** The empire a seceding colony joins: one with an armed fleet in its system, else the nearest by lanes (null: none left). */
+/** The empire a seceding colony joins: one at war with its owner with an armed fleet in its system, else the nearest by lanes (null: none left). */
 export function secessionTarget(state: GameState, planet: Planet): EmpireId | null {
   const owner = planet.colony!.owner
   const others = state.empireOrder.filter((id) => id !== owner && state.empires[id].eliminatedAt === null)
-  const armed = new Set(fleetsAt(state, planet.systemId).filter((f) => fleetAttack(f) > 0).map((f) => f.owner))
+  const armed = new Set(fleetsAt(state, planet.systemId).filter((f) => fleetAttack(f) > 0 && atWar(state, f.owner, owner)).map((f) => f.owner))
   const besieger = others.find((id) => armed.has(id))
   if (besieger) return besieger
   const hops = hopDistances(state.systems, planet.systemId)
