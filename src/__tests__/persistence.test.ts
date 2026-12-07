@@ -210,6 +210,8 @@ describe('options', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
     saveSettings({ ...DEFAULT_SETTINGS, autoMergeFleets: false })
     expect(loadSettings().autoMergeFleets).toBe(false)
+    saveSettings({ ...DEFAULT_SETTINGS, autoInvade: true })
+    expect(loadSettings().autoInvade).toBe(true)
     saveSettings({ ...DEFAULT_SETTINGS, autosaveDays: 100 })
     expect(loadSettings().autosaveDays).toBe(100)
     storage.setItem('sovereign-expanse.settings', '{"autosaveDays":7}')

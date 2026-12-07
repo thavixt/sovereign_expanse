@@ -6,6 +6,7 @@ import { describeMessage, gameLog } from '../game/logger'
 import { createGame } from '../game/setup'
 import { isWaiting, stepMany } from '../game/step'
 import { isAutosaveDue, loadSettings, saveGame, saveSettings } from '../persistence'
+import { autoInvasions } from '../game/autoInvade'
 import { arrivalMerges, newShipMerges } from '../game/autoMerge'
 import { hopDistances } from '../game/graph'
 import { coloniesOf, fleetsAt } from '../game/state'
@@ -245,6 +246,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     for (const merge of merges) {
       next = applyCommand(next, merge)
       if (merge.type === 'mergeFleets' && selectedFleetId === merge.otherFleetId) selectedFleetId = merge.fleetId
+    }
+    // (An option) fleets at a besieged enemy colony with troops enough land them, as if clicked.
+    if (settings.autoInvade) {
+      for (const invasion of autoInvasions(next, next.playerId, !settings.simulatedGroundBattles)) next = applyCommand(next, invasion)
     }
     if (isAutosaveDue(game, next, settings.autosaveDays)) scheduleAutosave()
     const pause = shouldAutoPause(game, next, settings.autoPause)

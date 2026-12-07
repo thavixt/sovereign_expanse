@@ -25,6 +25,8 @@ export interface Settings {
   saveOnFocusLoss: boolean
   /** Fleets of yours that meet at a system join into one. */
   autoMergeFleets: boolean
+  /** Your fleets at a besieged enemy colony invade it on their own once their troops outnumber its defenders. */
+  autoInvade: boolean
   /** Battles between your ships and enemy ships are simulated; off: you fight them in 2D. */
   simulatedFleetBattles: boolean
   /** Invasions (yours, and rivals' of your colonies) are simulated; off: you fight them on the ground in 2D. */
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autosaveDays: 25,
   saveOnFocusLoss: true,
   autoMergeFleets: true,
+  autoInvade: false,
   simulatedFleetBattles: false,
   simulatedGroundBattles: false,
   autoPause: { enemyFleetArrived: true, battleStarted: true, colonyBesieged: true, colonyLost: true, techResearched: true },
@@ -54,6 +57,7 @@ export function parseSettings(text: string | null): Settings {
     if (typeof data !== 'object' || data === null) return settings
     const stored = data as Record<string, unknown>
     if (typeof stored.autoMergeFleets === 'boolean') settings.autoMergeFleets = stored.autoMergeFleets
+    if (typeof stored.autoInvade === 'boolean') settings.autoInvade = stored.autoInvade
     if (typeof stored.simulatedFleetBattles === 'boolean') settings.simulatedFleetBattles = stored.simulatedFleetBattles
     if (typeof stored.simulatedGroundBattles === 'boolean') settings.simulatedGroundBattles = stored.simulatedGroundBattles
     if (typeof stored.saveOnFocusLoss === 'boolean') settings.saveOnFocusLoss = stored.saveOnFocusLoss

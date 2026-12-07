@@ -418,6 +418,12 @@ the defaults. Defaults are the same on every device.
   system where another of theirs is stopped, the store merges them with ordinary
   `mergeFleets` commands (`arrivalMerges` in `game/autoMerge.ts`). Only arrivals count,
   so a fleet split on purpose stays split. The selection follows the merged fleet.
+- **Invade when troops suffice** (`settings.autoInvade`, default off): after every
+  `advance`, each of the player's stopped fleets at a besieged enemy colony whose troops
+  outnumber its defenders (population × 1) invades it with an ordinary `invade` command
+  (`autoInvasions` in `game/autoInvade.ts`), in 2D unless Simulated ground battles is on.
+  One fleet per colony, the first in creation order with troops enough. It never invades
+  at even or worse odds; those stay a click in the fleet panel.
 - **Sharp graphics** (default on): the map and 2D battles draw at the screen's full pixel
   density. Off, at 1 canvas pixel per CSS pixel (`renderResolution` in
   `render/resolution.ts`; the map applies a change at once): far less for the GPU on
@@ -651,7 +657,7 @@ inline in logic.
 - A **fleet** is a group of ships at one system or moving along a lane; it moves at the
   speed of its slowest ship. Orders: move (A\* over hyperlanes), colonise planet, invade
   planet, merge, split. Fleets merge on their own only with the "Merge fleets that meet"
-  option.
+  option, and invade on their own only with "Invade when troops suffice".
 - Colonising needs a Colony Ship at a system with no hostile fleets; the new colony
   starts with population 1 and no buildings.
 
@@ -854,6 +860,7 @@ src/
     modifiers.ts           // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
     visibility.ts          // fog of war, and when it needs recomputing
     autoMerge.ts           // arrivalMerges / newShipMerges: merge orders for the player's fleets
+    autoInvade.ts          // autoInvasions: invade orders for the player's fleets (an option)
     victory.ts             // checkVictory (elimination, outcome), empireSummary for the end screen
     ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts,
                            // economy.ts (research, buildings, ships, rushing), fleets.ts (scouts, colonists,
@@ -870,7 +877,7 @@ src/
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
                            // Notice, OptionsDialog, AtomicBombDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, icons.ts, ui/, rules/ (How to play),
-                           // research/ (ResearchPanel, TechCard), tactical/ (TacticalBattleView,
+                           // research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
                            // GroundBattleView)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving

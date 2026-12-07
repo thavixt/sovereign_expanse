@@ -70,6 +70,9 @@ export default function OptionsDialog() {
           <OptionRow id="opt-merge" title={t('options.autoMerge')} hint={t('options.autoMergeHint')}>
             <Toggle checked={settings.autoMergeFleets} onChange={(v) => updateSettings({ autoMergeFleets: v })} label={t('options.autoMerge')} />
           </OptionRow>
+          <OptionRow id="opt-invade" title={t('options.autoInvade')} hint={t('options.autoInvadeHint')}>
+            <Toggle checked={settings.autoInvade} onChange={(v) => updateSettings({ autoInvade: v })} label={t('options.autoInvade')} />
+          </OptionRow>
           <OptionRow id="opt-sharp" title={t('options.sharpGraphics')} hint={t('options.sharpGraphicsHint')}>
             <Toggle checked={settings.sharpGraphics} onChange={(v) => updateSettings({ sharpGraphics: v })} label={t('options.sharpGraphics')} />
           </OptionRow>
