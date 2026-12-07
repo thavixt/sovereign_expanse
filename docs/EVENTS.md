@@ -237,3 +237,21 @@ age, so late-game warships have something to do.
 - **Choice events:** an epidemic with "quarantine (pay) or let it run".
 - **Bigger events:** anomalies for Scouts to investigate, timed booms and busts, closed
   hyperlanes, a supernova countdown.
+
+## Scaling to the late game (built)
+
+After the four stages, events were rescaled so they matter in a long game:
+
+- **Income-based amounts:** windfalls, alloy caches, ruins, settlers, refugees and the
+  merchant's alloy deals are now days of the empire's income or alloy output, or a share of
+  a colony's cap, each with a minimum. The derelict ship is the best warship the empire can
+  build.
+- **Embezzlement:** capped at 10 days of income, so a full treasury isn't gutted.
+- **Pirate raids:**
+  - no longer capped at 20 points;
+  - they grow with the victim's own fleets (30% of its strength, up to 80 points);
+  - they bring Battleships from day 900;
+  - they favour heavier ships.
+
+In 1,500-day AI games, late windfalls are worth 1,000–1,600 credits and late raids are 14–16
+heavier ships.

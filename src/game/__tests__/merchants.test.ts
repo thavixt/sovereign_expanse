@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { contextFor } from '../ai/context'
 import { planOffers } from '../ai/economy'
 import { validateCommand } from '../commands'
-import { MERCHANT_BUY_ALLOYS, MERCHANT_SELL_ALLOYS, MERCHANT_SHIP_MARKUP, OFFER_DAYS } from '../data/events'
+import { MERCHANT_ALLOY_PRICE, MERCHANT_ALLOYS, MERCHANT_SHIP_MARKUP, OFFER_DAYS } from '../data/events'
+import { dailyIncome } from '../economy'
 import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
 import { possibleEvents } from '../events'
@@ -49,18 +50,22 @@ describe('merchants', () => {
 
   it('trade alloys for credits both ways', () => {
     const buy = withOffer('buyAlloys')
+    // Sized to the empire: days of its alloy output, in tens.
+    const amount = Math.max(MERCHANT_ALLOYS.minimum, Math.round((MERCHANT_ALLOYS.days * dailyIncome(buy.s, buy.s.playerId).alloys) / 10) * 10)
+    expect(buy.offer).toMatchObject({ alloys: amount, credits: Math.round(amount * MERCHANT_ALLOY_PRICE.buy) })
     const bought = run(buy.s, accept(buy.s, buy.offer)).empires[buy.s.playerId]
-    expect(bought.alloys).toBe(500 + MERCHANT_BUY_ALLOYS.alloys)
-    expect(bought.credits).toBe(buy.s.empires[buy.s.playerId].credits - MERCHANT_BUY_ALLOYS.credits)
+    expect(bought.alloys).toBe(500 + amount)
+    expect(bought.credits).toBe(buy.s.empires[buy.s.playerId].credits - buy.offer.credits)
 
     const sell = withOffer('sellAlloys')
+    expect(sell.offer).toMatchObject({ alloys: amount, credits: Math.round(amount * MERCHANT_ALLOY_PRICE.sell) })
     const sold = run(sell.s, accept(sell.s, sell.offer)).empires[sell.s.playerId]
-    expect(sold.alloys).toBe(500 - MERCHANT_SELL_ALLOYS.alloys)
-    expect(sold.credits).toBe(sell.s.empires[sell.s.playerId].credits + MERCHANT_SELL_ALLOYS.credits)
+    expect(sold.alloys).toBe(500 - amount)
+    expect(sold.credits).toBe(sell.s.empires[sell.s.playerId].credits + sell.offer.credits)
   })
 
   it('only buy alloys from an empire that has plenty', () => {
-    const poor = edit(newGame(), (d) => void (d.empires[d.playerId].alloys = MERCHANT_SELL_ALLOYS.minAlloys - 1))
+    const poor = edit(newGame(), (d) => void (d.empires[d.playerId].alloys = 2 * MERCHANT_ALLOYS.minimum - 1))
     for (let seed = 1; seed < 50; seed++) expect(createOffer(poor, homeworld(poor), new Rng(seed))[0].kind).not.toBe('sellAlloys')
   })
 

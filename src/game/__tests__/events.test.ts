@@ -2,23 +2,23 @@ import { describe, expect, it } from 'vitest'
 import {
   ALLOY_CACHE,
   BREAKTHROUGH_SHARE,
-  DERELICT_SHIP,
+  EMBEZZLEMENT_CAP,
   EMBEZZLEMENT_MIN_CREDITS,
   EMBEZZLEMENT_SHARE,
   EPIDEMIC_LOSS,
   EVENT_CHANCE,
   EVENT_GRACE_DAYS,
-  SETTLERS_POPULATION,
+  SETTLERS,
   SOLAR_FLARE_DAMAGE,
   MUTINY_MIN_LANES,
-  RUINS_CREDITS,
-  REFUGEES_POPULATION,
-  WINDFALL_CREDITS,
+  RUINS,
+  REFUGEES,
+  WINDFALL,
 } from '../data/events'
 import { SHIPS } from '../data/ships'
 import { TECHS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
-import { housingOf } from '../economy'
+import { dailyIncome, housingOf } from '../economy'
 import { applyEvent, possibleEvents } from '../events'
 import { hopDistances } from '../graph'
 import { Rng } from '../rng'
@@ -49,11 +49,20 @@ describe('random events', () => {
 
   it('gives credits, alloys and research', () => {
     let s = newGame()
-    const colonies = 1
     const { credits, alloys } = s.empires[s.playerId]
+    const income = dailyIncome(s, s.playerId)
+    const days = (perDay: number, rule: { days: number; minimum: number }) => Math.max(rule.minimum, Math.round(rule.days * perDay))
     s = apply(apply(s, 'tradeWindfall'), 'alloyCache')
-    expect(s.empires[s.playerId].credits).toBe(credits + WINDFALL_CREDITS.base + WINDFALL_CREDITS.perColony * colonies)
-    expect(s.empires[s.playerId].alloys).toBe(alloys + ALLOY_CACHE.base + ALLOY_CACHE.perColony * colonies)
+    expect(s.empires[s.playerId].credits).toBe(credits + days(income.credits, WINDFALL))
+    expect(s.empires[s.playerId].alloys).toBe(alloys + days(income.alloys, ALLOY_CACHE))
+    // They grow with the empire: days of its income.
+    const rich = edit(newGame(), (d) => {
+      for (const t of d.planets[homeworld(d).id].surface) if (t.terrain !== 'rough' && !t.building) [t.building, t.builtAt] = ['tradeHub', 0]
+      d.planets[homeworld(d).id].colony!.population = 30
+    })
+    const richIncome = dailyIncome(rich, rich.playerId).credits
+    expect(richIncome).toBeGreaterThan(income.credits)
+    expect(apply(rich, 'tradeWindfall').empires[rich.playerId].credits - rich.empires[rich.playerId].credits).toBe(days(richIncome, WINDFALL))
 
     expect(possibleEvents(s, s.playerId).has('breakthrough')).toBe(false)
     s = edit(s, (d) => void (d.empires[d.playerId].researching = 'efficientMining'))
@@ -71,10 +80,11 @@ describe('random events', () => {
     expect(ores()).toBe(before + 1)
 
     const population = homeworld(s).colony!.population
+    const settlers = Math.max(SETTLERS.minimum, Math.round(SETTLERS.shareOfCap * housingOf(homeworld(s), s.empires[s.playerId]) * 10) / 10)
     s = apply(s, 'settlers')
-    expect(homeworld(s).colony!.population).toBe(population + SETTLERS_POPULATION)
+    expect(homeworld(s).colony!.population).toBeCloseTo(population + settlers)
     s = apply(s, 'epidemic')
-    expect(homeworld(s).colony!.population).toBeCloseTo((population + SETTLERS_POPULATION) * (1 - EPIDEMIC_LOSS))
+    expect(homeworld(s).colony!.population).toBeCloseTo((population + settlers) * (1 - EPIDEMIC_LOSS))
 
     const buildings = (p = homeworld(s)) => p.surface.filter((t) => t.building).length
     const built = buildings()
@@ -90,14 +100,23 @@ describe('random events', () => {
     const fleets = playerFleets(s).length
     s = apply(s, 'derelictShip')
     expect(playerFleets(s)).toHaveLength(fleets + 1)
-    expect(playerFleets(s).at(-1)!.ships[0].type).toBe(DERELICT_SHIP)
+    // The best warship it can build: a Frigate at first…
+    expect(playerFleets(s).at(-1)!.ships[0].type).toBe('frigate')
+    const advanced = apply(edit(s, (d) => void d.empires[d.playerId].techs.push('destroyerDesign', 'cruiserDesign', 'battleshipDesign')), 'derelictShip')
+    expect(playerFleets(advanced).at(-1)!.ships[0].type).toBe('battleship')
     // The log names the new fleet, so the event can show it.
     expect(s.log.at(-1)!.message.params).toMatchObject({ fleet: playerFleets(s).at(-1)!.id })
 
     expect(possibleEvents(s, s.playerId).has('embezzlement')).toBe(false)
     s = edit(s, (d) => void (d.empires[d.playerId].credits = EMBEZZLEMENT_MIN_CREDITS * 2))
     s = apply(s, 'embezzlement')
-    expect(s.empires[s.playerId].credits).toBe(EMBEZZLEMENT_MIN_CREDITS * 2 * (1 - EMBEZZLEMENT_SHARE))
+    // A share of the treasury, but at most some days of income (early on, the minimum cap).
+    const earlyCap = Math.max(EMBEZZLEMENT_CAP.minimum, Math.round(EMBEZZLEMENT_CAP.days * dailyIncome(s, s.playerId).credits))
+    expect(s.empires[s.playerId].credits).toBe(EMBEZZLEMENT_MIN_CREDITS * 2 - Math.min(earlyCap, EMBEZZLEMENT_MIN_CREDITS * 2 * EMBEZZLEMENT_SHARE))
+    // A full treasury loses at most some days of income.
+    const hoard = edit(s, (d) => void (d.empires[d.playerId].credits = 100_000))
+    const cap = Math.max(EMBEZZLEMENT_CAP.minimum, Math.round(EMBEZZLEMENT_CAP.days * dailyIncome(hoard, hoard.playerId).credits))
+    expect(apply(hoard, 'embezzlement').empires[hoard.playerId].credits).toBe(100_000 - cap)
   })
 
   it('scorches every ship where a star flares, but destroys none', () => {
@@ -149,7 +168,8 @@ describe('random events', () => {
     const before = s.planets[home.id].surface.filter((t) => t.terrain === 'rough').length
     const after = apply(s, 'ancientRuins')
     expect(after.planets[home.id].surface.filter((t) => t.terrain === 'rough')).toHaveLength(before - 1)
-    expect(after.empires[s.playerId].credits).toBe(s.empires[s.playerId].credits + RUINS_CREDITS)
+    const relics = Math.max(RUINS.minimum, Math.round(RUINS.days * dailyIncome(s, s.playerId).credits))
+    expect(after.empires[s.playerId].credits).toBe(s.empires[s.playerId].credits + relics)
     const flat = edit(s, (d) => d.planets[home.id].surface.forEach((t) => void (t.terrain === 'rough' && (t.terrain = 'plain'))))
     expect(possibleEvents(flat, s.playerId).has('ancientRuins')).toBe(false)
   })
@@ -160,7 +180,7 @@ describe('random events', () => {
     const full = edit(base, (d) => void (d.planets[home.id].colony!.population = housingOf(d.planets[home.id], d.empires[d.playerId])))
     const cap = full.planets[home.id].colony!.population
     const after = apply(full, 'refugees')
-    expect(after.planets[home.id].colony!.population).toBeCloseTo(cap + REFUGEES_POPULATION)
+    expect(after.planets[home.id].colony!.population).toBeCloseTo(cap + Math.max(REFUGEES.minimum, Math.round(REFUGEES.shareOfCap * cap * 10) / 10))
     expect(stepMany(after, 200 * DAY).planets[home.id].colony!.population).toBeCloseTo(cap)
   })
 })

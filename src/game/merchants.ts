@@ -2,14 +2,15 @@
 // a ship or alloys for credits, or credits for alloys, and waits OFFER_DAYS for an answer
 // ('acceptOffer' / 'declineOffer'). At most one per empire at a time.
 import {
-  MERCHANT_BUY_ALLOYS,
-  MERCHANT_SELL_ALLOYS,
+  MERCHANT_ALLOY_PRICE,
+  MERCHANT_ALLOYS,
   MERCHANT_SHIP_MARKUP,
   MERCHANT_SHIPS,
   OFFER_DAYS,
 } from './data/events'
 import { SHIPS } from './data/ships'
 import { TICKS_PER_DAY } from './data/time'
+import { dailyIncome } from './economy'
 import type { Rng } from './rng'
 import { addFleet, logEvent, newShips } from './state'
 import type { EmpireId, GameState, OfferKind, Planet, TradeOffer } from './types'
@@ -27,8 +28,10 @@ export const offerDaysLeft = (tick: number, offer: TradeOffer): number => Math.m
 /** A merchant docks at `planet` with a deal for its owner (picked from those that make sense). */
 export function createOffer(state: GameState, planet: Planet, rng: Rng): [TradeOffer, GameState] {
   const empire = state.empires[planet.colony!.owner]
+  // Alloy deals sized to the empire: days of its alloy output, in tens.
+  const alloys = Math.max(MERCHANT_ALLOYS.minimum, Math.round((MERCHANT_ALLOYS.days * dailyIncome(state, empire.id).alloys) / 10) * 10)
   const kinds: OfferKind[] = ['ship', 'buyAlloys']
-  if (empire.alloys >= MERCHANT_SELL_ALLOYS.minAlloys) kinds.push('sellAlloys')
+  if (empire.alloys >= 2 * alloys) kinds.push('sellAlloys')
   const kind = rng.pick(kinds)
   const base = { id: state.nextId, empireId: empire.id, planetId: planet.id, kind, expiresAt: state.tick + OFFER_DAYS * TICKS_PER_DAY }
   let offer: TradeOffer
@@ -38,8 +41,8 @@ export function createOffer(state: GameState, planet: Planet, rng: Rng): [TradeO
     const ship = rng.pick(locked.length > 0 ? locked : MERCHANT_SHIPS)
     offer = { ...base, ship, credits: Math.round(MERCHANT_SHIP_MARKUP * (SHIPS[ship].credits + SHIPS[ship].alloys)), alloys: 0 }
   } else {
-    const deal = kind === 'buyAlloys' ? MERCHANT_BUY_ALLOYS : MERCHANT_SELL_ALLOYS
-    offer = { ...base, ship: null, credits: deal.credits, alloys: deal.alloys }
+    const price = kind === 'buyAlloys' ? MERCHANT_ALLOY_PRICE.buy : MERCHANT_ALLOY_PRICE.sell
+    offer = { ...base, ship: null, credits: Math.round(alloys * price), alloys }
   }
   return [offer, { ...state, nextId: state.nextId + 1, offers: [...state.offers, offer] }]
 }

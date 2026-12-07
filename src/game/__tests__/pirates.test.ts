@@ -4,7 +4,7 @@ import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
 import { possibleEvents } from '../events'
 import { hopDistances } from '../graph'
-import { dailyPirates, raidShips, raidSystems, spawnRaid } from '../pirates'
+import { dailyPirates, raidPoints, raidShips, raidSystems, spawnRaid } from '../pirates'
 import { Rng } from '../rng'
 import { deserializeGame, serializeGame } from '../save'
 import { createGame } from '../setup'
@@ -53,14 +53,31 @@ describe('pirate raids', () => {
   })
 
   it('grow stronger as the game goes on', () => {
-    const early = raidShips(0, new Rng(1))
+    const early = raidShips(PIRATE_POINTS.base, 0, new Rng(1))
     expect(early).toEqual(Array(PIRATE_POINTS.base).fill('frigate'))
-    const late = raidShips(1000, new Rng(1))
-    const budget = Math.min(PIRATE_POINTS.max, PIRATE_POINTS.base + 1000 / PIRATE_POINTS.daysPerPoint)
+    const budget = PIRATE_POINTS.base + 1000 / PIRATE_POINTS.daysPerPoint
+    const late = raidShips(budget, 1000, new Rng(1))
     expect(pointsOf(late)).toBeLessThanOrEqual(budget)
     expect(pointsOf(late)).toBeGreaterThan(budget - 1)
     // Only ships of their day: no cruisers before day 500.
-    expect(raidShips(400, new Rng(2))).not.toContain('cruiser')
+    expect(raidShips(10, 400, new Rng(2))).not.toContain('cruiser')
+    // Points by day…
+    const s = newGame({ randomEvents: true })
+    expect(raidPoints({ ...s, tick: 1000 * DAY }, s.playerId)).toBe(budget)
+    // …or by the victim's navy, if that is more (up to the maximum).
+    const navy = edit(s, (d) => {
+      d.fleets['navy' as FleetId] = {
+        id: 'navy' as FleetId,
+        owner: d.playerId,
+        ships: Array.from({ length: 100 }, (_, i) => ({ id: `n${i}` as ShipId, type: 'frigate' as const, hull: SHIPS.frigate.hull })),
+        systemId: homeworld(d).systemId,
+        path: [],
+        progress: 0,
+      }
+    })
+    // (The starting Scout adds a little hull.)
+    expect(raidPoints(navy, s.playerId)).toBeCloseTo(PIRATE_POINTS.victimShare * 100, 0)
+    expect(raidPoints(edit(navy, (d) => void d.fleets['navy' as FleetId].ships.push(...d.fleets['navy' as FleetId].ships.map((sh) => ({ ...sh, id: `${sh.id}b` as ShipId })), ...d.fleets['navy' as FleetId].ships.map((sh) => ({ ...sh, id: `${sh.id}c` as ShipId })))), s.playerId)).toBe(PIRATE_POINTS.max)
   })
 
   it('sail at the weakest colony of their victim in range', () => {

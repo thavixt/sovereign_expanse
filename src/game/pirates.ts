@@ -17,7 +17,9 @@ import {
   PIRATE_STAY_DAYS,
   PLUNDER_PER_POP,
 } from './data/pirates'
+import { SHIPS } from './data/ships'
 import { TICKS_PER_DAY } from './data/time'
+import { fleetsStrength } from './ai/strength'
 import { hopDistances } from './graph'
 import { routeTo } from './movement'
 import type { Rng } from './rng'
@@ -40,16 +42,25 @@ export function raidSystems(state: GameState, empireId: EmpireId): SystemId[] {
     .sort()
 }
 
-/** A raid's ships on a given day: PIRATE_POINTS spent at random on the ships available by then. */
-export function raidShips(day: number, rng: Rng): ShipType[] {
-  let points = Math.min(PIRATE_POINTS.max, PIRATE_POINTS.base + day / PIRATE_POINTS.daysPerPoint)
+/** A raid's strength in points against this victim now (see PIRATE_POINTS). */
+export function raidPoints(state: GameState, victim: EmpireId): number {
+  const day = dayOfTick(state.tick)
+  const frigate = Math.sqrt(SHIPS.frigate.attack * SHIPS.frigate.hull)
+  const navy = fleetsStrength(state, Object.values(state.fleets).filter((f) => f.owner === victim)) / frigate
+  return Math.min(PIRATE_POINTS.max, Math.max(PIRATE_POINTS.base + day / PIRATE_POINTS.daysPerPoint, PIRATE_POINTS.victimShare * navy))
+}
+
+/** A raid's ships: `points` spent at random (bigger ships likelier) on the ships pirates have by this day. */
+export function raidShips(points: number, day: number, rng: Rng): ShipType[] {
   const ships: ShipType[] = []
+  let left = points
   for (;;) {
-    const options = PIRATE_SHIPS.filter((s) => s.fromDay <= day && s.points <= points)
+    const options = PIRATE_SHIPS.filter((s) => s.fromDay <= day && s.points <= left)
     if (options.length === 0) return ships
-    const pick = rng.pick(options)
-    ships.push(pick.type)
-    points -= pick.points
+    // Bigger ships are likelier (weighted by their points), so big raids are fewer, heavier ships.
+    const type = rng.weighted(Object.fromEntries(options.map((o) => [o.type, o.points])) as Record<ShipType, number>)
+    ships.push(type)
+    left -= options.find((o) => o.type === type)!.points
   }
 }
 
@@ -86,7 +97,7 @@ function withPirates(state: GameState, systemId: SystemId): GameState {
 export function spawnRaid(state: GameState, victim: EmpireId, rng: Rng): GameState {
   const systemId = rng.pick(raidSystems(state, victim))
   let s = withPirates(state, systemId)
-  const [ships, s1] = newShips(s, raidShips(dayOfTick(s.tick), rng), PIRATE_ID)
+  const [ships, s1] = newShips(s, raidShips(raidPoints(s, victim), dayOfTick(s.tick), rng), PIRATE_ID)
   const [fleetId, s2] = addFleet(s1, PIRATE_ID, systemId, ships)
   const orders: PirateOrders = { victim, target: null, leavesAt: s2.tick + PIRATE_STAY_DAYS * TICKS_PER_DAY, plundered: false }
   s = { ...s2, pirates: { ...s2.pirates, [fleetId]: orders } }

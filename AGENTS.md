@@ -110,14 +110,19 @@ what they can spend.
   to ×1.25. `ColonyReport.morale` / `moraleFactors`; the planet view lists the reasons.
 - **Random events** (`events.ts`, numbers in `data/events.ts`): after the economy each
   day, from day 30 on, each empire still in the game has a 2% chance of one event, picked
-  by weight among those that can happen to it right now: trade windfall (credits), alloy
-  cache, research breakthrough (25% of the current project), settlers (+1 population where
-  there is room), ore discovery (a plain tile becomes ore), derelict ship (a free Frigate
-  at a colony), ancient ruins (a rough tile becomes plain, plus `RUINS_CREDITS` (60)),
-  refugees (+`REFUGEES_POPULATION` (2) at any colony, even past its cap, which then shrinks
-  back), a merchant (see below), and the bad ones (`BAD_EVENTS`, shown as warnings): epidemic (−20%
-  population of a colony of 3+), meteor strike (destroys a building, never a Shipyard),
-  embezzlement (−15% of 500+ credits), solar flare (in a system where the empire has a
+  by weight among those that can happen to it right now. Amounts follow the empire's size,
+  so events still matter late in a game: days of its daily income (tax, building credits,
+  trade) or alloy output (`dailyIncome` in `economy.ts`), or a share of a colony's cap, each
+  with a minimum. Trade windfall (`WINDFALL`: 3 days of income, at least 40), alloy cache
+  (5 days of alloy output, at least 30), research breakthrough (25% of the current project),
+  settlers (10% of the colony's cap, at least 1, where there is room), ore discovery (a plain
+  tile becomes ore), derelict ship (the best of Frigate, Destroyer, Cruiser and Battleship the
+  empire can build, at a colony), ancient ruins (a rough tile becomes plain, plus 2 days of
+  income, at least 60), refugees (15% of the cap, at least 2, at any colony, even past its
+  cap, which then shrinks back), a merchant (see below), and the bad ones (`BAD_EVENTS`,
+  shown as warnings): epidemic (−20% population of a colony of 3+), meteor strike (destroys
+  a building, never a Shipyard), embezzlement (−15% of 500+ credits, but at most 10 days of
+  income, at least 75: `EMBEZZLEMENT_CAP`), solar flare (in a system where the empire has a
   fleet stopped, every ship, whoever owns it, loses `SOLAR_FLARE_DAMAGE` (30%) of its full
   hull, keeping at least 1), mutiny (a ship deserts from a fleet of 2+ ships that is
   `MUTINY_MIN_LANES` (3) or more lanes from all the empire's colonies and not in a battle;
@@ -137,8 +142,9 @@ what they can spend.
   a trader at one of the empire's colonies with one `TradeOffer` in `GameState.offers` (at
   most one per empire, so no second merchant while one waits): a warship for
   `MERCHANT_SHIP_MARKUP` (1.5) × its credits + alloys in credits, preferably one the empire
-  can't build yet; 100 alloys for 150 credits; or (with 200+ alloys) 120 credits for 100
-  alloys. `acceptOffer` pays and delivers (a ship forms its own fleet at the colony;
+  can't build yet; alloys at 1.5 credits each; or (with twice the amount in stock) credits
+  for its alloys at 1.2 each. The alloys are 10 days of its alloy output, at least 100,
+  rounded to tens (`MERCHANT_ALLOYS`, `MERCHANT_ALLOY_PRICE`). `acceptOffer` pays and delivers (a ship forms its own fleet at the colony;
   `log.merchantDeal.<kind>`), `declineOffer` sends it away (both `error.offerGone` once it
   left). It leaves after `OFFER_DAYS` (20; `expireOffers`, daily before the events,
   `log.merchantLeft`), or silently once the colony changes hands. The event dialog shows
@@ -149,8 +155,10 @@ what they can spend.
 - **Pirates** (`pirates.ts`, numbers in `data/pirates.ts`): the `pirateRaid` event (weight 6,
   from `PIRATE_START_DAY` (120)) puts a pirate fleet in a system with no colony and no fleet
   2–3 lanes from the nearest of the victim's colonies (`raidSystems`), worth
-  `PIRATE_POINTS` (3 + day ÷ 100, up to 20) of Frigates (1), Destroyers (1.5, from day 300)
-  and Cruisers (3, from day 500) (`raidShips`). The victim gets `log.event.pirateRaid` even
+  `PIRATE_POINTS` (`raidPoints`: 3 + day ÷ 100, or 30% of the victim's own fleets in
+  Frigates of equal strength if that is more, up to 80) of Frigates (1), Destroyers (1.5,
+  from day 300), Cruisers (3, from day 500) and Battleships (9, from day 900), picked at
+  random weighted by points so big raids bring heavier ships (`raidShips`). The victim gets `log.event.pirateRaid` even
   without sight of it (the dialog shows the system).
   - **The faction:** one pseudo-empire, `PIRATE_ID`, created with the first raid
     (`Empire.pirate`; `empireName` gives it its own name). It is in `state.empires` (fleets
@@ -168,7 +176,8 @@ what they can spend.
   - **Bounty:** when a battle ends (`endBattle` → `payBounty`), every pirate ship it cost
     them pays `PIRATE_BOUNTY` (40) credits to each other side (`log.pirateBounty`).
   - **Tuning:** in 1,500-day AI games, 10–27 raids, about half plundering a colony before
-    being destroyed or leaving; raids grow to about 11 ships late. The AI treats pirate
+    being destroyed or leaving. Scaled to the victim's navy, late raids are 14–16 heavier
+    ships (before day 500, while only Frigates and Destroyers exist, up to ~35 small ones). The AI treats pirate
     fleets like any threat it has seen.
 - **Unrest and secession** (`unrest.ts`, numbers in `data/unrest.ts`; part of random
   events, so off with them): `Colony.unrest` counts days of unrest. Each day after the

@@ -190,6 +190,12 @@ export function colonyReport(state: GameState, planet: Planet, idled: ReadonlySe
 export const administrationCost = (colonies: number): number =>
   ADMINISTRATION.perExcessSquared * Math.max(0, colonies - ADMINISTRATION.freeColonies) ** 2
 
+/** What the empire makes a day before costs: credits (tax, buildings, trade) and alloys. Random events scale with it. */
+export function dailyIncome(state: GameState, empireId: EmpireId): { credits: number; alloys: number } {
+  const report = empireReport(state, empireId)
+  return { credits: report.tax + report.production.credits + report.trade, alloys: report.production.alloys }
+}
+
 /** Daily credits from the empire's trade agreements: TRADE_CREDITS plus TRADE_PER_COLONY per colony of each partner. */
 export function tradeIncome(state: GameState, empireId: EmpireId): number {
   let income = 0

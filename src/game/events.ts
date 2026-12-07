@@ -5,7 +5,8 @@
 import {
   ALLOY_CACHE,
   BREAKTHROUGH_SHARE,
-  DERELICT_SHIP,
+  DERELICT_SHIPS,
+  EMBEZZLEMENT_CAP,
   EMBEZZLEMENT_MIN_CREDITS,
   EMBEZZLEMENT_SHARE,
   EPIDEMIC_LOSS,
@@ -13,16 +14,17 @@ import {
   EVENT_CHANCE,
   EVENT_GRACE_DAYS,
   EVENT_WEIGHTS,
-  SETTLERS_POPULATION,
+  SETTLERS,
   SOLAR_FLARE_DAMAGE,
   MUTINY_MIN_LANES,
-  RUINS_CREDITS,
-  REFUGEES_POPULATION,
-  WINDFALL_CREDITS,
+  RUINS,
+  REFUGEES,
+  WINDFALL,
 } from './data/events'
+import { SHIPS } from './data/ships'
 import { TICKS_PER_DAY } from './data/time'
 import { TECHS } from './data/techs'
-import { housingOf } from './economy'
+import { dailyIncome, housingOf } from './economy'
 import { systemsInRange } from './graph'
 import { maxHull } from './modifiers'
 import { createOffer, offerOf } from './merchants'
@@ -61,13 +63,13 @@ const RULES: Record<RandomEvent, EventRule> = {
   },
   tradeWindfall: {
     apply: (s, e) => {
-      const amount = WINDFALL_CREDITS.base + WINDFALL_CREDITS.perColony * coloniesOf(s, e).length
+      const amount = daysOf(dailyIncome(s, e).credits, WINDFALL)
       return log(withEmpire(s, e, { credits: s.empires[e].credits + amount }), e, 'tradeWindfall', { amount }, null)
     },
   },
   alloyCache: {
     apply: (s, e) => {
-      const amount = ALLOY_CACHE.base + ALLOY_CACHE.perColony * coloniesOf(s, e).length
+      const amount = daysOf(dailyIncome(s, e).alloys, ALLOY_CACHE)
       return log(withEmpire(s, e, { alloys: s.empires[e].alloys + amount }), e, 'alloyCache', { amount }, null)
     },
   },
@@ -81,18 +83,21 @@ const RULES: Record<RandomEvent, EventRule> = {
     },
   },
   settlers: {
-    colonies: (s, e) => coloniesOf(s, e).filter((p) => p.colony!.population + SETTLERS_POPULATION <= housingOf(p, s.empires[e])),
+    colonies: (s, e) => coloniesOf(s, e).filter((p) => p.colony!.population + share(housingOf(p, s.empires[e]), SETTLERS) <= housingOf(p, s.empires[e])),
     apply: (s, e, _rng, planet) => {
-      const colony = { ...planet!.colony!, population: planet!.colony!.population + SETTLERS_POPULATION }
+      const colony = { ...planet!.colony!, population: planet!.colony!.population + share(housingOf(planet!, s.empires[e]), SETTLERS) }
       return log(withPlanet(s, { ...planet!, colony }), e, 'settlers', { planet: planet!.id }, planet)
     },
   },
   derelictShip: {
     colonies: (s, e) => coloniesOf(s, e),
     apply: (s, e, _rng, planet) => {
-      const [ships, s1] = newShips(s, [DERELICT_SHIP], e)
+      // The best warship it can build: a find worth having at any stage.
+      const empire = s.empires[e]
+      const ship = DERELICT_SHIPS.filter((t) => SHIPS[t].requires === null || empire.techs.includes(SHIPS[t].requires)).at(-1)!
+      const [ships, s1] = newShips(s, [ship], e)
       const [fleetId, s2] = addFleet(s1, e, planet!.systemId, ships)
-      return log(s2, e, 'derelictShip', { ship: DERELICT_SHIP, planet: planet!.id, fleet: fleetId }, planet)
+      return log(s2, e, 'derelictShip', { ship, planet: planet!.id, fleet: fleetId }, planet)
     },
   },
   epidemic: {
@@ -118,8 +123,9 @@ const RULES: Record<RandomEvent, EventRule> = {
       const rough = planet!.surface.flatMap((t, i) => (t.terrain === 'rough' ? [i] : []))
       const tile = rng.pick(rough)
       const surface = planet!.surface.map((t, i) => (i === tile ? { ...t, terrain: 'plain' as const } : t))
-      const s1 = withEmpire(withPlanet(s, { ...planet!, surface }), e, { credits: s.empires[e].credits + RUINS_CREDITS })
-      return log(s1, e, 'ancientRuins', { planet: planet!.id, amount: RUINS_CREDITS }, planet)
+      const amount = daysOf(dailyIncome(s, e).credits, RUINS)
+      const s1 = withEmpire(withPlanet(s, { ...planet!, surface }), e, { credits: s.empires[e].credits + amount })
+      return log(s1, e, 'ancientRuins', { planet: planet!.id, amount }, planet)
     },
   },
   refugees: {
@@ -127,8 +133,9 @@ const RULES: Record<RandomEvent, EventRule> = {
     // crowded (morale) and shrinks back by itself.
     colonies: (s, e) => coloniesOf(s, e),
     apply: (s, e, _rng, planet) => {
-      const colony = { ...planet!.colony!, population: planet!.colony!.population + REFUGEES_POPULATION }
-      return log(withPlanet(s, { ...planet!, colony }), e, 'refugees', { planet: planet!.id, count: REFUGEES_POPULATION }, planet)
+      const count = share(housingOf(planet!, s.empires[e]), REFUGEES)
+      const colony = { ...planet!.colony!, population: planet!.colony!.population + count }
+      return log(withPlanet(s, { ...planet!, colony }), e, 'refugees', { planet: planet!.id, count }, planet)
     },
   },
   pirateRaid: {
@@ -172,11 +179,19 @@ const RULES: Record<RandomEvent, EventRule> = {
   embezzlement: {
     possible: (s, e) => s.empires[e].credits >= EMBEZZLEMENT_MIN_CREDITS,
     apply: (s, e) => {
-      const amount = Math.round(s.empires[e].credits * EMBEZZLEMENT_SHARE)
+      // A share of the treasury, but never more than some days of income.
+      const cap = daysOf(dailyIncome(s, e).credits, EMBEZZLEMENT_CAP)
+      const amount = Math.min(cap, Math.round(s.empires[e].credits * EMBEZZLEMENT_SHARE))
       return log(withEmpire(s, e, { credits: s.empires[e].credits - amount }), e, 'embezzlement', { amount }, null)
     },
   },
 }
+
+/** Some days of a daily amount, at least the minimum (rounded). */
+const daysOf = (perDay: number, rule: { days: number; minimum: number }): number => Math.max(rule.minimum, Math.round(rule.days * perDay))
+
+/** A share of a colony's population cap, at least the minimum (to one decimal, as population is shown). */
+const share = (cap: number, rule: { shareOfCap: number; minimum: number }): number => Math.max(rule.minimum, Math.round(rule.shareOfCap * cap * 10) / 10)
 
 /** Systems where the empire has a fleet stopped (where a solar flare can strike), in a stable order. */
 const flareSystems = (s: GameState, e: EmpireId): SystemId[] =>
