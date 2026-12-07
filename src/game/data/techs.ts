@@ -1,18 +1,28 @@
 import type { PlanetType, TechId } from '../types'
 
-export const TECH_BRANCHES = ['economy', 'military', 'expansion', 'superweapons'] as const
+export const TECH_BRANCHES = ['economy', 'military', 'shipbuilding', 'expansion', 'superweapons'] as const
 export type TechBranch = (typeof TECH_BRANCHES)[number]
 
-/** Research cost by tier (1–4). */
-export const TIER_COSTS = [60, 150, 300, 500] as const
+/** Research cost by tier (economy and expansion have 4 tiers, military 6). */
+export const TIER_COSTS = [60, 150, 300, 500, 800, 1200] as const
+/** The shipbuilding branch: each tier unlocks a ship or helps a fleet, so it starts dearer. */
+export const SHIPBUILDING_COSTS = [150, 300, 500, 800, 1500] as const
 /** The superweapons cost more, by their own tiers (1–3). */
 export const SUPERWEAPON_COSTS = [300, 500, 800] as const
-/** A branch's first tier normally needs nothing; the superweapons need Targeting Computers. */
-export const BRANCH_REQUIRES: Partial<Record<TechBranch, TechId>> = { superweapons: 'targetingComputers' }
+/** Research cost by branch and tier. */
+export const BRANCH_COSTS: Record<TechBranch, readonly number[]> = {
+  economy: TIER_COSTS,
+  military: TIER_COSTS,
+  shipbuilding: SHIPBUILDING_COSTS,
+  expansion: TIER_COSTS,
+  superweapons: SUPERWEAPON_COSTS,
+}
+/** A branch's first tier normally needs nothing; these need a tech from another branch. */
+export const BRANCH_REQUIRES: Partial<Record<TechBranch, TechId>> = { shipbuilding: 'hardenedHulls', superweapons: 'targetingComputers' }
 
 export interface TechDef {
   branch: TechBranch
-  /** 1–4. Each tier needs the one before it in the same branch. */
+  /** 1–6. Each tier needs the one before it in the same branch. */
   tier: number
   cost: number
   requires: TechId | null
@@ -21,7 +31,8 @@ export interface TechDef {
 /** The tree, branch by branch, in tier order. */
 export const TECH_TREE: Record<TechBranch, readonly TechId[]> = {
   economy: ['efficientMining', 'orbitalTrade', 'arcologyDesign', 'automatedLabs'],
-  military: ['hardenedHulls', 'targetingComputers', 'cruiserDesign', 'planetaryShields'],
+  military: ['hardenedHulls', 'targetingComputers', 'planetaryShields', 'compositeArmor', 'plasmaWeapons', 'fieldRepairs'],
+  shipbuilding: ['destroyerDesign', 'cruiserDesign', 'siegeMonitors', 'fleetLogistics', 'battleshipDesign'],
   expansion: ['improvedDrives', 'longRangeSensors', 'frontierMedicine', 'xenoterraforming'],
   superweapons: ['suicideBomber', 'planetaryLaser', 'atomicBomb'],
 }
@@ -33,7 +44,7 @@ export const TECHS = Object.fromEntries(
       {
         branch: branch as TechBranch,
         tier: i + 1,
-        cost: branch === 'superweapons' ? SUPERWEAPON_COSTS[i] : TIER_COSTS[i],
+        cost: BRANCH_COSTS[branch as TechBranch][i],
         requires: i === 0 ? (BRANCH_REQUIRES[branch as TechBranch] ?? null) : ids[i - 1],
       },
     ]),
@@ -53,9 +64,17 @@ export const TECH_EFFECTS = {
   hullMultiplier: 1.2,
   /** targetingComputers: ship attack multiplier. */
   attackMultiplier: 1.2,
-  /** cruiserDesign: unlocks the Cruiser (see SHIPS.cruiser.requires). */
   /** planetaryShields: planetary defense multiplier. */
   defenseMultiplier: 1.5,
+  /** compositeArmor: a further ship hull multiplier (on top of Hardened Hulls). */
+  armorMultiplier: 1.25,
+  /** plasmaWeapons: a further ship attack multiplier (on top of Targeting Computers). */
+  plasmaMultiplier: 1.25,
+  /** fieldRepairs: share of max hull repaired per day when stopped outside battle, anywhere. */
+  fieldRepairRate: 0.05,
+  /** destroyerDesign, cruiserDesign, siegeMonitors, battleshipDesign: unlock ships (see SHIPS[…].requires). */
+  /** fleetLogistics: ship upkeep multiplier. */
+  shipUpkeepMultiplier: 0.75,
   /** improvedDrives: fleet speed multiplier. */
   speedMultiplier: 1.25,
   /** longRangeSensors: extra lanes of sensor range for colonies and ships. */

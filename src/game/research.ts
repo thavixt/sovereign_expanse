@@ -96,11 +96,13 @@ export function addResearch(state: GameState, empireId: EmpireId, points: number
     const e = s.empires[empireId]
     s = { ...s, empires: { ...s.empires, [empireId]: { ...e, atomicBombs: e.atomicBombs + ATOMIC_BOMBS } } }
   }
-  if (tech === 'hardenedHulls') {
+  // Hull techs also strengthen the ships already built.
+  const hullGain = tech === 'hardenedHulls' ? TECH_EFFECTS.hullMultiplier : tech === 'compositeArmor' ? TECH_EFFECTS.armorMultiplier : 1
+  if (hullGain !== 1) {
     const fleets = { ...s.fleets }
     for (const fleet of Object.values(fleets)) {
       if (fleet.owner !== empireId) continue
-      fleets[fleet.id] = { ...fleet, ships: fleet.ships.map((ship) => ({ ...ship, hull: ship.hull * TECH_EFFECTS.hullMultiplier })) }
+      fleets[fleet.id] = { ...fleet, ships: fleet.ships.map((ship) => ({ ...ship, hull: ship.hull * hullGain })) }
     }
     s = { ...s, fleets }
   }

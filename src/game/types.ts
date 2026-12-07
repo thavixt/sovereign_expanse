@@ -31,7 +31,18 @@ export type Terrain = (typeof TERRAINS)[number]
 export const BUILDING_TYPES = ['habitatDome', 'mine', 'tradeHub', 'researchLab', 'shipyard', 'defenseBattery'] as const
 export type BuildingType = (typeof BUILDING_TYPES)[number]
 
-export const SHIP_TYPES = ['scout', 'colonyShip', 'frigate', 'cruiser', 'troopTransport', 'suicideBomber', 'planetCracker'] as const
+export const SHIP_TYPES = [
+  'scout',
+  'colonyShip',
+  'frigate',
+  'destroyer',
+  'cruiser',
+  'monitor',
+  'battleship',
+  'troopTransport',
+  'suicideBomber',
+  'planetCracker',
+] as const
 export type ShipType = (typeof SHIP_TYPES)[number]
 
 /** Random events (see events.ts); each has a log entry `log.event.<name>`. */
@@ -55,8 +66,15 @@ export const TECH_IDS = [
   'automatedLabs',
   'hardenedHulls',
   'targetingComputers',
-  'cruiserDesign',
   'planetaryShields',
+  'compositeArmor',
+  'plasmaWeapons',
+  'fieldRepairs',
+  'destroyerDesign',
+  'cruiserDesign',
+  'siegeMonitors',
+  'fleetLogistics',
+  'battleshipDesign',
   'improvedDrives',
   'longRangeSensors',
   'frontierMedicine',

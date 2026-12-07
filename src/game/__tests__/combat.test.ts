@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { BUILDING_OUTPUT } from '../data/buildings'
 import { BASE_DEFENSE, DEFENSE_REGEN, REPAIR_RATE, TROOPS_PER_TRANSPORT } from '../data/combat'
 import { SHIPS } from '../data/ships'
+import { TECH_EFFECTS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
 import { colonyReport } from '../economy'
 import { maxDefense } from '../combat'
 import { isBesieged } from '../state'
-import type { EmpireId, FleetId, GameState, ShipId, ShipType, SystemId } from '../types'
+import type { EmpireId, FleetId, GameState, ShipId, ShipType, SystemId, TechId } from '../types'
 import { edit, homeworld, newGame, run, stepMany } from './helpers'
 
 const DAY = TICKS_PER_DAY
@@ -83,19 +84,58 @@ describe('fleet battles', () => {
     const at = emptySystem(s)
     s = edit(s, (d) => {
       placeFleet(d, d.playerId, at, ['frigate'], 'mine')
-      placeFleet(d, rivalOf(d), at, ['cruiser', 'scout'], 'theirs')
+      // Both light, so the frigate's bonus against heavy ships doesn't apply.
+      placeFleet(d, rivalOf(d), at, ['destroyer', 'scout'], 'theirs')
     })
     s = stepMany(s, DAY)
-    const [cruiser, scout] = s.fleets['theirs' as FleetId].ships
-    const cruiserLoss = SHIPS.cruiser.hull - cruiser.hull
+    const [destroyer, scout] = s.fleets['theirs' as FleetId].ships
+    const destroyerLoss = SHIPS.destroyer.hull - destroyer.hull
     const scoutLoss = SHIPS.scout.hull - scout.hull
-    expect(cruiserLoss / scoutLoss).toBeCloseTo(SHIPS.cruiser.hull / SHIPS.scout.hull)
-    const total = cruiserLoss + scoutLoss
+    expect(destroyerLoss / scoutLoss).toBeCloseTo(SHIPS.destroyer.hull / SHIPS.scout.hull)
+    const total = destroyerLoss + scoutLoss
     expect(total).toBeGreaterThanOrEqual(SHIPS.frigate.attack * 0.8 - 1e-9)
     expect(total).toBeLessThanOrEqual(SHIPS.frigate.attack * 1.2 + 1e-9)
-    // The cruiser shot back at the same time.
+    // The destroyer shot back at the same time.
     expect(s.fleets['mine' as FleetId].ships[0].hull).toBeLessThan(SHIPS.frigate.hull)
     expect(s.battles[at].rounds).toBe(1)
+  })
+
+  it('gives ships their bonus against light ships, heavy ships or planetary defense', () => {
+    /** Damage dealt by one ship of `attacker` to a lone `target` (ship or a colony's defense) in one day. */
+    const dealt = (attacker: ShipType, target: ShipType) => {
+      let s = cleanGame()
+      const at = emptySystem(s)
+      s = edit(s, (d) => {
+        placeFleet(d, d.playerId, at, [attacker], 'mine')
+        const theirs = placeFleet(d, rivalOf(d), at, [target], 'theirs')
+        d.fleets[theirs].ships[0].hull = 1000 // survives the day, whatever hits it
+        d.rng = 7 // the same roll for every pairing
+      })
+      return 1000 - stepMany(s, DAY).fleets['theirs' as FleetId].ships[0].hull
+    }
+    // Against a plain target the destroyer deals its attack; against a light one, double.
+    const plain = dealt('destroyer', 'colonyShip') / SHIPS.destroyer.attack
+    expect(dealt('destroyer', 'scout') / SHIPS.destroyer.attack).toBeCloseTo(plain * SHIPS.destroyer.damageVs.light)
+    expect(dealt('frigate', 'colonyShip') / SHIPS.frigate.attack).toBeCloseTo(plain * SHIPS.frigate.damageVs.heavy)
+    expect(dealt('monitor', 'colonyShip') / SHIPS.monitor.attack).toBeCloseTo(plain * SHIPS.monitor.damageVs.heavy)
+
+    // The monitor breaks planetary defense at triple its attack.
+    const siege = (ship: ShipType) => {
+      let s = cleanGame()
+      const rival = rivalOf(s)
+      const home = s.empires[rival].homeSystemId
+      s = edit(s, (d) => {
+        placeFleet(d, d.playerId, home, [ship], 'mine')
+        // Plenty of defense, so no hit is cut short at 0.
+        Object.values(d.planets).find((p) => p.colony?.owner === rival)!.colony!.defense = 1000
+        d.rng = 7
+      })
+      // Read from the report (the colony's guns end the battle in a round, and its defense
+      // is cut back to its maximum after it).
+      const report = stepMany(s, DAY).battleReports.at(-1)!
+      return report.sides.find((side) => side.empireId === rival)!.defenseLost
+    }
+    expect(siege('monitor') / SHIPS.monitor.attack).toBeCloseTo((siege('cruiser') / SHIPS.cruiser.attack) * SHIPS.monitor.damageVs.planet)
   })
 
   it('fights until one side is gone, deterministically', () => {
@@ -179,6 +219,24 @@ describe('sieges', () => {
     })
     expect(maxDefense(s, homeworld(s))).toBe(BASE_DEFENSE + BUILDING_OUTPUT.defenseBatteryDefense)
     expect(homeworld(stepMany(s, DAY * 4), s.playerId).colony!.defense).toBe(BASE_DEFENSE + 4 * DEFENSE_REGEN)
+  })
+
+  it('repairs damaged ships elsewhere only with Field Repairs, and not in battle', () => {
+    const damaged = (techs: TechId[], enemy: boolean) => {
+      let s = edit(cleanGame(), (d) => {
+        d.empires[d.playerId].techs = techs
+        const at = emptySystem(d)
+        const id = placeFleet(d, d.playerId, at, ['frigate'], 'mine')
+        d.fleets[id].ships[0].hull = 10
+        // An unarmed enemy: the frigate fights it, so it is in battle that day.
+        if (enemy) placeFleet(d, rivalOf(d), at, ['colonyShip', 'colonyShip', 'colonyShip', 'colonyShip'], 'theirs')
+      })
+      s = stepMany(s, DAY)
+      return s.fleets['mine' as FleetId].ships[0].hull
+    }
+    expect(damaged([], false)).toBe(10)
+    expect(damaged(['fieldRepairs'], false)).toBeCloseTo(10 + SHIPS.frigate.hull * TECH_EFFECTS.fieldRepairRate)
+    expect(damaged(['fieldRepairs'], true)).toBe(10)
   })
 
   it('repairs damaged ships at a system with their own Shipyard', () => {

@@ -166,6 +166,14 @@ what they can spend.
   their current defense, so two colonies in one system never fight each other. Unarmed
   fleets alone never start a battle. Each volley is split over its targets in proportion
   to their hull or defense, and all volleys of a day land at the same time.
+- **Counters** (`SHIPS[…].size` and `damageVs` in `data/ships.ts`, `damageAgainst`): every
+  ship is `light` or `heavy`, and its attack is multiplied by `damageVs` against light
+  ships, heavy ships or planetary defense: Frigate ×1.5 vs heavy, Destroyer ×2 vs light,
+  Siege Monitor ×3 vs defense but ×0.5 vs ships. In `battleRound` a side's volley has one
+  random roll and one gun per ship type (`fleetGuns`); the hull-weighted share of each
+  target is the sum of every gun's attack × its multiplier for that target. Colonies' guns
+  are plain. The 2D engine multiplies each shot the same way. The shipyard and the How to play
+  ship table show each ship's class and bonuses (`damageBonuses`).
 - **Defense:** a colony starts at `BASE_DEFENSE` (10). Its maximum is 10 + 20 per staffed
   Defense Battery. It regains 5 per day while no enemy fleet (armed or not) is docked in
   its system.
@@ -206,7 +214,8 @@ default, so 2D is the default):
   - **The fight:** a real-time engine outside the deterministic simulation
     (`src/tactical/engine.ts`, drawn by `draw.ts`, shown by `TacticalBattleView`).
     Ships start in lines, armed ones in front. Each fires every second for 0.6 × its
-    daily attack, with a range of 230 (frigate) or 270 (cruiser) battlefield units,
+    daily attack (times its bonus against the target, see Counters), with a range (`RANGE`)
+    of 230 (frigate) to 300 (battleship) battlefield units,
     and moves at speed × 400 units/s. Unarmed ships keep away from armed enemies, and
     ships without orders engage the nearest enemy.
   - **Controls:** click or drag selects, right-click moves or attacks (touch: see Touch
@@ -257,15 +266,22 @@ default, so 2D is the default):
   (`SHIPS[…].requires`), and the build command checks it.
 - **Special cases:** Long-Range Sensors adds one lane to every sensor range (colonies and
   ships see 2, Scouts 3). Planetary Shields multiplies the whole defense (base and
-  batteries). Hardened Hulls also strengthens ships already built, by scaling their current
-  hull.
+  batteries). Hardened Hulls and Composite Armor also strengthen ships already built, by
+  scaling their current hull; their multipliers stack, as do Targeting Computers' and Plasma
+  Weapons'. Field Repairs repairs 5% a day for fleets stopped outside a Shipyard's system,
+  but not in a system with a battle in progress (`repairShips`). Fleet Logistics lowers
+  ship upkeep (`shipUpkeep`).
+- **Shipbuilding branch** (`SHIPBUILDING_COSTS`, opens after Hardened Hulls,
+  `BRANCH_REQUIRES`): Destroyer Design, Cruiser Design, Siege Monitors, Fleet Logistics,
+  Battleship Design. Military has six tiers (`TIER_COSTS` has six entries; economy and
+  expansion use the first four). Costs per branch are in `BRANCH_COSTS`.
 - **Displays** that show game numbers use the viewing empire's modifiers: the build
   palette's effects, habitability in the planet view, the fleet panel's hull. The How to
   play rules show the base numbers, plus a Research tab listing the tree.
 
 ### Superweapons
 
-A fourth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
+A fifth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
 
 - **The branch** opens after Targeting Computers: Suicide Bombers (300), Planetary Laser
   (500, unlocks the Planet Cracker), Atomic Bomb (800) (`SUPERWEAPON_COSTS`,
@@ -341,7 +357,10 @@ A fourth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
   for the target (only once it has `minAttackShips` warships to escort them), one Colony
   Ship at a time, then warships up to `warships + warshipsPerColony × colonies`, plus one
   per `AI_CREDITS_PER_EXTRA_WARSHIP` (750) credits in hand, as long as it can pay their
-  upkeep.
+  upkeep. Which warship: of the types it can build and afford, the one furthest below its
+  share in `AI_WARSHIP_MIX` (frigate 2, destroyer 2, cruiser 3, monitor 1, battleship 2),
+  so its fleets are mixed; it researches every Military and Shipbuilding tech
+  (`AI_RESEARCH_ORDER`).
 - **Fleets:**
   - Scouts chart the nearest uncharted system. With nothing left to chart, they watch
     known enemy colonies from a neighbouring system, out of reach of planetary guns.
@@ -620,8 +639,11 @@ inline in logic.
   | --------------- | -------------- | ---- | ---- | ------ | ----------------- | ---------- | ------------------------- |
   | Scout           | 20 / 10        | 5    | 10   | 0      | 0.5               | 0.2        | Explores, sees further    |
   | Colony Ship     | 80 / 60        | 15   | 20   | 0      | 0.2               | 0.5        | Founds a colony, consumed |
-  | Frigate         | 40 / 40        | 10   | 40   | 8      | 0.3               | 0.5        | Cheap warship             |
+  | Frigate         | 40 / 40        | 10   | 40   | 8      | 0.3               | 0.5        | Light; ×1.5 vs heavy      |
+  | Destroyer       | 60 / 50        | 12   | 55   | 10     | 0.35              | 0.7        | Light; ×2 vs light (res.) |
   | Cruiser         | 90 / 100       | 20   | 120  | 20     | 0.2               | 1.2        | Heavy warship (research)  |
+  | Siege Monitor   | 80 / 90        | 18   | 100  | 14     | 0.2               | 1          | ×3 vs defense, ×0.5 ships |
+  | Battleship      | 220 / 260      | 35   | 400  | 50     | 0.15              | 3          | Heaviest (research)       |
   | Troop Transport | 50 / 40        | 10   | 30   | 0      | 0.25              | 0.5        | Invades, consumed         |
   | Suicide Bomber  | 60 / 40        | 8    | 10   | 0      | 0.5               | 0.3        | Wipes out enemy ships (3) |
   | Planet Cracker  | 200 / 200      | 30   | 80   | 0      | 0.15              | 2          | Shatters a planet (3)     |
@@ -642,8 +664,10 @@ inline in logic.
   fleet is stopped there and fights.
 - **Simulated** (deterministic, with the seeded RNG): each day of battle, every armed side
   deals its total attack (±20% random) as damage, split across the enemy's ships and
-  planetary defense, weighted by hull. Ships at 0 hull are destroyed. Damaged ships repair
-  10% hull per day in a system with your Shipyard.
+  planetary defense, weighted by hull, times each ship type's bonus against light ships,
+  heavy ships or defense (Scouts, Frigates, Destroyers, Transports and Bombers are light;
+  the rest heavy). Ships at 0 hull are destroyed. Damaged ships repair 10% hull per day in
+  a system with your Shipyard (5% elsewhere with Field Repairs).
 - **In 2D:** by default the player commands their own ship battles and invasions in real
   time (see 2D battles); the options switch them to the simulated rules.
 - **Planetary defense** = 10 base + Defense Batteries. Once it is 0, the planet is
@@ -657,16 +681,20 @@ inline in logic.
 
 - One active research project at a time, with a queue of techs to follow; research points
   accumulate on the project per day.
-- 12 techs in three branches, each tier requiring the previous one in that branch
+- 19 techs in four branches, each tier requiring the previous one in that branch
   (plus the Superweapons branch):
   - **Economy:** Efficient Mining (mines +1 alloy), Orbital Trade (trade hubs +1 credit),
     Arcology Design (Habitat Domes +2 cap), Automated Labs (labs need no workers).
   - **Military:** Hardened Hulls (+20% hull), Targeting Computers (+20% attack),
-    Cruiser Design (unlocks Cruiser), Planetary Shields (+50% planetary defense).
+    Planetary Shields (+50% planetary defense), Composite Armor (+25% hull more), Plasma
+    Weapons (+25% attack more), Field Repairs (5% hull a day anywhere outside battle).
+  - **Shipbuilding** (after Hardened Hulls): Destroyer Design, Cruiser Design, Siege
+    Monitors, Fleet Logistics (−25% ship upkeep), Battleship Design.
   - **Expansion:** Improved Drives (+25% speed), Long-Range Sensors (+1 lane of sight),
     Frontier Medicine (colonies start at population 2, +1% growth), Xenoterraforming
     (barren and ice habitability +0.2).
-- Costs rise by tier: 60, 150, 300, 500 research.
+- Costs rise by tier: 60, 150, 300, 500 (military goes on: 800, 1,200); shipbuilding
+  150, 300, 500, 800, 1,500.
 
 ### Computer rivals
 
@@ -721,7 +749,8 @@ inline in logic.
   dragged onto tiles or picked and then clicked; construction queue; ship build queue if it
   has a Shipyard (both with a ⚡ rush button on their head item); population, jobs,
   defense, morale (tap to list its reasons) and output; ✦ marks buildings with their
-  adjacency bonus. Drag and drop uses `@dnd-kit/core`: the
+  adjacency bonus. On wide screens (`xl`) the view widens and the build palette and
+  shipyard sit side by side, so the ship list fits. Drag and drop uses `@dnd-kit/core`: the
   `DndContext` is in `PlanetView`, palette buttons are `DraggableTool`s, tiles are
   `SurfaceTile` drop targets. A mouse drag starts after 6 px (so a click still picks the
   tool) and a touch drag after a 180 ms hold (so a swipe still scrolls). While dragging,
@@ -733,7 +762,7 @@ inline in logic.
 - **Fleet panel:** ships in the selected fleet, orders, split/merge, invade.
 - **Research panel** (opened from the research counter in the top bar): the current
   project with its progress and days left, and the queue under it (each entry removable),
-  then the four branches as columns of tech cards (researched / researching / queued /
+  then the five branches as columns of tech cards (researched / researching / queued /
   available / locked, with any points already spent). Available and locked cards have a
   Queue button; queued ones show their place and a remove button.
 - **Event log:** timestamped, clickable entries that centre the map on what happened.

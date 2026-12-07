@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { SHIPS } from '../game/data/ships'
+import { damageBonuses, SHIPS } from '../game/data/ships'
 import { SHIP_TYPES, type Empire, type Planet, type ShipType } from '../game/types'
 import { useGameStore } from '../store/gameStore'
 import { SHIP_ICON } from './icons'
@@ -18,6 +18,12 @@ interface Props {
 
 /** Ships queued by one Ctrl-click. */
 const BATCH_SIZE = 5
+
+/** Where the ship list was last scrolled to, kept while the app runs (UI only, never saved). */
+let shipListScroll = 0
+const restoreShipListScroll = (list: HTMLUListElement | null) => {
+  if (list) list.scrollTop = shipListScroll
+}
 
 export default function ShipyardPanel({ planet, empire, working, editable }: Props) {
   const { t } = useTranslation()
@@ -50,7 +56,11 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
       <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.shipyard')}</h3>
       {!working && <p className="mb-2 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-200">{t('planet.shipyardIdle')}</p>}
       {editable && (
-        <ul className="mb-2 grid grid-cols-1 gap-1">
+        <ul
+          ref={restoreShipListScroll}
+          onScroll={(e) => (shipListScroll = e.currentTarget.scrollTop)}
+          className="mb-2 grid max-h-120 grid-cols-1 gap-1 overflow-y-auto"
+        >
           {SHIP_TYPES.map((ship) => {
             const def = SHIPS[ship]
             const locked = def.requires !== null && !empire.techs.includes(def.requires)
@@ -80,6 +90,9 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
                     ) : (
                       <Cost credits={def.credits} alloys={def.alloys} days={def.days} have={empire} />
                     )}
+                    <span className="block truncate text-xs text-slate-400">
+                      {[t(`shipClass.${def.size}`), ...damageBonuses(ship).map(({ target, value }) => t('shipClass.bonus', { value, target: t(`shipClass.target.${target}`) }))].join(' · ')}
+                    </span>
                   </span>
                 </button>
                 <button

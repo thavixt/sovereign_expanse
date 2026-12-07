@@ -14,7 +14,8 @@ import {
   REPAIR_RATE,
   TROOPS_PER_TRANSPORT,
 } from './data/combat'
-import { defenseMultiplier, maxHull, shipAttack } from './modifiers'
+import { SHIPS, type DamageVs, type ShipSize } from './data/ships'
+import { defenseMultiplier, maxHull, modifiersOf, shipAttack } from './modifiers'
 import { colonyReport } from './economy'
 import { Rng } from './rng'
 import { enemyFleetAt, fleetsAt, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
@@ -33,6 +34,7 @@ import type {
   PlanetId,
   ShipCounts,
   ShipId,
+  ShipType,
   SystemId,
 } from './types'
 
@@ -68,12 +70,34 @@ function presenceIn(state: GameState, systemId: SystemId): Map<EmpireId, Presenc
   return new Map([...found].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)))
 }
 
-type Target = { kind: 'ship'; fleetId: FleetId; shipIndex: number; weight: number } | { kind: 'colony'; planetId: PlanetId; weight: number }
+type Target =
+  | { kind: 'ship'; fleetId: FleetId; shipIndex: number; size: ShipSize; weight: number }
+  | { kind: 'colony'; planetId: PlanetId; weight: number }
+
+/** Part of a volley: the attack of one ship type (or of colonies), with its multipliers by target. */
+interface Gun {
+  attack: number
+  damageVs: DamageVs
+}
 
 interface Volley {
   empireId: EmpireId
-  attack: number
+  guns: Gun[]
   targets: Target[]
+}
+
+const COLONY_GUN: DamageVs = { light: 1, heavy: 1, planet: 1 }
+
+/** The guns of some fleets (all of one empire), one per ship type, with its techs. */
+function fleetGuns(state: GameState, fleets: Fleet[]): Gun[] {
+  const attack = new Map<ShipType, number>()
+  for (const f of fleets) {
+    for (const s of f.ships) {
+      const a = shipAttack(s.type, state.empires[f.owner])
+      if (a > 0) attack.set(s.type, (attack.get(s.type) ?? 0) + a)
+    }
+  }
+  return [...attack].map(([type, a]) => ({ attack: a, damageVs: SHIPS[type].damageVs }))
 }
 
 /**
@@ -87,15 +111,17 @@ function volleysIn(state: GameState, presence: Map<EmpireId, Presence>): Volley[
     const enemyColonies: Target[] = []
     for (const [other, theirs] of presence) {
       if (other === empireId) continue
-      for (const f of theirs.fleets) f.ships.forEach((s, i) => enemyShips.push({ kind: 'ship', fleetId: f.id, shipIndex: i, weight: s.hull }))
+      for (const f of theirs.fleets) {
+        f.ships.forEach((s, i) => enemyShips.push({ kind: 'ship', fleetId: f.id, shipIndex: i, size: SHIPS[s.type].size, weight: s.hull }))
+      }
       for (const p of theirs.colonies) if (p.colony!.defense > 0) enemyColonies.push({ kind: 'colony', planetId: p.id, weight: p.colony!.defense })
     }
-    const fromShips = fleetsAttack(state, own.fleets)
-    if (fromShips > 0 && enemyShips.length + enemyColonies.length > 0) {
-      volleys.push({ empireId, attack: fromShips, targets: [...enemyShips, ...enemyColonies] })
+    const guns = fleetGuns(state, own.fleets)
+    if (guns.length > 0 && enemyShips.length + enemyColonies.length > 0) {
+      volleys.push({ empireId, guns, targets: [...enemyShips, ...enemyColonies] })
     }
     const fromColonies = own.colonies.reduce((sum, p) => sum + colonyAttack(p), 0)
-    if (fromColonies > 0 && enemyShips.length > 0) volleys.push({ empireId, attack: fromColonies, targets: enemyShips })
+    if (fromColonies > 0 && enemyShips.length > 0) volleys.push({ empireId, guns: [{ attack: fromColonies, damageVs: COLONY_GUN }], targets: enemyShips })
   }
   return volleys
 }
@@ -243,13 +269,16 @@ function battleRound(
     return { state: blast.state, battle: after, over: volleysIn(blast.state, arena.refresh(blast.state)).length === 0 }
   }
 
-  // Each volley is split over its targets in proportion to their hull / defense.
+  // Each volley is split over its targets in proportion to their hull / defense; each ship
+  // type's part of it is then multiplied by its bonus against that kind of target.
   const shipDamage = new Map<string, number>()
   const colonyDamage = new Map<PlanetId, number>()
   for (const volley of volleys) {
-    const damage = volley.attack * rng.range(1 - DAMAGE_SPREAD, 1 + DAMAGE_SPREAD)
+    const roll = rng.range(1 - DAMAGE_SPREAD, 1 + DAMAGE_SPREAD)
     const total = volley.targets.reduce((sum, t) => sum + t.weight, 0)
     for (const t of volley.targets) {
+      const against = t.kind === 'ship' ? t.size : 'planet'
+      const damage = roll * volley.guns.reduce((sum, g) => sum + g.attack * g.damageVs[against], 0)
       const share = (damage * t.weight) / total
       if (t.kind === 'ship') {
         const key = `${t.fleetId}#${t.shipIndex}`
@@ -457,7 +486,10 @@ function regenerateDefenses(state: GameState): GameState {
   return s
 }
 
-/** Ships docked in a system with one of their empire's Shipyards repair a share of their hull. */
+/**
+ * Ships docked in a system with one of their empire's Shipyards repair a share of their hull.
+ * With Field Repairs, ships stopped anywhere else repair a smaller share, outside battle.
+ */
 function repairShips(state: GameState): GameState {
   let s = state
   for (const fleet of Object.values(state.fleets)) {
@@ -466,13 +498,14 @@ function repairShips(state: GameState): GameState {
       const p = s.planets[pid]
       return p.colony?.owner === fleet.owner && p.surface.some((t) => t.building === 'shipyard')
     })
-    if (!hasShipyard) continue
+    const rate = hasShipyard ? REPAIR_RATE : s.battles[fleet.systemId] ? 0 : modifiersOf(s.empires[fleet.owner]).fieldRepairRate
+    if (rate === 0) continue
     let changed = false
     const ships = fleet.ships.map((ship) => {
       const max = maxHull(ship.type, s.empires[fleet.owner])
       if (ship.hull >= max) return ship
       changed = true
-      return { ...ship, hull: Math.min(max, ship.hull + max * REPAIR_RATE) }
+      return { ...ship, hull: Math.min(max, ship.hull + max * rate) }
     })
     if (changed) s = withFleet(s, { ...fleet, ships })
   }

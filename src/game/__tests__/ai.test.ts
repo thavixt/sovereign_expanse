@@ -4,6 +4,7 @@ import { contextFor } from '../ai/context'
 import { attackRatio } from '../ai/fleets'
 import { TICKS_PER_DAY } from '../data/time'
 import { warshipCap, warshipCount } from '../ai/economy'
+import { isWarship } from '../ai/strength'
 import { deserializeGame, serializeGame } from '../save'
 import { createGame } from '../setup'
 import { step, stepMany } from '../step'
@@ -78,6 +79,18 @@ describe('computer rivals', () => {
     const cap = warshipCap(withCredits(0))
     expect(warshipCap(withCredits(AI_CREDITS_PER_EXTRA_WARSHIP * 2))).toBe(cap + 2)
     expect(warshipCap(withCredits(AI_CREDITS_PER_EXTRA_WARSHIP * 1000))).toBe(cap + 1000)
+  })
+
+  it('build a mix of the warships they can build', () => {
+    let s = createGame(options({ seed: 'ai-mix' }))
+    const id = rival(s)
+    s = {
+      ...s,
+      empires: { ...s.empires, [id]: { ...s.empires[id], techs: ['hardenedHulls', 'destroyerDesign', 'cruiserDesign'], credits: 5000, alloys: 5000 } },
+    }
+    s = stepMany(s, 120 * DAY)
+    const types = new Set(Object.values(s.fleets).filter((f) => f.owner === id).flatMap((f) => f.ships.map((sh) => sh.type)))
+    expect([...types].filter(isWarship).sort()).toEqual(['cruiser', 'destroyer', 'frigate'])
   })
 
   it('play the same game from the same seed', () => {

@@ -2,7 +2,7 @@
 // that runs in the UI, outside the game's deterministic simulation: the player gives orders,
 // the computer steers everyone else, and the final hull of each ship goes back to the game
 // as a 'resolveBattle' command. For speed it updates its own objects in place.
-import { SHIPS } from '../game/data/ships'
+import { damageAgainst, SHIPS } from '../game/data/ships'
 import { maxHull, shipAttack, shipSpeed } from '../game/modifiers'
 import { fleetsAt } from '../game/state'
 import type { EmpireId, GameState, ShipId, ShipType, SystemId } from '../game/types'
@@ -17,13 +17,24 @@ const FIRE_INTERVAL = 1
 /** Damage per shot, as a share of the ship's daily attack in the simulated battles. */
 const DAMAGE_PER_SHOT = 0.6
 /** Weapon range by ship type (unarmed ships have none). */
-const RANGE: Partial<Record<ShipType, number>> = { frigate: 230, cruiser: 270 }
+const RANGE: Partial<Record<ShipType, number>> = { frigate: 230, destroyer: 240, cruiser: 270, monitor: 250, battleship: 300 }
 /** Unarmed ships keep at least this far from armed enemies. */
 const FLEE_DISTANCE = 320
 /** Ships closer than this push each other apart. */
 const SPACING = 26
 /** Size of each ship type on screen (radius). */
-export const SHIP_SIZE: Record<ShipType, number> = { scout: 8, colonyShip: 12, frigate: 11, cruiser: 16, troopTransport: 11, suicideBomber: 8, planetCracker: 18 }
+export const SHIP_SIZE: Record<ShipType, number> = {
+  scout: 8,
+  colonyShip: 12,
+  frigate: 11,
+  destroyer: 12,
+  cruiser: 16,
+  monitor: 16,
+  battleship: 21,
+  troopTransport: 11,
+  suicideBomber: 8,
+  planetCracker: 18,
+}
 
 export type Order = { kind: 'move'; x: number; y: number } | { kind: 'hold'; x: number; y: number } | { kind: 'attack'; target: ShipId }
 
@@ -37,7 +48,7 @@ export interface Unit {
   heading: number
   hull: number
   maxHull: number
-  /** Damage per shot. */
+  /** Damage per shot, before its bonus against the target's size (SHIPS[…].damageVs). */
   damage: number
   range: number
   speed: number
@@ -185,7 +196,7 @@ export function updateBattle(battle: TacticalBattle, dt: number): void {
     if (isArmed(unit) && unit.cooldown <= 0) {
       const inRange = target && dist(unit, target) <= unit.range ? target : nearestInRange(battle, unit)
       if (inRange) {
-        inRange.hull -= unit.damage
+        inRange.hull -= unit.damage * damageAgainst(unit.type, inRange.type)
         battle.shots.push({ x1: unit.x, y1: unit.y, x2: inRange.x, y2: inRange.y, owner: unit.owner, age: 0 })
         unit.cooldown = FIRE_INTERVAL
       }

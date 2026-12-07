@@ -9,7 +9,7 @@ import { countLimitedShip, shipLimitReached } from './superweapons'
 import { Rng } from './rng'
 import { routeTo } from './movement'
 import { addFleet, coloniesOf, hostileArmedFleetAt, isBesieged, logEvent, newShips, withFleet, withPlanet } from './state'
-import { modifiersOf, type Modifiers } from './modifiers'
+import { modifiersOf, shipUpkeep, type Modifiers } from './modifiers'
 import { addResearch } from './research'
 import type { BuildingType, Colony, Empire, EmpireId, FleetId, GameState, Planet, PlanetId, PlanetType, RushQueue } from './types'
 
@@ -209,7 +209,7 @@ export function empireReport(state: GameState, empireId: EmpireId, idled: IdledB
     report.buildingUpkeep += c.upkeep
   }
   for (const fleet of Object.values(state.fleets)) {
-    if (fleet.owner === empireId) for (const ship of fleet.ships) report.shipUpkeep += SHIPS[ship.type].upkeep
+    if (fleet.owner === empireId) for (const ship of fleet.ships) report.shipUpkeep += shipUpkeep(ship.type, state.empires[empireId])
   }
   report.administration = administrationCost(coloniesOf(state, empireId).length)
   report.credits = report.tax + report.production.credits - report.buildingUpkeep - report.shipUpkeep - report.administration

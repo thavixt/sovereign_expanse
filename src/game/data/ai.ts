@@ -1,4 +1,4 @@
-import type { Difficulty, TechId } from '../types'
+import type { Difficulty, ShipType, TechId } from '../types'
 
 /** Each AI empire makes its decisions every this many game days (each on its own day of the cycle). */
 export const AI_TURN_DAYS = 5
@@ -79,11 +79,24 @@ export const AI_RESEARCH_ORDER: readonly TechId[] = [
   'improvedDrives',
   'orbitalTrade',
   'targetingComputers',
+  'destroyerDesign',
   'longRangeSensors',
   'cruiserDesign',
   'arcologyDesign',
   'frontierMedicine',
   'planetaryShields',
+  'siegeMonitors',
+  'compositeArmor',
   'automatedLabs',
+  'fleetLogistics',
+  'plasmaWeapons',
   'xenoterraforming',
+  'battleshipDesign',
+  'fieldRepairs',
 ]
+
+/**
+ * The fleet it aims for, as shares by warship type (among the ones it can build): it builds
+ * whichever type is furthest below its share, so its fleets mix escorts, line ships and siege ships.
+ */
+export const AI_WARSHIP_MIX: Partial<Record<ShipType, number>> = { frigate: 2, destroyer: 2, cruiser: 3, monitor: 1, battleship: 2 }

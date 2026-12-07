@@ -1,7 +1,7 @@
 {
   "app": {
     "title": "Sovereign Expanse",
-    "tagline": "Chart the stars - settle new worlds - rule the expanse!"
+    "tagline": "Chart the stars - vanquish your enemies - rule the expanse!"
   },
   "start": {
     "newGame": "New game",
@@ -219,10 +219,23 @@
     "scout": "Scout",
     "colonyShip": "Colony Ship",
     "frigate": "Frigate",
+    "destroyer": "Destroyer",
     "cruiser": "Cruiser",
+    "monitor": "Siege Monitor",
+    "battleship": "Battleship",
     "troopTransport": "Troop Transport",
     "suicideBomber": "Suicide Bomber",
     "planetCracker": "Planet Cracker"
+  },
+  "shipClass": {
+    "light": "Light",
+    "heavy": "Heavy",
+    "bonus": "×{{value}} vs {{target}}",
+    "target": {
+      "light": "light ships",
+      "heavy": "heavy ships",
+      "planet": "defense"
+    }
   },
   "tech": {
     "efficientMining": "Efficient Mining",
@@ -231,8 +244,15 @@
     "automatedLabs": "Automated Labs",
     "hardenedHulls": "Hardened Hulls",
     "targetingComputers": "Targeting Computers",
-    "cruiserDesign": "Cruiser Design",
     "planetaryShields": "Planetary Shields",
+    "compositeArmor": "Composite Armor",
+    "plasmaWeapons": "Plasma Weapons",
+    "fieldRepairs": "Field Repairs",
+    "destroyerDesign": "Destroyer Design",
+    "cruiserDesign": "Cruiser Design",
+    "siegeMonitors": "Siege Monitors",
+    "fleetLogistics": "Fleet Logistics",
+    "battleshipDesign": "Battleship Design",
     "improvedDrives": "Improved Drives",
     "longRangeSensors": "Long-Range Sensors",
     "frontierMedicine": "Frontier Medicine",
@@ -493,6 +513,7 @@
       "tableAttack": "Attack",
       "tableSpeed": "Lanes/day",
       "tableUpkeep": "Upkeep",
+      "tableClass": "Class",
       "needs": "needs {{tech}}"
     },
     "combat": {
@@ -504,8 +525,10 @@
       "siege": "A colony whose defense is down to 0 with an enemy fleet in orbit is besieged: it produces nothing, doesn’t grow and doesn’t build.",
       "invadeTitle": "Invasion",
       "invade": "Bring Troop Transports to a besieged enemy colony and choose Invade. Each transport lands {{troops}} troops. If the troops outnumber the population, the colony is yours, with its buildings and half its people. The invaders lose one troop per defender, so the bigger their edge, the more survive: every {{troops}} survivors crew one of the transports again, which stays with the fleet. If the defenders hold, the troops and their transports are lost, though the fighting still costs the defenders population. With the Simulated ground battles option off, you fight each invasion yourself on the planet’s surface: one tank lands per transport, the population turns out as militia, and defenders fighting from cover hit hard, so bring more troops than they have.",
+      "countersTitle": "Fleet composition",
+      "counters": "Every ship is light or heavy (see the ship table under Fleets). Some ships hit one kind of target harder: Frigates deal ×{{frigate}} damage to heavy ships, Destroyers ×{{destroyer}} to light ships, and Siege Monitors ×{{monitor}} to planetary defense but only ×{{monitorShips}} to ships. A mixed fleet has an answer to whatever it meets. The same holds in 2D battles.",
       "repairTitle": "Repairs",
-      "repair": "Damaged ships repair {{rate}}% of their hull a day in a system with one of your Shipyards.",
+      "repair": "Damaged ships repair {{rate}}% of their hull a day in a system with one of your Shipyards. With Field Repairs, ships stopped anywhere else repair {{field}}% a day while not in battle.",
       "endTitle": "Knocking empires out",
       "end": "An empire that loses its last colony is out of the game, and its remaining fleets disband."
     },
@@ -532,14 +555,16 @@
       "researchHow": "R, or the research counter in the top bar"
     },
     "research": {
-      "intro": "Open the Research panel from the research counter in the top bar and pick one technology to work on. Your labs’ daily points go into it until it is done; then pick the next one. The first three branches have four tiers each, and a tier can only be researched after the one before it. You can also queue techs: when the current one is done, the next in the queue starts on its own, and queueing a tech that needs others queues those first. Points already put into a tech are kept if you switch to another, but points made while no project is selected are lost. The game pauses when a project is done.",
+      "intro": "Open the Research panel from the research counter in the top bar and pick one technology to work on. Your labs’ daily points go into it until it is done; then pick the next one. Economy and Expansion have four tiers each and Military six, and a tier can only be researched after the one before it. You can also queue techs: when the current one is done, the next in the queue starts on its own, and queueing a tech that needs others queues those first. Points already put into a tech are kept if you switch to another, but points made while no project is selected are lost. The game pauses when a project is done.",
       "costs": "Costs by tier: {{costs}} research.",
+      "shipbuilding": "The Shipbuilding branch opens once {{requires}} is researched. It unlocks new warships, and its five techs cost {{costs}}.",
       "superweapons": "The Superweapons branch opens once {{requires}} is researched, and its three techs cost {{costs}}. Each superweapon can be used only a few times per game: at most {{bombers}} Suicide Bombers and {{crackers}} Planet Crackers can be ordered, and the Atomic Bomb tech gives {{bombs}} bombs. A Suicide Bomber goes off when its fleet fights enemy ships, destroying all of them and itself (such battles are always simulated). A Planet Cracker in a planet’s system can shatter it. A bomb can be dropped from the Research panel on any enemy colony you know of. Bombed and shattered planets can never be settled again."
     }
   },
   "researchBranch": {
     "economy": "Economy",
     "military": "Military",
+    "shipbuilding": "Shipbuilding",
     "expansion": "Expansion",
     "superweapons": "Superweapons"
   },
@@ -550,8 +575,15 @@
     "automatedLabs": "Research Labs need no workers.",
     "hardenedHulls": "Ships have +{{value}}% hull, including the ones you already have.",
     "targetingComputers": "Ships deal +{{value}}% damage.",
-    "cruiserDesign": "Unlocks the Cruiser, a heavy warship.",
     "planetaryShields": "Colonies have +{{value}}% planetary defense.",
+    "compositeArmor": "Ships have another +{{value}}% hull, including the ones you already have.",
+    "plasmaWeapons": "Ships deal another +{{value}}% damage.",
+    "fieldRepairs": "Ships stopped anywhere outside a battle repair {{value}}% of their hull a day (at your Shipyards they still repair faster).",
+    "destroyerDesign": "Unlocks the Destroyer, a fast escort that deals double damage to light ships.",
+    "cruiserDesign": "Unlocks the Cruiser, a heavy warship.",
+    "siegeMonitors": "Unlocks the Siege Monitor: triple damage to planetary defense, half damage to ships.",
+    "fleetLogistics": "Ships cost {{value}}% less upkeep.",
+    "battleshipDesign": "Unlocks the Battleship, the heaviest warship.",
     "improvedDrives": "Fleets move {{value}}% faster.",
     "longRangeSensors": "Colonies and ships see {{value}} lane further.",
     "frontierMedicine": "New colonies start with {{value}} million people, and colonies grow {{growth}}% a day faster.",

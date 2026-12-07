@@ -4,11 +4,11 @@ import { BASE_DEFENSE } from '../data/combat'
 import { GROWTH_RATE } from '../data/economy'
 import { HABITABILITY } from '../data/planets'
 import { SHIPS } from '../data/ships'
-import { TECH_EFFECTS, TECH_TREE, TECHS, TIER_COSTS } from '../data/techs'
+import { SHIPBUILDING_COSTS, TECH_EFFECTS, TECH_TREE, TECHS, TIER_COSTS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
 import { maxDefense } from '../combat'
 import { colonyReport, empireReport, habitabilityFor, housingOf, moraleOutput } from '../economy'
-import { maxHull, modifiersOf, shipAttack, shipSpeed } from '../modifiers'
+import { maxHull, modifiersOf, shipAttack, shipSpeed, shipUpkeep } from '../modifiers'
 import { fleetSpeed } from '../movement'
 import { deserializeGame, serializeGame } from '../save'
 import { TECH_IDS, type GameState, type PlanetId, type ShipId, type TechId } from '../types'
@@ -32,15 +32,20 @@ const withLabs = (s: GameState, count: number) =>
   })
 
 describe('tech tree', () => {
-  it('has 12 techs in three branches of four tiers, each needing the one before', () => {
+  it('has economy and expansion at four tiers, military at six, and shipbuilding after Hardened Hulls', () => {
     expect(Object.keys(TECHS).sort()).toEqual([...TECH_IDS].sort())
-    for (const branch of ['economy', 'military', 'expansion'] as const) {
+    for (const [branch, tiers] of [['economy', 4], ['military', 6], ['expansion', 4]] as const) {
       const ids = TECH_TREE[branch]
-      expect(ids).toHaveLength(4)
+      expect(ids).toHaveLength(tiers)
       ids.forEach((id, i) => {
         expect(TECHS[id]).toMatchObject({ tier: i + 1, cost: TIER_COSTS[i], requires: i === 0 ? null : ids[i - 1] })
       })
     }
+    TECH_TREE.shipbuilding.forEach((id, i) => {
+      expect(TECHS[id]).toMatchObject({ cost: SHIPBUILDING_COSTS[i], requires: i === 0 ? 'hardenedHulls' : TECH_TREE.shipbuilding[i - 1] })
+    })
+    // Every ship that needs research names a tech in the tree.
+    for (const ship of Object.values(SHIPS)) if (ship.requires) expect(TECHS[ship.requires]).toBeDefined()
   })
 })
 
@@ -145,6 +150,45 @@ describe('tech effects', () => {
     expect(shipAttack('frigate', player)).toBeCloseTo(SHIPS.frigate.attack * TECH_EFFECTS.attackMultiplier)
     expect(shipSpeed('scout', player)).toBeCloseTo(SHIPS.scout.speed * TECH_EFFECTS.speedMultiplier)
     expect(fleetSpeed(playerFleets(s)[0], player)).toBeCloseTo(SHIPS.scout.speed * TECH_EFFECTS.speedMultiplier)
+  })
+
+  it('Composite Armor and Plasma Weapons stack on Hardened Hulls and Targeting Computers', () => {
+    let s = withTechs(base, ['hardenedHulls', 'targetingComputers', 'plasmaWeapons'])
+    const scout = playerFleets(s)[0]
+    s = edit(s, (d) => {
+      d.empires[d.playerId].researching = 'compositeArmor'
+      d.empires[d.playerId].researchProgress = { compositeArmor: TECHS.compositeArmor.cost }
+      d.fleets[scout.id].ships[0].hull = 5
+      d.fleets[scout.id].systemId = d.systems[scout.systemId].neighbours[0]
+    })
+    s = withLabs(s, 1)
+    s = stepMany(s, DAY)
+    const player = s.empires[s.playerId]
+    expect(player.techs).toContain('compositeArmor')
+    expect(s.fleets[scout.id].ships[0].hull).toBeCloseTo(5 * TECH_EFFECTS.armorMultiplier)
+    expect(maxHull('cruiser', player)).toBeCloseTo(SHIPS.cruiser.hull * TECH_EFFECTS.hullMultiplier * TECH_EFFECTS.armorMultiplier)
+    expect(shipAttack('cruiser', player)).toBeCloseTo(SHIPS.cruiser.attack * TECH_EFFECTS.attackMultiplier * TECH_EFFECTS.plasmaMultiplier)
+  })
+
+  it('Fleet Logistics lowers ship upkeep', () => {
+    const s = withTechs(base, ['fleetLogistics'])
+    expect(shipUpkeep('battleship', s.empires[s.playerId])).toBeCloseTo(SHIPS.battleship.upkeep * TECH_EFFECTS.shipUpkeepMultiplier)
+    // The starting scout's upkeep, in the empire's daily credits.
+    expect(empireReport(s, s.playerId).shipUpkeep).toBeCloseTo(SHIPS.scout.upkeep * TECH_EFFECTS.shipUpkeepMultiplier)
+  })
+
+  it('the Shipbuilding techs unlock their ships', () => {
+    const planetId = homeworld(base).id
+    const rich = edit(base, (d) => {
+      d.empires[d.playerId].credits = 1000
+      d.empires[d.playerId].alloys = 1000
+    })
+    const unlocks = { destroyerDesign: 'destroyer', siegeMonitors: 'monitor', battleshipDesign: 'battleship' } as const
+    for (const [tech, ship] of Object.entries(unlocks) as [TechId, (typeof unlocks)[keyof typeof unlocks]][]) {
+      const cmd = { type: 'buildShip', empireId: base.playerId, planetId, ship } as const
+      expect(() => run(rich, cmd)).toThrow(/needsTech/)
+      expect(run(withTechs(rich, [tech]), cmd).planets[planetId].colony!.shipQueue[0].ship).toBe(ship)
+    }
   })
 
   it('Cruiser Design unlocks the Cruiser', () => {

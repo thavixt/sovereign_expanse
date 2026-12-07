@@ -16,11 +16,13 @@ import {
   AI_SHIP_QUEUE_RICH,
   AI_SHIPYARDS,
   AI_SHIPYARDS_RICH,
+  AI_WARSHIP_MIX,
 } from '../data/ai'
 import { ADJACENCY, BUILDINGS } from '../data/buildings'
 import { TROOPS_PER_TRANSPORT, DEFENDERS_PER_POP } from '../data/combat'
 import { SHIPS } from '../data/ships'
 import { colonyReport, empireReport, neighbourTiles, rushCost } from '../economy'
+import { hasTech, shipUpkeep } from '../modifiers'
 import { researchBlocker } from '../research'
 import type { BuildingType, GameState, Planet, ShipType } from '../types'
 import { act, colonyTargets, contextFor, frontier, type AiContext } from './context'
@@ -116,6 +118,22 @@ export const warshipCap = (ctx: AiContext): number => {
   return a.warships + a.warshipsPerColony * ctx.colonies.length + extra
 }
 
+/**
+ * The warship to build next: of the types it can build and afford, the one furthest below its
+ * share of the fleet (AI_WARSHIP_MIX). Frigates, which need no research, are the fallback.
+ */
+function chooseWarship(ctx: AiContext, counts: Partial<Record<ShipType, number>>): ShipType {
+  const types = (Object.keys(AI_WARSHIP_MIX) as ShipType[]).filter((type) => {
+    const tech = SHIPS[type].requires
+    return (!tech || hasTech(ctx.empire, tech)) && canAfford(ctx, SHIPS[type])
+  })
+  const total = types.reduce((n, type) => n + (counts[type] ?? 0), 0)
+  const weights = types.reduce((n, type) => n + AI_WARSHIP_MIX[type]!, 0)
+  // How far below its share each type is (ties: the order of AI_WARSHIP_MIX).
+  const gap = (type: ShipType) => (AI_WARSHIP_MIX[type]! / weights) * (total + 1) - (counts[type] ?? 0)
+  return types.reduce<ShipType | null>((best, type) => (best === null || gap(type) > gap(best) ? type : best), null) ?? 'frigate'
+}
+
 /** What a shipyard with an empty queue should build next, or null. */
 function chooseShip(ctx: AiContext): ShipType | null {
   const { state, empire } = ctx
@@ -124,10 +142,10 @@ function chooseShip(ctx: AiContext): ShipType | null {
     if (fleet.owner === empire.id) for (const ship of fleet.ships) counts[ship.type] = (counts[ship.type] ?? 0) + 1
   }
   for (const p of ctx.colonies) for (const o of state.planets[p.id].colony!.shipQueue) counts[o.ship] = (counts[o.ship] ?? 0) + 1
-  const warships = (counts.frigate ?? 0) + (counts.cruiser ?? 0)
+  const warships = (Object.keys(counts) as ShipType[]).reduce((n, type) => n + (isWarship(type) ? counts[type]! : 0), 0)
   const income = empireReport(state, empire.id).credits
-  const warship: ShipType = researchBlocker(empire, 'cruiserDesign') === 'techResearched' && canAfford(ctx, SHIPS.cruiser) ? 'cruiser' : 'frigate'
-  const canPayUpkeep = income - SHIPS[warship].upkeep >= AI_MIN_INCOME / 2
+  const warship = chooseWarship(ctx, counts)
+  const canPayUpkeep = income - shipUpkeep(warship, empire) >= AI_MIN_INCOME / 2
 
   if (ctx.threatened.size > 0 && warships < warshipCap(ctx) && canPayUpkeep) return warship
   if ((counts.scout ?? 0) < AI_SCOUTS && frontier(ctx).length > 0) return 'scout'

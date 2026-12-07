@@ -114,7 +114,7 @@ export default function ResearchPanel() {
           </div>
         </section>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 md:grid-cols-3 xl:grid-cols-5">
           {TECH_BRANCHES.map((branch) => (
             <section key={branch} aria-labelledby={`branch-${branch}`}>
               <h3 id={`branch-${branch}`} className="mb-2 text-sm font-semibold text-violet-300">

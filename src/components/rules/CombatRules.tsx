@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { BUILDING_OUTPUT } from '../../game/data/buildings'
 import { BASE_DEFENSE, DAMAGE_SPREAD, DEFENSE_REGEN, REPAIR_RATE, TROOPS_PER_TRANSPORT } from '../../game/data/combat'
+import { SHIPS } from '../../game/data/ships'
+import { TECH_EFFECTS } from '../../game/data/techs'
 import RulesSection from './RulesSection'
 
 export default function CombatRules() {
@@ -19,8 +21,18 @@ export default function CombatRules() {
       <RulesSection title={t('rules.combat.invadeTitle')}>
         <p>{t('rules.combat.invade', { troops: TROOPS_PER_TRANSPORT })}</p>
       </RulesSection>
+      <RulesSection title={t('rules.combat.countersTitle')}>
+        <p>
+          {t('rules.combat.counters', {
+            frigate: SHIPS.frigate.damageVs.heavy,
+            destroyer: SHIPS.destroyer.damageVs.light,
+            monitor: SHIPS.monitor.damageVs.planet,
+            monitorShips: SHIPS.monitor.damageVs.light,
+          })}
+        </p>
+      </RulesSection>
       <RulesSection title={t('rules.combat.repairTitle')}>
-        <p>{t('rules.combat.repair', { rate: Math.round(REPAIR_RATE * 100) })}</p>
+        <p>{t('rules.combat.repair', { rate: Math.round(REPAIR_RATE * 100), field: Math.round(TECH_EFFECTS.fieldRepairRate * 100) })}</p>
       </RulesSection>
       <RulesSection title={t('rules.combat.endTitle')}>
         <p>{t('rules.combat.end')}</p>

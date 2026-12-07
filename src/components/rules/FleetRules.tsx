@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { COLONY_START_POPULATION } from '../../game/data/economy'
 import { SENSOR_RANGE } from '../../game/data/empires'
-import { SHIPS } from '../../game/data/ships'
+import { damageBonuses, SHIPS } from '../../game/data/ships'
 import { SHIP_TYPES } from '../../game/types'
 import { SHIP_ICON } from '../icons'
 import Cost from '../ui/Cost'
@@ -34,6 +34,7 @@ export default function FleetRules() {
               <th className={th}>{t('rules.fleets.tableAttack')}</th>
               <th className={th}>{t('rules.fleets.tableSpeed')}</th>
               <th className={th}>{t('rules.fleets.tableUpkeep')}</th>
+              <th className={th}>{t('rules.fleets.tableClass')}</th>
             </tr>
           </thead>
           <tbody>
@@ -52,6 +53,14 @@ export default function FleetRules() {
                   <td className={td}>{ship.attack}</td>
                   <td className={td}>{ship.speed}</td>
                   <td className={td}>{ship.upkeep}</td>
+                  <td className="py-1.5 pr-3 whitespace-nowrap">
+                    {t(`shipClass.${ship.size}`)}
+                    {damageBonuses(type).map(({ target, value }) => (
+                      <span key={target} className="block text-xs text-slate-400">
+                        {t('shipClass.bonus', { value, target: t(`shipClass.target.${target}`) })}
+                      </span>
+                    ))}
+                  </td>
                 </tr>
               )
             })}

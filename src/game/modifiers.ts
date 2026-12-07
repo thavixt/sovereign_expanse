@@ -16,6 +16,9 @@ export interface Modifiers {
   hullMultiplier: number
   attackMultiplier: number
   defenseMultiplier: number
+  /** Share of max hull repaired per day when stopped outside battle, away from a Shipyard (0: none). */
+  fieldRepairRate: number
+  shipUpkeepMultiplier: number
   speedMultiplier: number
   sensorBonus: number
   colonyStartPopulation: number
@@ -33,9 +36,11 @@ export function modifiersOf(empire: HasTechs): Modifiers {
     tradeBonus: has('orbitalTrade') ? e.tradeBonus : 0,
     domeBonus: has('arcologyDesign') ? e.domeBonus : 0,
     labsNeedWorkers: !has('automatedLabs'),
-    hullMultiplier: has('hardenedHulls') ? e.hullMultiplier : 1,
-    attackMultiplier: has('targetingComputers') ? e.attackMultiplier : 1,
+    hullMultiplier: (has('hardenedHulls') ? e.hullMultiplier : 1) * (has('compositeArmor') ? e.armorMultiplier : 1),
+    attackMultiplier: (has('targetingComputers') ? e.attackMultiplier : 1) * (has('plasmaWeapons') ? e.plasmaMultiplier : 1),
     defenseMultiplier: has('planetaryShields') ? e.defenseMultiplier : 1,
+    fieldRepairRate: has('fieldRepairs') ? e.fieldRepairRate : 0,
+    shipUpkeepMultiplier: has('fleetLogistics') ? e.shipUpkeepMultiplier : 1,
     speedMultiplier: has('improvedDrives') ? e.speedMultiplier : 1,
     sensorBonus: has('longRangeSensors') ? e.sensorBonus : 0,
     colonyStartPopulation: has('frontierMedicine') ? e.colonyStartPopulation : COLONY_START_POPULATION,
@@ -44,11 +49,14 @@ export function modifiersOf(empire: HasTechs): Modifiers {
   }
 }
 
-/** A ship's full hull for its empire (Hardened Hulls). */
+/** A ship's full hull for its empire (Hardened Hulls, Composite Armor). */
 export const maxHull = (type: ShipType, empire: HasTechs): number => SHIPS[type].hull * modifiersOf(empire).hullMultiplier
 
-/** A ship's daily attack for its empire (Targeting Computers). */
+/** A ship's daily attack for its empire (Targeting Computers, Plasma Weapons). */
 export const shipAttack = (type: ShipType, empire: HasTechs): number => SHIPS[type].attack * modifiersOf(empire).attackMultiplier
+
+/** A ship's daily upkeep in credits for its empire (Fleet Logistics). */
+export const shipUpkeep = (type: ShipType, empire: HasTechs): number => SHIPS[type].upkeep * modifiersOf(empire).shipUpkeepMultiplier
 
 /** Lanes per day of one ship type for its empire (Improved Drives). */
 export const shipSpeed = (type: ShipType, empire: HasTechs): number => SHIPS[type].speed * modifiersOf(empire).speedMultiplier

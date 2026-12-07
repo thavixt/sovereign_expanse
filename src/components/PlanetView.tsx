@@ -81,7 +81,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
         aria-modal="true"
         aria-labelledby="planet-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-full w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-200 shadow-2xl"
+        className="max-h-full w-full max-w-4xl xl:max-w-6xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-200 shadow-2xl"
       >
         <header className="mb-4 flex items-start gap-3">
           <span className="mt-1 size-6 shrink-0 rounded-full" style={{ backgroundColor: cssColor(PLANET_COLORS[planet.type]) }} />
@@ -117,7 +117,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
           {planet.surface.length === 0 ? (
             <p className="rounded-lg bg-slate-800/60 p-6 text-center text-sm text-slate-400">{planet.ruin === 'shattered' ? t('ruin.shatteredHint') : t('planet.noSurface')}</p>
           ) : (
-            <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_41rem]">
               <div className="space-y-4">
                 <SurfaceGrid
                   planet={planet}
@@ -203,7 +203,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
               </div>
 
               {colony && owner && (
-                <div className="space-y-5">
+                <div className="space-y-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-5 xl:space-y-0">
                   {mine ? (
                     <section>
                       <h3 className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('planet.build')}</h3>
