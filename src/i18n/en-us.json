@@ -619,6 +619,8 @@
       "closeHow": "Esc",
       "events": "Event log",
       "eventsHow": "E, or the Events button, bottom left; click an event to go there",
+      "fleets": "Fleet list",
+      "fleetsHow": "L, or Fleets in the top bar; click a fleet to select it and centre the map on it",
       "speed": "Set the speed",
       "speedHow": "0 pause, 1 / 2 / 4 for 1×, 2× or 4× (or the buttons in the top bar)",
       "research": "Research panel",
@@ -725,6 +727,15 @@
   },
   "pirates": {
     "name": "Pirates"
+  },
+  "fleetList": {
+    "title": "Fleets",
+    "open": "Your fleets (L)",
+    "heading": "Your fleets ({{count}})",
+    "close": "Close the fleet list",
+    "none": "You have no fleets.",
+    "inBattle": "In battle at {{system}}",
+    "hullPercent": "Hull {{percent}}%"
   },
   "diplomacy": {
     "title": "Diplomacy",

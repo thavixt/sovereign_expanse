@@ -34,7 +34,7 @@ text from any published game.
   sharp graphics, simulated or 2D battles), auto-pause, 2D fleet battles and 2D ground
   battles you command yourself, touch controls, and the screen kept on on tablets.
 - **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
-  system panel, fleet panel, planet view, research panel, diplomacy panel, event log, battle report, atomic
+  system panel, fleet panel, fleet list, planet view, research panel, diplomacy panel, event log, battle report, atomic
   bomb targeting, random event dialog, notices for rejected orders, options and the end
   screen.
 
@@ -932,7 +932,8 @@ inline in logic.
   day's credits come from and go: `CreditsBreakdown`), alloys, research
   per day and the current project, speed controls (pause, 1×, 2×, 4×), Options, Main menu
   (and Results after the game ends). Keys (in `GameScreen`): Space pauses or resumes at the
-  last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, T the diplomacy panel (with diplomacy on), F
+  last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, T the diplomacy panel (with diplomacy on), L the
+  fleet list, F
   sends the selected fleet to the system under the mouse pointer (or else the open system
   panel's; `sendSelectedFleet`, fed by the map's `onHover`), P opens or closes the planet of
   the selected system or fleet (`togglePlanet`), E opens or closes the event log, Esc
@@ -955,6 +956,11 @@ inline in logic.
   (`pointerWithin`), and the dragged label follows the pointer (`followPointer` in
   `dragPointer.ts`): centred on a mouse, just above a finger so it isn't hidden.
 - **Fleet panel:** ships in the selected fleet, orders, split/merge, invade, patrol.
+- **Fleet list** (`FleetList`; L, or Fleets in the top bar; `fleetListOpen` in the store):
+  the player's fleets in creation order, top left above the event log: each one's name,
+  where it is and what it does (stopped, in battle, en route with days left, patrolling),
+  its ships by type as icons with counts (the name on hover), and its hull when damaged.
+  Clicking one selects it and centres the map on it.
 - **Research panel** (opened from the research counter in the top bar): the current
   project with its progress and days left, and the queue under it (each entry removable),
   then the five branches as columns of tech cards (researched / researching / queued /
@@ -1073,7 +1079,7 @@ src/
                            // PlanetView (SurfaceGrid + SurfaceTile, BuildPalette + DraggableTool, ShipyardPanel,
                            // ShipQueue, RallyPointPicker; CompactQueue for both queues, under the grid;
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
-                           // Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
+                           // FleetList, Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, PatrolPickBanner, MerchantOfferCard, icons.ts, ui/, rules/ (How to play),
                            // DiplomacyPanel, ProposalDialog, RelationBadge, research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
                            // GroundBattleView)

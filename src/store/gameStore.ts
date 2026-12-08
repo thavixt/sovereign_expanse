@@ -43,6 +43,8 @@ export interface GameStore {
   researchOpen: boolean
   /** The diplomacy panel is open. */
   diplomacyOpen: boolean
+  /** The list of the player's fleets is shown. */
+  fleetListOpen: boolean
   /** The Options dialog is open. */
   optionsOpen: boolean
   /** The atomic bomb targeting dialog is open. */
@@ -91,6 +93,7 @@ export interface GameStore {
   setEndScreenOpen: (open: boolean) => void
   setResearchOpen: (open: boolean) => void
   setDiplomacyOpen: (open: boolean) => void
+  setFleetListOpen: (open: boolean) => void
   setOptionsOpen: (open: boolean) => void
   setBombTargetingOpen: (open: boolean) => void
   /** Closes the random event dialog; `resume`: and lets time run again at the last speed. */
@@ -215,6 +218,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   endScreenOpen: false,
   researchOpen: false,
   diplomacyOpen: false,
+  fleetListOpen: false,
   optionsOpen: false,
   bombTargetingOpen: false,
   randomEventId: null,
@@ -383,6 +387,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   setResearchOpen: (open) => set({ researchOpen: open }),
   setDiplomacyOpen: (open) => set({ diplomacyOpen: open }),
 
+  setFleetListOpen: (open) => set({ fleetListOpen: open }),
   setOptionsOpen: (open) => set({ optionsOpen: open }),
   setBombTargetingOpen: (open) => set({ bombTargetingOpen: open }),
   closeProposal: (resume) => {

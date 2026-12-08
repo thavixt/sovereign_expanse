@@ -8,7 +8,7 @@ import { cssColor, empireName, formatRate } from '../i18n/message'
 import { useShallow } from 'zustand/react/shallow'
 import { useGameStore } from '../store/gameStore'
 import CreditsBreakdown from './CreditsBreakdown'
-import { ALLOYS_ICON, RESEARCH_ICON } from './icons'
+import { ALLOYS_ICON, RESEARCH_ICON, SHIP_ICON } from './icons'
 import Resource from './ui/Resource'
 
 const SPEEDS: Exclude<GameSpeed, 0>[] = [1, 2, 4]
@@ -29,7 +29,8 @@ export default function TopBar() {
   const speed = useGameStore((s) => s.speed)
   const revealMap = useGameStore((s) => s.revealMap)
   const diplomacy = useGameStore((s) => s.game?.options.diplomacy === true)
-  const { setSpeed, togglePause, focusSystem, toggleRevealMap, setEndScreenOpen, setResearchOpen, setDiplomacyOpen, setOptionsOpen } = useGameStore.getState()
+  const fleetListOpen = useGameStore((s) => s.fleetListOpen)
+  const { setSpeed, togglePause, focusSystem, toggleRevealMap, setEndScreenOpen, setResearchOpen, setDiplomacyOpen, setFleetListOpen, setOptionsOpen } = useGameStore.getState()
   if (!player) return null
 
   const button = 'rounded-md px-2.5 py-1 text-sm transition'
@@ -73,6 +74,17 @@ export default function TopBar() {
           ) : (
             <span className={`text-xs ${report.research > 0 ? 'font-semibold text-amber-300' : 'text-slate-500'}`}>· {t('research.topBarNone')}</span>
           )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setFleetListOpen(!fleetListOpen)}
+          title={t('fleetList.open')}
+          aria-keyshortcuts="L"
+          aria-pressed={fleetListOpen}
+          className={`-my-1 flex items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-slate-800 ${fleetListOpen ? 'bg-slate-800' : ''}`}
+        >
+          <span aria-hidden="true">{SHIP_ICON.frigate}</span>
+          {t('fleetList.title')}
         </button>
         {diplomacy && (
           <button

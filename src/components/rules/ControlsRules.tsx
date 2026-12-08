@@ -12,6 +12,7 @@ export default function ControlsRules() {
     [t('rules.controls.research'), t('rules.controls.researchHow')],
     [t('rules.controls.close'), t('rules.controls.closeHow')],
     [t('rules.controls.events'), t('rules.controls.eventsHow')],
+    [t('rules.controls.fleets'), t('rules.controls.fleetsHow')],
   ]
   return (
     <table className="w-full text-left text-sm">

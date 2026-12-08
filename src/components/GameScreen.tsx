@@ -9,6 +9,7 @@ import EndScreen from './EndScreen'
 import DiplomacyPanel from './DiplomacyPanel'
 import ResearchPanel from './research/ResearchPanel'
 import EventLog from './EventLog'
+import FleetList from './FleetList'
 import FleetPanel from './FleetPanel'
 import GalaxyCanvas from './GalaxyCanvas'
 import Notice from './Notice'
@@ -49,6 +50,7 @@ export default function GameScreen() {
   const randomEventId = useGameStore((s) => s.randomEventId)
   const proposalId = useGameStore((s) => s.proposalId)
   const patrolPicking = useGameStore((s) => s.patrolPick !== null)
+  const fleetListOpen = useGameStore((s) => s.fleetListOpen)
   const pendingBattle = useGameStore((s) => s.game?.pendingBattles[0] ?? null)
   const pendingInvasion = useGameStore((s) => s.game?.pendingInvasions[0] ?? null)
 
@@ -89,6 +91,8 @@ export default function GameScreen() {
         store.sendSelectedFleet()
       } else if (e.key === 'p' || e.key === 'P') {
         store.togglePlanet()
+      } else if (e.key === 'l' || e.key === 'L') {
+        store.setFleetListOpen(!store.fleetListOpen)
       } else if (e.key === 'e' || e.key === 'E') {
         store.toggleEventLog()
       } else if (e.key === 'Escape') {
@@ -102,6 +106,7 @@ export default function GameScreen() {
         else if (store.openReportId !== null) store.openReport(null)
         else if (store.selectedPlanetId) store.openPlanet(null)
         else if (store.selectedFleetId) store.selectFleet(null)
+        else if (store.fleetListOpen && !store.selectedSystemId) store.setFleetListOpen(false)
         else store.selectSystem(null)
       }
     }
@@ -126,8 +131,12 @@ export default function GameScreen() {
             {selectedFleetId && <FleetPanel key={selectedFleetId} fleetId={selectedFleetId} />}
             {selectedSystemId && <SystemPanel key={selectedSystemId} systemId={selectedSystemId} />}
           </div>
-          <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4">
-            <EventLog />
+          {/* Left: the fleet list at the top, the event log at the bottom; the list shrinks to leave the log room. */}
+          <div className="absolute top-3 bottom-3 left-3 flex flex-col items-start gap-3 sm:top-4 sm:bottom-4 sm:left-4">
+            {fleetListOpen && <FleetList />}
+            <div className="mt-auto shrink-0">
+              <EventLog />
+            </div>
           </div>
         </div>
       </div>
