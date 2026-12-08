@@ -45,7 +45,8 @@ export default defineConfig(({ command }) => ({
     tailwindcss(),
     // Local HTTPS for `npm run dev` / `npm run preview` (not used by `npm run build`).
     // First run downloads mkcert and installs its local CA into your trust store.
-    mkcert(),
+    // Skipped under vitest, which also loads this config in serve mode (e.g. in CI).
+    process.env.VITEST ? null : mkcert(),
     VitePWA({
       // New versions install in the background and apply on the next load.
       registerType: 'autoUpdate',

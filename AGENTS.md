@@ -700,6 +700,8 @@ Same base as the sibling project `../birdhouse`, plus PixiJS for the map:
 
 Requires Node.js 22.12+.
 
+CI (`.github/workflows/test.yml`) runs `npm test` on every push to any branch.
+
 > Windows note: run vitest from a path with an upper-case drive letter (`C:\...`).
 > With a `c:\...` cwd vitest loads two module copies and every suite fails with
 > "Vitest failed to find the current suite".
