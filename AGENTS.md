@@ -915,7 +915,8 @@ inline in logic.
   held keys by physical position, the renderer moves the camera each frame), zoom (wheel /
   pinch). Systems are coloured by owner: a colonised system's ring is split into one arc per
   planet, each in the colour of the empire holding it, faint if nobody does. Lanes, fleets
-  with movement lines, and fog of war: unexplored systems one lane from charted space get a
+  with movement lines (fleets of empires not at war with the player are faded,
+  `NEUTRAL_FLEET_ALPHA`), and fog of war: unexplored systems one lane from charted space get a
   dashed ring, and lanes into unexplored space are dashed.
 - **Top bar:** empire name (centres on the homeworld), the day, credits (tap for where the
   day's credits come from and go: `CreditsBreakdown`), alloys, research

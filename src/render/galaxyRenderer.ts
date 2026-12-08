@@ -4,6 +4,7 @@
 import { Application, Container, Graphics, Rectangle, Text, TextStyle, TilingSprite, type Texture } from 'pixi.js'
 import { STAR_COLORS } from '../game/data/galaxy'
 import { fleetSpeed } from '../game/movement'
+import { atWar } from '../game/relations'
 import { TICKS_PER_DAY } from '../game/data/time'
 import { Rng } from '../game/rng'
 import type { Empire, EmpireId, Fleet, FleetId, GameState, Planet, PlanetId, StarSystem, SystemId } from '../game/types'
@@ -28,6 +29,8 @@ const HIT_RADIUS = 20
 const TOUCH_HIT_SCALE = 1.5
 /** Fleet marker size (map units at zoom 1; scaled like the stars). Spacing, offset and click area follow it. */
 const FLEET_SIZE = 15
+/** Opacity of the markers of fleets whose empire is not at war with the player. */
+const NEUTRAL_FLEET_ALPHA = 0.4
 /** Clicks within this many screen px of a fleet marker select it (fleets win over stars). */
 const FLEET_HIT_RADIUS = FLEET_SIZE * 1.4
 /** Zoom when a game starts, centred on the homeworld. */
@@ -303,10 +306,13 @@ export class GalaxyRenderer {
       }
       const color = game.empires[fleet.owner].color
       const size = FLEET_SIZE * scale
+      // Fleets of empires the player is not at war with are no threat: drawn faded.
+      const neutral = fleet.owner !== game.playerId && !atWar(game, fleet.owner, game.playerId)
+      const alpha = neutral ? NEUTRAL_FLEET_ALPHA : 1
       const point = (a: number, r: number) => [x + Math.cos(angle + a) * r, y + Math.sin(angle + a) * r]
       g.poly([...point(0, size), ...point(2.5, size * 0.85), ...point(Math.PI, size * 0.25), ...point(-2.5, size * 0.85)])
-        .fill({ color })
-        .stroke({ width: 1.2 / zoom, color: 0x020617, alpha: 0.9 })
+        .fill({ color, alpha })
+        .stroke({ width: 1.2 / zoom, color: 0x020617, alpha: 0.9 * alpha })
       if (fleet.id === selectedId) {
         const pulse = 0.7 + 0.3 * Math.sin(this.time / 250)
         g.circle(x, y, size * 1.7).stroke({ width: 1.6 / zoom, color: 0xffffff, alpha: pulse })
