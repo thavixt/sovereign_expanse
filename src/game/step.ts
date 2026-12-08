@@ -11,6 +11,7 @@ import { dailyEvents } from './events'
 import { expireProposals } from './diplomacy'
 import { expireOffers } from './merchants'
 import { moveFleets } from './movement'
+import { patrolFleets } from './patrol'
 import { dailyPirates } from './pirates'
 import { dailyUnrest } from './unrest'
 import type { Empire, EmpireId, GameState } from './types'
@@ -38,7 +39,8 @@ export function step(
 ): GameState {
   if (state.outcome || isWaiting(state)) return state
   let s: GameState = { ...state, tick: state.tick + 1 }
-  s = engageOnLanes(state, moveFleets(s))
+  // Stopped patrolling fleets set off on their next leg, then every fleet moves.
+  s = engageOnLanes(state, moveFleets(patrolFleets(s)))
   if (s.tick % TICKS_PER_DAY === 0) {
     s = dailyCombat(s, tacticalEmpire)
     s = restoreOrders(dailyUnrest(dailyEvents(expireProposals(expireOffers(dailyEconomy(s))))))

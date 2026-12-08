@@ -365,6 +365,8 @@
     "alreadyThere": "The fleet is already there.",
     "noRoute": "No hyperlane route leads there.",
     "notMoving": "The fleet isn’t moving.",
+    "notPatrolling": "The fleet isn’t patrolling.",
+    "patrolSameSystem": "A patrol needs two different systems.",
     "notInSystem": "The fleet must be stopped in the planet’s system.",
     "noColonyShip": "The fleet has no Colony Ship.",
     "notColonisable": "Gas giants can’t be colonised.",
@@ -438,7 +440,14 @@
     "splitN_one": "Split off {{count}} ship",
     "splitN_other": "Split off {{count}} ships",
     "laser": "🔱 Destroy {{planet}}",
-    "laserConfirm": "Click again to destroy {{planet}}"
+    "laserConfirm": "Click again to destroy {{planet}}",
+    "patrol": "Patrol…",
+    "patrolHint": "Sail back and forth between two systems you pick on the map",
+    "stopPatrol": "Stop patrol",
+    "patrolling": "Patrolling {{a}} ⇄ {{b}}",
+    "patrolPickFirst": "Patrol: pick the first system on the map",
+    "patrolPickSecond": "Patrol: pick the second system (the first is {{system}})",
+    "patrolPickCancel": "Cancel"
   },
   "notice": {
     "dismiss": "Dismiss"
@@ -555,7 +564,7 @@
       "exploreTitle": "Exploring",
       "explore": "Systems are uncharted until one of your colonies or ships sees them. Colonies see {{colony}} lane away, Scouts {{scout}} lanes, other ships 1. Systems you have seen stay charted, but you only see enemy fleets while a system is in sensor range.",
       "moveTitle": "Moving",
-      "move": "Select a fleet (the small arrows on the map), then right-click a system to send it there. Fleets follow the route with the fewest hyperlanes, at the speed of their slowest ship. New ships form a fleet of their own; you can merge and split fleets while they are stopped. A colony with a Shipyard can have a rally point (“Send new ships to” in its planet view): every ship finished there then sets off for that colony on its own.",
+      "move": "Select a fleet (the small arrows on the map), then right-click a system to send it there. Fleets follow the route with the fewest hyperlanes, at the speed of their slowest ship. New ships form a fleet of their own; you can merge and split fleets while they are stopped. A colony with a Shipyard can have a rally point (“Send new ships to” in its planet view): every ship finished there then sets off for that colony on its own. “Patrol” in the fleet panel sends a fleet back and forth between two systems you pick on the map, until you give it another order; it stays to fight armed enemies it meets, and fleets that meet don’t merge with it.",
       "coloniseTitle": "Founding colonies",
       "colonise": "Take a Colony Ship to a system with a free planet that isn’t a gas giant and choose Colonise in the fleet panel. The ship is used up, and the new colony starts with {{population}} million people. No enemy warships may be in the system.",
       "tableShip": "Ship",

@@ -15,7 +15,8 @@ export function newShipMerges(before: GameState, after: GameState, empireId: Emp
   const own = Object.values(after.fleets).filter((f) => f.owner === empireId && f.path.length === 0)
   for (const fleet of own) {
     if (before.fleets[fleet.id]) continue
-    const hosts = own.filter((f) => f.id !== fleet.id && !mergedAway.has(f.id) && f.systemId === fleet.systemId)
+    // A patrolling fleet only stops at a system on its way: new ships don't join it.
+    const hosts = own.filter((f) => f.id !== fleet.id && !mergedAway.has(f.id) && f.systemId === fleet.systemId && !f.patrol)
     const host = hosts[hosts.length - 1]
     if (!host) continue
     commands.push({ type: 'mergeFleets', empireId, fleetId: host.id, otherFleetId: fleet.id })
@@ -28,8 +29,9 @@ export function newShipMerges(before: GameState, after: GameState, empireId: Emp
 export function arrivalMerges(before: GameState, after: GameState, empireId: EmpireId): Command[] {
   const commands: Command[] = []
   const mergedAway = new Set<FleetId>()
+  // Patrolling fleets keep to their patrol: they neither merge into others nor take others in.
   const own = Object.values(after.fleets)
-    .filter((f) => f.owner === empireId)
+    .filter((f) => f.owner === empireId && !f.patrol)
     .sort((a, b) => a.id.localeCompare(b.id))
   for (const fleet of own) {
     const previous = before.fleets[fleet.id]

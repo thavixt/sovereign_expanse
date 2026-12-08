@@ -186,6 +186,14 @@ export interface Fleet {
   /** Systems still to reach, next first; the last one is the destination. */
   path: SystemId[]
   progress: number
+  /** Standing order to sail back and forth between two systems (see patrol.ts); absent or null: none. */
+  patrol?: Patrol | null
+}
+
+/** A patrol: the two systems a fleet sails between, and the one it is heading for now (0 or 1). */
+export interface Patrol {
+  systems: [SystemId, SystemId]
+  heading: 0 | 1
 }
 
 /** What an empire knows of a system. Systems it has never seen are absent ("unknown"). */
@@ -490,6 +498,8 @@ export type Command =
   | { type: 'setRallyPoint'; empireId: EmpireId; planetId: PlanetId; target: PlanetId | null }
   | { type: 'moveFleet'; empireId: EmpireId; fleetId: FleetId; to: SystemId }
   | { type: 'stopFleet'; empireId: EmpireId; fleetId: FleetId }
+  /** Sends a fleet back and forth between two systems until given another order (null: ends the patrol where it is). */
+  | { type: 'setPatrol'; empireId: EmpireId; fleetId: FleetId; systems: [SystemId, SystemId] | null }
   | { type: 'colonise'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
   /** `tactical`: fought on the ground in 2D (it waits in `pendingInvasions`) instead of at once. */
   | { type: 'invade'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId; tactical?: boolean }

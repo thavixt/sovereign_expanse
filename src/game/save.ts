@@ -148,7 +148,14 @@ function isGameState(s: unknown): s is GameState {
     isArrayOf(f.path, isSystemId) &&
     isNumber(f.progress) &&
     f.progress >= 0 &&
-    f.progress < 1
+    f.progress < 1 &&
+    // Optional (absent in saves from before patrols, so those still load).
+    (f.patrol === undefined ||
+      f.patrol === null ||
+      (isObject(f.patrol) &&
+        isArrayOf(f.patrol.systems, isSystemId) &&
+        f.patrol.systems.length === 2 &&
+        (f.patrol.heading === 0 || f.patrol.heading === 1)))
 
   const isShipCounts = (v: unknown) => isObject(v) && Object.entries(v).every(([type, n]) => SHIP_TYPES.includes(type as never) && isCount(n))
   const validBattle = (b: Obj) =>

@@ -17,7 +17,7 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
   const game = useGameStore((s) => s.game)
   const revealMap = useGameStore((s) => s.revealMap)
   const settings = useGameStore((s) => s.settings)
-  const { selectFleet, issue } = useGameStore.getState()
+  const { selectFleet, issue, startPatrolPick } = useGameStore.getState()
   /** How many ships of each type to split off. */
   const [splitCounts, setSplitCounts] = useState<ShipCounts>({})
   /** The planet a Planet Cracker is about to fire at (a second click confirms). */
@@ -87,6 +87,11 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
             {' · '}
             {t('fleet.speed', { speed })}
           </p>
+          {mine && fleet.patrol && (
+            <p className="text-xs text-amber-300">
+              {t('fleet.patrolling', { a: systemName(fleet.patrol.systems[0]), b: systemName(fleet.patrol.systems[1]) })}
+            </p>
+          )}
         </div>
         <button type="button" onClick={() => selectFleet(null)} aria-label={t('fleet.close')} className="text-slate-500 hover:text-white">
           ✕
@@ -142,6 +147,19 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
               {!docked && (
                 <button type="button" className={action} onClick={() => issue({ type: 'stopFleet', empireId, fleetId })}>
                   {t('fleet.stop')}
+                </button>
+              )}
+              <button
+                type="button"
+                className={`${action} border-amber-600/70 text-amber-200 hover:border-amber-400`}
+                title={t('fleet.patrolHint')}
+                onClick={() => startPatrolPick(fleetId)}
+              >
+                {t('fleet.patrol')}
+              </button>
+              {fleet.patrol && (
+                <button type="button" className={action} onClick={() => issue({ type: 'setPatrol', empireId, fleetId, systems: null })}>
+                  {t('fleet.stopPatrol')}
                 </button>
               )}
               {others.map((other) => (

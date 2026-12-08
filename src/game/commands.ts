@@ -26,6 +26,7 @@ import { COLONISABLE } from './data/planets'
 import { rushCost } from './economy'
 import { SHIPS } from './data/ships'
 import { routeTo } from './movement'
+import { startPatrol } from './patrol'
 import { countLimitedShip, dropAtomicBomb, firePlanetLaser, shipLimitReached } from './superweapons'
 import { addFleet, fleetsAt, hostileArmedFleetAt, isBesieged, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
 import type { Colony, Command, Empire, Fleet, GameMessage, GameState, Planet, ShipId } from './types'
@@ -153,6 +154,15 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       const fleet = ownFleet(state, cmd)
       if (isMessage(fleet)) return fleet
       return isDocked(fleet) ? err('notMoving') : null
+    }
+    case 'setPatrol': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      if (!cmd.systems) return fleet.patrol ? null : err('notPatrolling')
+      const [a, b] = cmd.systems
+      if (!state.systems[a] || !state.systems[b]) return err('notFound')
+      if (a === b) return err('patrolSameSystem')
+      return startPatrol(state, fleet, cmd.systems) ? null : err('noRoute')
     }
     case 'colonise': {
       const fleet = ownFleet(state, cmd)
@@ -329,12 +339,18 @@ function apply(state: GameState, cmd: Command): GameState {
     }
     case 'moveFleet': {
       const fleet = state.fleets[cmd.fleetId]
-      return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)! })
+      // A new destination ends any patrol.
+      return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)!, patrol: null })
     }
     case 'stopFleet': {
-      // Finish the current lane, then stop.
-      const fleet = state.fleets[cmd.fleetId]
+      // Finish the current lane, then stop (ending any patrol).
+      const fleet = { ...state.fleets[cmd.fleetId], patrol: null }
       return withFleet(state, fleet.progress > 0 ? { ...fleet, path: [fleet.path[0]] } : { ...fleet, path: [] })
+    }
+    case 'setPatrol': {
+      const fleet = state.fleets[cmd.fleetId]
+      // Ending a patrol: the fleet goes on to where it was heading and stops there.
+      return withFleet(state, cmd.systems ? startPatrol(state, fleet, cmd.systems)! : { ...fleet, patrol: null })
     }
     case 'colonise': {
       const fleet = state.fleets[cmd.fleetId]

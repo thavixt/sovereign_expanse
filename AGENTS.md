@@ -24,7 +24,7 @@ text from any published game.
 
 - **Simulation:** galaxy generation (stars, hyperlanes, planets, surfaces, homeworlds), fog
   of war, the game loop with speed controls, fleets and movement (A\*, move / stop / split /
-  merge / colonise), the daily economy (staffing, production, tax, upkeep, population
+  merge / colonise / patrol), the daily economy (staffing, production, tax, upkeep, population
   growth, bankruptcy, administration, morale, adjacency bonuses), construction and shipyard
   queues (batches, continuous production, rally points, rush buying), random events,
   combat (in systems and on hyperlanes, interception at systems, sieges, repairs, battle
@@ -213,6 +213,16 @@ what they can spend.
   group). Splitting uses a − n + counter per type and takes the most damaged ships of each
   type first, so damaged ships can be sent home for repairs. Fleets of one type are named
   the same way ("Troop Transport ×3").
+- **Patrols** (`patrol.ts`; `setPatrol`): `Fleet.patrol` (optional; absent or null means none,
+  so saves from before it still load) holds two systems and the one it heads for. Every tick
+  before movement, a stopped patrolling fleet sets off for that end, or turns back to the
+  other once there (`patrolFleets`), unless a battle is fought in its system or an armed
+  enemy fleet is there: it stays to fight, and can't slip away from an interception. A
+  move or stop order ends it, and so does `setPatrol` with `null` (the fleet goes on to
+  where it was heading). Patrolling fleets take no part in automatic merges (new ships and
+  arrivals). The fleet panel's "Patrol…" starts picking on the map (`patrolPick` in the
+  store, `PatrolPickBanner`; Esc cancels): a click picks the first system, a second the
+  other; the map rings the ends in amber (`drawPatrol`). The AI doesn't patrol.
 - **Enemy arrivals:** when a fleet stops in a system, every other empire with a colony there
   gets `log.enemyFleetArrived` (`moveFleets`; fleets passing through don't count).
 - **Interception** (`moveFleets`): a fleet that reaches a system it would pass through is
@@ -944,7 +954,7 @@ inline in logic.
   `demolish` command as a click. The target is the tile under the pointer or finger
   (`pointerWithin`), and the dragged label follows the pointer (`followPointer` in
   `dragPointer.ts`): centred on a mouse, just above a finger so it isn't hidden.
-- **Fleet panel:** ships in the selected fleet, orders, split/merge, invade.
+- **Fleet panel:** ships in the selected fleet, orders, split/merge, invade, patrol.
 - **Research panel** (opened from the research counter in the top bar): the current
   project with its progress and days left, and the queue under it (each entry removable),
   then the five branches as columns of tech cards (researched / researching / queued /
@@ -1036,6 +1046,7 @@ src/
     pirates.ts             // pirate raids: raidSystems, raidShips, spawnRaid, dailyPirates
     unrest.ts              // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
     movement.ts            // fleet movement, pathfinding (A*), interception, enemy arrival log entries
+    patrol.ts              // patrols: startPatrol, patrolFleets (stopped patrolling fleets set off again)
     combat.ts              // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
     relations.ts           // atWar, pairKey, relationOf (who fights whom), noteBattle, noteCapture
     diplomacy.ts           // declareWar, proposePeace / answerProposal / makePeace, warWeariness, acceptsPeace,
@@ -1063,7 +1074,7 @@ src/
                            // ShipQueue, RallyPointPicker; CompactQueue for both queues, under the grid;
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
                            // Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
-                           // ContinueCard, StarfieldBackground, MerchantOfferCard, icons.ts, ui/, rules/ (How to play),
+                           // ContinueCard, StarfieldBackground, PatrolPickBanner, MerchantOfferCard, icons.ts, ui/, rules/ (How to play),
                            // DiplomacyPanel, ProposalDialog, RelationBadge, research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
                            // GroundBattleView)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/

@@ -19,6 +19,7 @@ import AtomicBombDialog from './AtomicBombDialog'
 import RandomEventDialog from './RandomEventDialog'
 import ProposalDialog from './ProposalDialog'
 import TacticalBattleView from './battle/TacticalBattleView'
+import PatrolPickBanner from './PatrolPickBanner'
 import PlanetView from './PlanetView'
 import SystemPanel from './SystemPanel'
 import TopBar from './TopBar'
@@ -47,6 +48,7 @@ export default function GameScreen() {
   const bombTargetingOpen = useGameStore((s) => s.bombTargetingOpen)
   const randomEventId = useGameStore((s) => s.randomEventId)
   const proposalId = useGameStore((s) => s.proposalId)
+  const patrolPicking = useGameStore((s) => s.patrolPick !== null)
   const pendingBattle = useGameStore((s) => s.game?.pendingBattles[0] ?? null)
   const pendingInvasion = useGameStore((s) => s.game?.pendingInvasions[0] ?? null)
 
@@ -92,6 +94,7 @@ export default function GameScreen() {
       } else if (e.key === 'Escape') {
         if (store.randomEventId !== null) store.closeRandomEvent(false)
         else if (store.proposalId !== null) store.closeProposal(false)
+        else if (store.patrolPick) store.cancelPatrolPick()
         else if (store.optionsOpen) store.setOptionsOpen(false)
         else if (store.bombTargetingOpen) store.setBombTargetingOpen(false)
         else if (store.researchOpen) store.setResearchOpen(false)
@@ -114,6 +117,11 @@ export default function GameScreen() {
         {/* Side panels top right, the event log bottom left. On narrow screens the panels stop
             above the collapsed log button, so they never cover it. */}
         <div className="relative min-h-0 flex-1">
+          {patrolPicking && (
+            <div className="absolute top-3 left-1/2 z-10 -translate-x-1/2 sm:top-4">
+              <PatrolPickBanner />
+            </div>
+          )}
           <div className="absolute top-3 right-3 bottom-16 flex flex-col items-end gap-3 overflow-y-auto sm:top-4 sm:right-4 sm:bottom-4">
             {selectedFleetId && <FleetPanel key={selectedFleetId} fleetId={selectedFleetId} />}
             {selectedSystemId && <SystemPanel key={selectedSystemId} systemId={selectedSystemId} />}

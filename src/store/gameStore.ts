@@ -51,6 +51,8 @@ export interface GameStore {
   randomEventId: number | null
   /** A computer rival's offer shown in its dialog (null: none shown). */
   proposalId: number | null
+  /** Picking the two systems of a patrol on the map: the fleet, and the first system once picked (null: not picking). */
+  patrolPick: { fleetId: FleetId; first: SystemId | null } | null
   /** The player's options (see settings.ts). */
   settings: Settings
 
@@ -99,6 +101,11 @@ export interface GameStore {
   resolveBattle: (hulls: Record<ShipId, number>, withdraw: boolean) => void
   /** Ends the waiting ground battle with the troops and defenders left (a retreat leaves both). */
   resolveInvasion: (troopsLeft: number, defendersLeft: number) => void
+  /** Starts picking a patrol for one of the player's fleets on the map (closing what covers the map). */
+  startPatrolPick: (fleetId: FleetId) => void
+  /** A system clicked while picking a patrol: the first end, or the second (which gives the order). */
+  pickPatrolSystem: (systemId: SystemId) => void
+  cancelPatrolPick: () => void
   /** Changes some options and keeps them (in the browser, not in the game). */
   updateSettings: (change: Partial<Settings>) => void
 }
@@ -187,6 +194,7 @@ function openGame(game: GameState): Partial<GameStore> {
     bombTargetingOpen: false,
     randomEventId: null,
     proposalId: null,
+    patrolPick: null,
   }
 }
 
@@ -211,6 +219,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   bombTargetingOpen: false,
   randomEventId: null,
   proposalId: null,
+  patrolPick: null,
   settings: loadSettings(),
 
   newGame: (options) => {
@@ -245,6 +254,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       bombTargetingOpen: false,
       randomEventId: null,
       proposalId: null,
+      patrolPick: null,
     })
   },
 
@@ -256,7 +266,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   advance: (ticks) => {
-    const { game, settings } = get()
+    const { game, settings, patrolPick } = get()
     let { selectedFleetId } = get()
     // Time stands still while a 2D battle waits for the player.
     if (!game || ticks <= 0 || isWaiting(game)) return
@@ -298,6 +308,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       ...(proposal ? { proposalId: proposal.id } : {}),
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
       selectedFleetId: selectedFleetId && next.fleets[selectedFleetId] ? selectedFleetId : null,
+      // So can the fleet a patrol is being picked for (or it is merged away).
+      ...(patrolPick && !next.fleets[patrolPick.fleetId] ? { patrolPick: null } : {}),
     })
   },
 
@@ -405,6 +417,18 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (!game || !pending) return
     issue({ type: 'resolveInvasion', empireId: game.playerId, planetId: pending.planetId, troopsLeft, defendersLeft })
   },
+
+  startPatrolPick: (fleetId) =>
+    set({ patrolPick: { fleetId, first: null }, selectedFleetId: fleetId, selectedPlanetId: null, openReportId: null, researchOpen: false, diplomacyOpen: false }),
+
+  pickPatrolSystem: (systemId) => {
+    const { game, patrolPick, issue } = get()
+    if (!game || !patrolPick) return
+    if (patrolPick.first === null || patrolPick.first === systemId) return set({ patrolPick: { ...patrolPick, first: systemId } })
+    if (issue({ type: 'setPatrol', empireId: game.playerId, fleetId: patrolPick.fleetId, systems: [patrolPick.first, systemId] })) set({ patrolPick: null })
+  },
+
+  cancelPatrolPick: () => set({ patrolPick: null }),
 
   updateSettings: (change) => {
     const settings = { ...get().settings, ...change }

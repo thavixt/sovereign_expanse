@@ -19,6 +19,8 @@ const UNKNOWN_STAR_COLOR = 0x475569
 const FRONTIER_COLOR = 0xa5b4c8
 const SELECTION_COLOR = 0x7dd3fc
 const BATTLE_COLOR = 0xf87171
+/** Rings marking the ends of a patrol (being picked, or of the selected fleet). */
+const PATROL_COLOR = 0xfbbf24
 const LABEL_VISIBLE = 0xe2e8f0
 const LABEL_EXPLORED = 0x94a3b8
 /** Ring segments of planets nobody holds. */
@@ -111,6 +113,7 @@ export class GalaxyRenderer {
     selectedFleetId: null as FleetId | null,
     hoveredSystemId: null as SystemId | null,
     revealMap: false,
+    patrolPick: null as GameStore['patrolPick'],
   }
   /** Time since the last drawn frame (ms). */
   private sinceDrawn = Infinity
@@ -186,7 +189,8 @@ export class GalaxyRenderer {
       d.selectedSystemId !== store.selectedSystemId ||
       d.selectedFleetId !== store.selectedFleetId ||
       d.hoveredSystemId !== this.hoveredSystemId ||
-      d.revealMap !== store.revealMap
+      d.revealMap !== store.revealMap ||
+      d.patrolPick !== store.patrolPick
     const gliding = store.speed > 0 && Object.values(game.fleets).some((f) => f.path.length > 0)
     const pulsing = store.selectedSystemId !== null || store.selectedFleetId !== null || Object.keys(game.battles).length > 0 || game.laneBattles.length > 0
     if (!changed && !gliding && !(pulsing && this.sinceDrawn >= ANIMATION_FRAME_MS)) return false
@@ -202,9 +206,11 @@ export class GalaxyRenderer {
       selectedFleetId: store.selectedFleetId,
       hoveredSystemId: this.hoveredSystemId,
       revealMap: store.revealMap,
+      patrolPick: store.patrolPick,
     }
     this.sinceDrawn = 0
     this.drawSelection(game, store.selectedSystemId)
+    this.drawPatrol(game, store.selectedFleetId, store.patrolPick)
     this.drawFleets(game, store.selectedFleetId, store.speed > 0 ? tickFraction() : 0)
     return true
   }
@@ -509,6 +515,23 @@ export class GalaxyRenderer {
       const s = game.systems[selected]
       const pulse = 0.65 + 0.35 * Math.sin(this.time / 300)
       g.circle(s.x, s.y, 18 * scale).stroke({ width: width * 1.4, color: SELECTION_COLOR, alpha: pulse })
+    }
+  }
+
+  /**
+   * Patrol ends, drawn over the selection layer (after drawSelection cleared it): the first
+   * system picked while picking a patrol, or both ends of the selected fleet's patrol.
+   */
+  private drawPatrol(game: GameState, selectedFleetId: FleetId | null, pick: GameStore['patrolPick']): void {
+    const fleet = selectedFleetId ? game.fleets[selectedFleetId] : undefined
+    const ends = pick ? (pick.first ? [pick.first] : []) : fleet?.owner === game.playerId && fleet.patrol ? fleet.patrol.systems : []
+    if (ends.length === 0) return
+    const g = this.selection
+    const scale = this.bodyScale
+    const width = 1.5 / this.camera.zoom
+    for (const id of ends) {
+      const s = game.systems[id]
+      g.circle(s.x, s.y, 21 * scale).stroke({ width: width * 1.4, color: PATROL_COLOR, alpha: 0.85 })
     }
   }
 

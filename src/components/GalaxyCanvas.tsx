@@ -36,6 +36,13 @@ export default function GalaxyCanvas() {
         const detach = attachMapInput(app.canvas, renderer, {
           onSelect: (target, touch) => {
             const store = useGameStore.getState()
+            // Picking a patrol: a click picks the system (or the system of a stopped fleet clicked).
+            if (store.patrolPick && store.game) {
+              const fleet = 'fleetId' in target ? store.game.fleets[target.fleetId] : undefined
+              const systemId = 'fleetId' in target ? (fleet && fleet.path.length === 0 ? fleet.systemId : null) : target.systemId
+              if (systemId) store.pickPatrolSystem(systemId)
+              return
+            }
             if ('fleetId' in target) store.selectFleet(target.fleetId)
             // On a touch screen, tapping a system keeps your selected fleet, so the system panel
             // can offer to send it there (there is no right-click).
