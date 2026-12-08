@@ -2,7 +2,8 @@
 // orders, laser shots and explosions.
 import { Rng } from '../game/rng'
 import type { EmpireId, ShipId } from '../game/types'
-import { ARENA, SHIP_SIZE, type TacticalBattle } from './engine'
+import { ARENA, type TacticalBattle } from './engine'
+import { drawShip, SHIP_SIZE } from './shipShapes'
 
 export interface View {
   /** Screen px per battlefield unit, and where the battlefield starts on screen. */
@@ -101,23 +102,7 @@ export function drawBattle(
       ctx.stroke()
     }
     ctx.rotate(u.heading)
-    ctx.beginPath()
-    ctx.moveTo(size, 0)
-    ctx.lineTo(-size * 0.8, size * 0.7)
-    ctx.lineTo(-size * 0.45, 0)
-    ctx.lineTo(-size * 0.8, -size * 0.7)
-    ctx.closePath()
-    if (u.damage > 0) {
-      ctx.fillStyle = css(color)
-      ctx.fill()
-    } else {
-      // Unarmed ships: outlined.
-      ctx.fillStyle = css(color, 0.25)
-      ctx.fill()
-      ctx.strokeStyle = css(color)
-      ctx.lineWidth = 1.5
-      ctx.stroke()
-    }
+    drawShip(ctx, u.type, size, color, u.damage > 0)
     ctx.restore()
     // Hull bar.
     const share = Math.max(0, u.hull / u.maxHull)

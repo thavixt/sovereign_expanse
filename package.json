@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "concurrently --names \"vite,test\" --prefix-colors \"blue,green\" \"vite\" \"npm run test:watch\"",
+    "dev:ships": "node scripts/ship-gallery.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
