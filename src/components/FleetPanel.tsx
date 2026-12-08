@@ -11,6 +11,7 @@ import { cssColor, empireName, fleetLabel, planetName } from '../i18n/message'
 import RelationBadge from './RelationBadge'
 import { useGameStore } from '../store/gameStore'
 import { SHIP_ICON } from './icons'
+import HoldButton from './ui/HoldButton'
 
 export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
   const { t } = useTranslation()
@@ -45,8 +46,9 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
       .slice(0, Math.min(splitCounts[type] ?? 0, ships.length))
       .map((s) => s.id),
   )
+  // From the previous counts: holding − or + repeats this from a timer.
   const changeSplit = (type: ShipType, delta: number, max: number) =>
-    setSplitCounts({ ...splitCounts, [type]: Math.max(0, Math.min(max, (splitCounts[type] ?? 0) + delta)) })
+    setSplitCounts((counts) => ({ ...counts, [type]: Math.max(0, Math.min(max, (counts[type] ?? 0) + delta)) }))
 
   const others = mine && docked ? fleetsAt(game, fleet.systemId).filter((f) => f.owner === empireId && f.id !== fleet.id) : []
   const colonyTargets =
@@ -114,25 +116,23 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
                 </span>
                 {canSplit && (
                   <span className="flex items-center rounded-md bg-slate-950/60" title={t('fleet.splitCount', { ship: name })}>
-                    <button
-                      type="button"
+                    <HoldButton
                       disabled={!docked || splitting === 0}
-                      onClick={() => changeSplit(type, -1, ships.length)}
-                      aria-label={t('fleet.splitLess', { ship: name })}
+                      onStep={() => changeSplit(type, -1, ships.length)}
+                      label={t('fleet.splitLess', { ship: name })}
                       className="px-1.5 text-slate-400 enabled:hover:text-white disabled:opacity-30"
                     >
                       −
-                    </button>
-                    <span className={`w-4 text-center text-xs tabular-nums ${splitting > 0 ? 'text-sky-300' : 'text-slate-500'}`}>{splitting}</span>
-                    <button
-                      type="button"
+                    </HoldButton>
+                    <span className={`min-w-4 text-center text-xs tabular-nums ${splitting > 0 ? 'text-sky-300' : 'text-slate-500'}`}>{splitting}</span>
+                    <HoldButton
                       disabled={!docked || splitting === ships.length}
-                      onClick={() => changeSplit(type, 1, ships.length)}
-                      aria-label={t('fleet.splitMore', { ship: name })}
+                      onStep={() => changeSplit(type, 1, ships.length)}
+                      label={t('fleet.splitMore', { ship: name })}
                       className="px-1.5 text-slate-400 enabled:hover:text-white disabled:opacity-30"
                     >
                       +
-                    </button>
+                    </HoldButton>
                   </span>
                 )}
               </li>

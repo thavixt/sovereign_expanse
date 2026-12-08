@@ -37,6 +37,17 @@ export default function CompactQueue({ items, onCancel, rush }: Props) {
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto">
       <div className="flex min-w-36 shrink-0 items-center gap-2 rounded-md bg-slate-800/70 px-2 py-1">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={() => onCancel(0)}
+            title={cancelLabel(head)}
+            aria-label={cancelLabel(head)}
+            className="text-xs text-slate-500 hover:text-red-300"
+          >
+            ✕
+          </button>
+        )}
         <span className="text-lg">{head.icon}</span>
         <span className="min-w-0 flex-1">
           <span className="flex justify-between gap-2 text-xs">
@@ -75,17 +86,6 @@ export default function CompactQueue({ items, onCancel, rush }: Props) {
             className={`shrink-0 rounded px-1.5 py-0.5 text-xs tabular-nums transition enabled:hover:bg-amber-400/20 disabled:opacity-40 ${rushArmed ? 'bg-amber-400/30 text-amber-100 ring-1 ring-amber-300' : 'text-amber-300'}`}
           >
             ⚡{rush.cost}
-          </button>
-        )}
-        {onCancel && (
-          <button
-            type="button"
-            onClick={() => onCancel(0)}
-            title={cancelLabel(head)}
-            aria-label={cancelLabel(head)}
-            className="text-xs text-slate-500 hover:text-red-300"
-          >
-            ✕
           </button>
         )}
       </div>

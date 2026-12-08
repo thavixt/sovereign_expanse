@@ -210,7 +210,8 @@ what they can spend.
   `game/autoMerge.ts`); the AI keeps its new ships separate, since it sorts its fleets by
   role.
 - **Fleet panel:** ships are grouped by type ("Frigate ×2", with the total hull of the
-  group). Splitting uses a − n + counter per type and takes the most damaged ships of each
+  group). Splitting uses a − n + counter per type (holding − or + repeats, faster and
+  faster: `HoldButton`) and takes the most damaged ships of each
   type first, so damaged ships can be sent home for repairs. Fleets of one type are named
   the same way ("Troop Transport ×3").
 - **Patrols** (`patrol.ts`; `setPatrol`): `Fleet.patrol` (optional; absent or null means none,

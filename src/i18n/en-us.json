@@ -441,7 +441,7 @@
     "splitN_other": "Split off {{count}} ships",
     "laser": "🔱 Destroy {{planet}}",
     "laserConfirm": "Click again to destroy {{planet}}",
-    "patrol": "Patrol…",
+    "patrol": "Patrol",
     "patrolHint": "Sail back and forth between two systems you pick on the map",
     "stopPatrol": "Stop patrol",
     "patrolling": "Patrolling {{a}} ⇄ {{b}}",
