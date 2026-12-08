@@ -3,8 +3,8 @@
 // unless it is held where it is: a battle there, or an armed enemy fleet in the system
 // (so it stays to fight, and can't slip away from an interception).
 import { routeTo } from './movement'
-import { hostileArmedFleetAt, isDocked, withFleet } from './state'
-import type { Fleet, GameState, Patrol, SystemId } from './types'
+import { hostileArmedFleetAt, isDocked, withFleet } from '../state'
+import type { Fleet, GameState, Patrol, SystemId } from '../types'
 
 /** The patrol and route for a fleet starting a patrol between two systems: first to the first, or to the second if it is already there. */
 export function startPatrol(state: GameState, fleet: Fleet, systems: [SystemId, SystemId]): Fleet | null {

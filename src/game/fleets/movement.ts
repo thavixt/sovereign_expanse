@@ -1,10 +1,10 @@
 // Fleet movement along hyperlanes. Speeds are in lanes per day, so every lane takes the
 // same time whatever its drawn length; routes minimise the number of lanes.
-import { shipSpeed } from './modifiers'
-import { TICKS_PER_DAY } from './data/time'
-import { atWar } from './relations'
-import { fleetAttack, logEvent, withFleet } from './state'
-import type { Empire, EmpireId, Fleet, FleetId, GameState, StarSystem, SystemId } from './types'
+import { shipSpeed } from '../economy/modifiers'
+import { TICKS_PER_DAY } from '../data/time'
+import { atWar } from '../diplomacy/relations'
+import { fleetAttack, logEvent, withFleet } from '../state'
+import type { Empire, EmpireId, Fleet, FleetId, GameState, StarSystem, SystemId } from '../types'
 
 /** Lanes per day: the speed of the slowest ship, with its empire's techs. */
 export const fleetSpeed = (fleet: Fleet, empire: Pick<Empire, 'techs'>): number => Math.min(...fleet.ships.map((s) => shipSpeed(s.type, empire)))

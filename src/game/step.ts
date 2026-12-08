@@ -3,20 +3,20 @@
 // day (every TICKS_PER_DAY-th tick: combat, economy, merchants leaving, random events, unrest, retaken colonies' orders, AI, pirates), combat first so a colony besieged today produces
 // nothing today. A finished game (state.outcome set) no longer changes.
 import { runAi } from './ai'
-import { restoreOrders } from './colonyOrders'
-import { dailyCombat, engageOnLanes } from './combat'
+import { restoreOrders } from './economy/colonyOrders'
+import { dailyCombat, engageOnLanes } from './combat/combat'
 import { TICKS_PER_DAY } from './data/time'
-import { dailyEconomy } from './economy'
-import { dailyEvents } from './events'
-import { expireProposals } from './diplomacy'
-import { expireOffers } from './merchants'
-import { moveFleets } from './movement'
-import { patrolFleets } from './patrol'
-import { dailyPirates } from './pirates'
-import { dailyUnrest } from './unrest'
+import { dailyEconomy } from './economy/economy'
+import { dailyEvents } from './events/events'
+import { expireProposals } from './diplomacy/diplomacy'
+import { expireOffers } from './events/merchants'
+import { moveFleets } from './fleets/movement'
+import { patrolFleets } from './fleets/patrol'
+import { dailyPirates } from './events/pirates'
+import { dailyUnrest } from './events/unrest'
 import type { Empire, EmpireId, GameState } from './types'
 import { checkVictory } from './victory'
-import { updateVisibility, visibilityInputsChanged } from './visibility'
+import { updateVisibility, visibilityInputsChanged } from './galaxy/visibility'
 
 /** 1-based day number of a tick. */
 export const dayOf = (tick: number) => Math.floor(tick / TICKS_PER_DAY) + 1

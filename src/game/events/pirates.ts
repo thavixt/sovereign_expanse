@@ -16,15 +16,15 @@ import {
   PIRATE_SPAWN_LANES,
   PIRATE_STAY_DAYS,
   PLUNDER_PER_POP,
-} from './data/pirates'
-import { SHIPS } from './data/ships'
-import { TICKS_PER_DAY } from './data/time'
-import { fleetsStrength } from './ai/strength'
-import { hopDistances } from './graph'
-import { routeTo } from './movement'
-import type { Rng } from './rng'
-import { addFleet, coloniesOf, isBesieged, isDocked, logEvent, newShips, withFleet, withoutFleet } from './state'
-import type { Empire, EmpireId, Fleet, FleetId, GameState, PirateOrders, PlanetId, ShipType, SystemId } from './types'
+} from '../data/pirates'
+import { SHIPS } from '../data/ships'
+import { TICKS_PER_DAY } from '../data/time'
+import { fleetsStrength } from '../ai/strength'
+import { hopDistances } from '../galaxy/graph'
+import { routeTo } from '../fleets/movement'
+import type { Rng } from '../rng'
+import { addFleet, coloniesOf, isBesieged, isDocked, logEvent, newShips, withFleet, withoutFleet } from '../state'
+import type { Empire, EmpireId, Fleet, FleetId, GameState, PirateOrders, PlanetId, ShipType, SystemId } from '../types'
 
 const dayOfTick = (tick: number) => Math.floor(tick / TICKS_PER_DAY)
 

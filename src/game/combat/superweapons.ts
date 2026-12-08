@@ -1,9 +1,9 @@
 // The superweapons (research branch "Superweapons"): Suicide Bombers that wipe out the
 // enemy ships in a battle, Planet Crackers that shatter a planet, and atomic bombs that
 // leave a colony irradiated. Each is limited per game.
-import { SHIP_LIMITS } from './data/ships'
-import { logEvent, withFleet, withoutFleet, withPlanet } from './state'
-import type { Empire, EmpireId, Fleet, GameMessage, GameState, PlanetId, ShipType } from './types'
+import { SHIP_LIMITS } from '../data/ships'
+import { logEvent, withFleet, withoutFleet, withPlanet } from '../state'
+import type { Empire, EmpireId, Fleet, GameMessage, GameState, PlanetId, ShipType } from '../types'
 
 /** Error code if the empire has used up its per-game allowance of this ship, else null. */
 export function shipLimitReached(empire: Empire, ship: ShipType): GameMessage | null {

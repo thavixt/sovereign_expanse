@@ -1,10 +1,10 @@
 // How finished techs change the rules, for one empire. Every rule that a tech affects reads
 // its number from here (no imports from other simulation modules, so anything can use it).
-import { COLONY_START_POPULATION, GROWTH_RATE } from './data/economy'
-import { SENSOR_RANGE } from './data/empires'
-import { SHIPS } from './data/ships'
-import { TECH_EFFECTS } from './data/techs'
-import type { Empire, PlanetType, ShipType, TechId } from './types'
+import { COLONY_START_POPULATION, GROWTH_RATE } from '../data/economy'
+import { SENSOR_RANGE } from '../data/empires'
+import { SHIPS } from '../data/ships'
+import { TECH_EFFECTS } from '../data/techs'
+import type { Empire, PlanetType, ShipType, TechId } from '../types'
 
 type HasTechs = Pick<Empire, 'techs'>
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { restoreOrders } from '../colonyOrders'
+import { restoreOrders } from '../economy/colonyOrders'
 import { SHIPS } from '../data/ships'
 import { deserializeGame, serializeGame } from '../save'
 import type { GameState, PlanetId } from '../types'
-import { secede } from '../unrest'
+import { secede } from '../events/unrest'
 import { edit, homeworld, newGame, run } from './helpers'
 
 /** The player's homeworld with two ships queued, continuous Frigates and a rally point, then lost to a rival. */

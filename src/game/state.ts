@@ -1,8 +1,8 @@
 // Small immutable-update helpers shared by the simulation modules.
 import { LOG_LIMIT } from './data/economy'
 import { SHIPS } from './data/ships'
-import { maxHull } from './modifiers'
-import { atWar } from './relations'
+import { maxHull } from './economy/modifiers'
+import { atWar } from './diplomacy/relations'
 import type { EmpireId, RememberedOrders, Fleet, FleetId, GameMessage, GameState, Planet, Ship, ShipId, ShipType, SystemId } from './types'
 
 export const isDocked = (fleet: Fleet): boolean => fleet.path.length === 0

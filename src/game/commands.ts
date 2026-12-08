@@ -1,6 +1,6 @@
 // Player and AI orders. validateCommand explains why an order can't be carried out;
 // applyCommand carries it out, or returns the state unchanged if it is invalid.
-import { defendingTroops, invade, invasionTroops, resolveInvasion, resolveShipBattle, startGroundBattle } from './combat'
+import { defendingTroops, invade, invasionTroops, resolveInvasion, resolveShipBattle, startGroundBattle } from './combat/combat'
 import { BUILDINGS } from './data/buildings'
 import { BASE_DEFENSE } from './data/combat'
 import { TECHS } from './data/techs'
@@ -17,21 +17,21 @@ import {
   validateGiveCredits,
   validateProposePeace,
   validateProposeTrade,
-} from './diplomacy'
-import { acceptOffer, declineOffer, offerCost } from './merchants'
-import { atWar } from './relations'
-import { modifiersOf } from './modifiers'
-import { queueResearch, researchBlocker, setResearch, unqueueResearch } from './research'
+} from './diplomacy/diplomacy'
+import { acceptOffer, declineOffer, offerCost } from './events/merchants'
+import { atWar } from './diplomacy/relations'
+import { modifiersOf } from './economy/modifiers'
+import { queueResearch, researchBlocker, setResearch, unqueueResearch } from './economy/research'
 import { COLONISABLE } from './data/planets'
-import { rushCost } from './economy'
+import { rushCost } from './economy/economy'
 import { SHIPS } from './data/ships'
-import { routeTo } from './movement'
-import { startPatrol } from './patrol'
-import { countLimitedShip, dropAtomicBomb, firePlanetLaser, shipLimitReached } from './superweapons'
+import { routeTo } from './fleets/movement'
+import { startPatrol } from './fleets/patrol'
+import { countLimitedShip, dropAtomicBomb, firePlanetLaser, shipLimitReached } from './combat/superweapons'
 import { addFleet, fleetsAt, hostileArmedFleetAt, isBesieged, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
 import type { Colony, Command, Empire, Fleet, GameMessage, GameState, Planet, ShipId } from './types'
 import { checkVictory } from './victory'
-import { updateVisibility } from './visibility'
+import { updateVisibility } from './galaxy/visibility'
 
 const err = (code: string, params?: GameMessage['params']): GameMessage => ({ key: `error.${code}`, ...(params ? { params } : {}) })
 

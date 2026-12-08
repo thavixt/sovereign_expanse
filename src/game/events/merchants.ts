@@ -7,13 +7,13 @@ import {
   MERCHANT_SHIP_MARKUP,
   MERCHANT_SHIPS,
   OFFER_DAYS,
-} from './data/events'
-import { SHIPS } from './data/ships'
-import { TICKS_PER_DAY } from './data/time'
-import { dailyIncome } from './economy'
-import type { Rng } from './rng'
-import { addFleet, logEvent, newShips } from './state'
-import type { EmpireId, GameState, OfferKind, Planet, TradeOffer } from './types'
+} from '../data/events'
+import { SHIPS } from '../data/ships'
+import { TICKS_PER_DAY } from '../data/time'
+import { dailyIncome } from '../economy/economy'
+import type { Rng } from '../rng'
+import { addFleet, logEvent, newShips } from '../state'
+import type { EmpireId, GameState, OfferKind, Planet, TradeOffer } from '../types'
 
 /** The empire's open offer, if a merchant is waiting. */
 export const offerOf = (state: GameState, empireId: EmpireId): TradeOffer | undefined => state.offers.find((o) => o.empireId === empireId)

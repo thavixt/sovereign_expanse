@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrivalMerges, newShipMerges } from '../autoMerge'
+import { arrivalMerges, newShipMerges } from '../fleets/autoMerge'
 import { applyCommand } from '../commands'
 import type { FleetId, GameState, ShipId, SystemId } from '../types'
 import { edit, newGame, playerFleets, run, stepMany } from './helpers'

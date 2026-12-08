@@ -20,20 +20,20 @@ import {
   RUINS,
   REFUGEES,
   WINDFALL,
-} from './data/events'
-import { SHIPS } from './data/ships'
-import { TICKS_PER_DAY } from './data/time'
-import { TECHS } from './data/techs'
-import { dailyIncome, housingOf } from './economy'
-import { systemsInRange } from './graph'
-import { maxHull } from './modifiers'
+} from '../data/events'
+import { SHIPS } from '../data/ships'
+import { TICKS_PER_DAY } from '../data/time'
+import { TECHS } from '../data/techs'
+import { dailyIncome, housingOf } from '../economy/economy'
+import { systemsInRange } from '../galaxy/graph'
+import { maxHull } from '../economy/modifiers'
 import { createOffer, offerOf } from './merchants'
-import { PIRATE_START_DAY } from './data/pirates'
+import { PIRATE_START_DAY } from '../data/pirates'
 import { raidSystems, spawnRaid } from './pirates'
-import { addResearch, researchProgress } from './research'
-import { Rng } from './rng'
-import { addFleet, coloniesOf, isDocked, logEvent, newShips, withFleet, withPlanet } from './state'
-import { RANDOM_EVENTS, type EmpireId, type Fleet, type GameState, type Planet, type RandomEvent, type SystemId } from './types'
+import { addResearch, researchProgress } from '../economy/research'
+import { Rng } from '../rng'
+import { addFleet, coloniesOf, isDocked, logEvent, newShips, withFleet, withPlanet } from '../state'
+import { RANDOM_EVENTS, type EmpireId, type Fleet, type GameState, type Planet, type RandomEvent, type SystemId } from '../types'
 
 interface EventRule {
   /** For an event about one colony: the colonies it could strike (none: it can't happen). */

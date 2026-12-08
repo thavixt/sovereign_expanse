@@ -1,8 +1,8 @@
 // AI decisions about fleets: exploring, colonising, defending, attacking and invading.
 import { AI_AGGRESSION, AI_BOLD_CREDITS, AI_MIN_ATTACK_RATIO, AI_RETREAT_RATIO, AI_SIEGE_BREAK_RATIO } from '../data/ai'
 import { TICKS_PER_DAY } from '../data/time'
-import { defendingTroops, invasionTroops } from '../combat'
-import { findPath } from '../movement'
+import { defendingTroops, invasionTroops } from '../combat/combat'
+import { findPath } from '../fleets/movement'
 import { isBesieged } from '../state'
 import type { AiMemory, Fleet, GameState, PlanetId, SystemId } from '../types'
 import { act, colonyTargets, contextFor, destinationOf, frontier, isIdle, type AiContext } from './context'

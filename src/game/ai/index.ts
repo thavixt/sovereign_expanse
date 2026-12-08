@@ -9,7 +9,7 @@ import { planConstruction, planOffers, planResearch, planRush, planShipyards } f
 import { planDiplomacy } from './diplomacy'
 import { planColonyShips, planMilitary, planScouts } from './fleets'
 import { observe } from './memory'
-import { offerOf } from '../merchants'
+import { offerOf } from '../events/merchants'
 
 const PLANS = [planResearch, planConstruction, planShipyards, planRush, planScouts, planColonyShips, planDiplomacy, planMilitary]
 

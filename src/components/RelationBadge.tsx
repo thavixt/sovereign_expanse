@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { relationOf } from '../game/relations'
+import { relationOf } from '../game/diplomacy/relations'
 import type { EmpireId } from '../game/types'
 import { useGameStore } from '../store/gameStore'
 

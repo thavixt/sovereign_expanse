@@ -1,7 +1,7 @@
 // "Merge fleets that meet" (an option): when one of an empire's fleets arrives at a system
 // where another of its fleets is stopped, they join. Only arrivals count, so a fleet split
 // on purpose at a system stays split. Produces ordinary merge commands.
-import type { Command, EmpireId, FleetId, GameState } from './types'
+import type { Command, EmpireId, FleetId, GameState } from '../types'
 
 /**
  * Merge orders for the empire's newly built ships (fleets that didn't exist in `before`):

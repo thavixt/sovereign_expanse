@@ -1,5 +1,5 @@
 // Hyperlane graph helpers.
-import type { GameState, StarSystem, SystemId } from './types'
+import type { GameState, StarSystem, SystemId } from '../types'
 
 type Systems = Readonly<Record<SystemId, StarSystem>>
 

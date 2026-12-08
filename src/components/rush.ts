@@ -1,6 +1,6 @@
 // Rush buying from a build queue (see rushCost): the props CompactQueue needs for it.
 import { validateCommand } from '../game/commands'
-import { rushCost } from '../game/economy'
+import { rushCost } from '../game/economy/economy'
 import type { GameState, Planet, RushQueue } from '../game/types'
 import { useGameStore } from '../store/gameStore'
 

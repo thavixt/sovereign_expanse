@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
-import { hopDistances } from '../graph'
-import { findPath, fleetSpeed } from '../movement'
+import { hopDistances } from '../galaxy/graph'
+import { findPath, fleetSpeed } from '../fleets/movement'
 import type { EmpireId, Fleet, FleetId, ShipId, ShipType, SystemId } from '../types'
-import { knowledgeOf } from '../visibility'
+import { knowledgeOf } from '../galaxy/visibility'
 import { edit, homeworld, newGame, playerFleets, run, SEEDS, stepMany } from './helpers'
 
 /** A system exactly `hops` lanes from `from`. */

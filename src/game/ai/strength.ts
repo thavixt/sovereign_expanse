@@ -2,7 +2,7 @@
 // fleet doubles its strength, and a fleet with no guns has none.
 import { PLANET_ATTACK_PER_DEFENSE } from '../data/combat'
 import { SHIPS } from '../data/ships'
-import { shipAttack } from '../modifiers'
+import { shipAttack } from '../economy/modifiers'
 import type { Fleet, GameState, Ship, ShipType } from '../types'
 
 export const isWarship = (type: ShipType): boolean => SHIPS[type].attack > 0

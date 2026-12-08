@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { offerCost, offerDaysLeft } from '../game/merchants'
+import { offerCost, offerDaysLeft } from '../game/events/merchants'
 import type { TradeOffer } from '../game/types'
 import { useGameStore } from '../store/gameStore'
 import { ALLOYS_ICON, CREDITS_ICON, SHIP_ICON } from './icons'

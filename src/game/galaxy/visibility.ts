@@ -1,9 +1,9 @@
 // Fog of war. Each empire's `knowledge` maps systems to "explored" (seen once) or "visible"
 // (in sensor range of its colonies now). Systems never seen are absent: "unknown".
-import { colonySensorRange, shipSensorRange } from './modifiers'
-import { updateContacts } from './diplomacy'
+import { colonySensorRange, shipSensorRange } from '../economy/modifiers'
+import { updateContacts } from '../diplomacy/diplomacy'
 import { systemsInRange } from './graph'
-import type { Empire, EmpireId, GameState, Knowledge, SystemId } from './types'
+import type { Empire, EmpireId, GameState, Knowledge, SystemId } from '../types'
 
 export type SystemKnowledge = Knowledge | 'unknown'
 

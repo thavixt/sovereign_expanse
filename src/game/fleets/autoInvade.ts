@@ -1,9 +1,9 @@
 // "Invade when troops suffice" (an option): an empire's fleet stopped at a besieged enemy
 // colony lands its troops on its own once they outnumber the defenders, as if the invade
 // button were clicked. Produces ordinary invade commands.
-import { defendingTroops, invasionTroops } from './combat'
-import { validateCommand } from './commands'
-import type { Command, EmpireId, FleetId, GameState, PlanetId } from './types'
+import { defendingTroops, invasionTroops } from '../combat/combat'
+import { validateCommand } from '../commands'
+import type { Command, EmpireId, FleetId, GameState, PlanetId } from '../types'
 
 /**
  * Invade orders for the empire's stopped fleets whose troops outnumber the defenders of a

@@ -4,7 +4,7 @@ import { SHIP_TYPES, type Empire, type Planet, type ShipType } from '../game/typ
 import { useGameStore } from '../store/gameStore'
 import { SHIP_ICON } from './icons'
 import Cost from './ui/Cost'
-import { shipsLeft } from '../game/superweapons'
+import { shipsLeft } from '../game/combat/superweapons'
 import RallyPointPicker from './RallyPointPicker'
 
 interface Props {

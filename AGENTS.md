@@ -207,7 +207,7 @@ what they can spend.
   last in the system panel's list), or form a new fleet if there is none (ships sent to a
   rally point don't). For the
   player this is done by the store with `mergeFleets` orders (`newShipMerges` in
-  `game/autoMerge.ts`); the AI keeps its new ships separate, since it sorts its fleets by
+  `game/fleets/autoMerge.ts`); the AI keeps its new ships separate, since it sorts its fleets by
   role.
 - **Fleet panel:** ships are grouped by type ("Frigate ×2", with the total hull of the
   group). Splitting uses a − n + counter per type (holding − or + repeats, faster and
@@ -601,12 +601,12 @@ the defaults. Defaults are the same on every device.
   Closing or reloading the page (`pagehide`) always saves, whatever the option says.
 - **Merge fleets that meet** (default on): when one of the player's fleets arrives at a
   system where another of theirs is stopped, the store merges them with ordinary
-  `mergeFleets` commands (`arrivalMerges` in `game/autoMerge.ts`). Only arrivals count,
+  `mergeFleets` commands (`arrivalMerges` in `game/fleets/autoMerge.ts`). Only arrivals count,
   so a fleet split on purpose stays split. The selection follows the merged fleet.
 - **Invade when troops suffice** (`settings.autoInvade`, default off): after every
   `advance`, each of the player's stopped fleets at a besieged enemy colony whose troops
   outnumber its defenders (population × 1) invades it with an ordinary `invade` command
-  (`autoInvasions` in `game/autoInvade.ts`), in 2D unless Simulated ground battles is on.
+  (`autoInvasions` in `game/fleets/autoInvade.ts`), in 2D unless Simulated ground battles is on.
   One fleet per colony, the first in creation order with troops enough. It never invades
   at even or worse odds; those stay a click in the fleet panel.
 - **Sharp graphics** (default on): the map and 2D battles draw at the screen's full pixel
@@ -1035,44 +1035,50 @@ src/
   loop.ts                  // fixed-timestep game loop (rAF), speed, tickFraction() for the renderer
   store/gameStore.ts       // zustand: game, speed, options, UI selection, issue(command), notice,
                            // auto-pause, autosave scheduling
-  game/                    // PURE LOGIC: no React, no Pixi, no DOM
+  game/                    // PURE LOGIC: no React, no Pixi, no DOM. The core at the top, domains in folders
     types.ts               // ids, GameState, Empire, StarSystem, Planet, Fleet, Ship, Command, GameMessage
-    rng.ts                 // seeded PRNG (mulberry32)
-    data/                  // buildings (and adjacency), ships, techs, planet types, morale, random
-                           // events, unrest, pirates, AI tuning, name syllables (constants)
-    galaxy/                // generate.ts (stars, planets, surfaces), lanes.ts, names.ts
-    setup.ts               // createGame(options) => GameState, homeworld placement
-    graph.ts               // hyperlane graph helpers (hop distances, systems in range)
     state.ts               // immutable-update helpers: withPlanet/withFleet, logEvent, ids, fleetsAt
     commands.ts            // validateCommand, applyCommand
     step.ts                // step(state): movement; daily combat, economy, random events, unrest, AI (runAi)
-    economy.ts             // colonyReport/empireReport (morale, adjacency, administration), daily
-                           // production, growth, queues, rush costs, bankruptcy
-    events.ts              // random events: dailyEvents, possibleEvents, applyEvent
-    merchants.ts           // merchants' offers: createOffer, acceptOffer, expireOffers
-    pirates.ts             // pirate raids: raidSystems, raidShips, spawnRaid, dailyPirates
-    unrest.ts              // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
-    movement.ts            // fleet movement, pathfinding (A*), interception, enemy arrival log entries
-    patrol.ts              // patrols: startPatrol, patrolFleets (stopped patrolling fleets set off again)
-    combat.ts              // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
-    relations.ts           // atWar, pairKey, relationOf (who fights whom), noteBattle, noteCapture
-    diplomacy.ts           // declareWar, proposePeace / answerProposal / makePeace, warWeariness, acceptsPeace,
-                           // updateContacts (first contact)
-    attitude.ts            // attitudeOf (an AI's attitude toward an empire, with reasons), attitudeWord
-    research.ts            // projects and queue, daily points (addResearch), researchBlocker
-    superweapons.ts        // ship limits, Planet Cracker, atomic bombs (the bomber is in combat.ts)
-    modifiers.ts           // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
-    visibility.ts          // fog of war, and when it needs recomputing
-    autoMerge.ts           // arrivalMerges / newShipMerges: merge orders for the player's fleets
-    colonyOrders.ts        // restoreOrders: a retaken colony's old shipyard orders, given again
-    autoInvade.ts          // autoInvasions: invade orders for the player's fleets (an option)
     victory.ts             // checkVictory (elimination, outcome), empireSummary for the end screen
+    save.ts                // versioned save format + validation
+    rng.ts                 // seeded PRNG (mulberry32)
+    logger.ts
+    data/                  // buildings (and adjacency), ships, techs, planet types, morale, random
+                           // events, unrest, pirates, AI tuning, name syllables (constants)
+    galaxy/                // the map and what each empire sees of it:
+      generate.ts          //   stars, planets, surfaces (plus lanes.ts, names.ts)
+      setup.ts             //   createGame(options) => GameState, homeworld placement
+      graph.ts             //   hyperlane graph helpers (hop distances, systems in range)
+      visibility.ts        //   fog of war, and when it needs recomputing
+    economy/
+      economy.ts           // colonyReport/empireReport (morale, adjacency, administration), daily
+                           // production, growth, queues, rush costs, bankruptcy
+      research.ts          // projects and queue, daily points (addResearch), researchBlocker
+      modifiers.ts         // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
+      colonyOrders.ts      // restoreOrders: a retaken colony's old shipyard orders, given again
+    fleets/
+      movement.ts          // fleet movement, pathfinding (A*), interception, enemy arrival log entries
+      patrol.ts            // patrols: startPatrol, patrolFleets (stopped patrolling fleets set off again)
+      autoMerge.ts         // arrivalMerges / newShipMerges: merge orders for the player's fleets
+      autoInvade.ts        // autoInvasions: invade orders for the player's fleets (an option)
+    combat/
+      combat.ts            // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
+      superweapons.ts      // ship limits, Planet Cracker, atomic bombs (the bomber is in combat.ts)
+    diplomacy/
+      relations.ts         // atWar, pairKey, relationOf (who fights whom), noteBattle, noteCapture
+      diplomacy.ts         // declareWar, proposePeace / answerProposal / makePeace, warWeariness, acceptsPeace,
+                           // updateContacts (first contact)
+      attitude.ts          // attitudeOf (an AI's attitude toward an empire, with reasons), attitudeWord
+    events/
+      events.ts            // random events: dailyEvents, possibleEvents, applyEvent
+      merchants.ts         // merchants' offers: createOffer, acceptOffer, expireOffers
+      pirates.ts           // pirate raids: raidSystems, raidShips, spawnRaid, dailyPirates
+      unrest.ts            // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
     ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts, diplomacy.ts,
                            // economy.ts (research, buildings, ships, rushing), fleets.ts (scouts, colonists,
                            // military), strength.ts (combat strength estimates)
-    save.ts                // versioned save format + validation
-    logger.ts
-    __tests__/
+    __tests__/             // every domain's tests side by side, and helpers.ts
   render/                  // Pixi: galaxyRenderer.ts (layers, render-on-change), camera.ts (pan/zoom),
                            // input.ts (mouse, touch, keys), resolution.ts (Sharp graphics)
   tactical/                // 2D battles: engine.ts + draw.ts + shipShapes.ts (ships), ground.ts + groundDraw.ts (invasions)

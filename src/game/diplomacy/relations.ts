@@ -1,7 +1,7 @@
 // Relations between empires (see docs/DIPLOMACY.md): who is at war with whom. Pure lookups
 // with no other simulation imports, so every module can ask. With diplomacy off (a new-game
 // option), every empire is at war with every other, as before diplomacy existed.
-import type { EmpireId, GameState, Relation } from './types'
+import type { EmpireId, GameState, Relation } from '../types'
 
 /** The key of a pair of empires in `GameState.relations` (the two ids in order). */
 export const pairKey = (a: EmpireId, b: EmpireId): string => (a < b ? `${a}|${b}` : `${b}|${a}`)

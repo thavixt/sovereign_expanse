@@ -10,16 +10,16 @@ import {
   START_ALLOYS,
   START_CREDITS,
   START_SHIPS,
-} from './data/empires'
-import { BASE_DEFENSE } from './data/combat'
-import { generateGalaxy, generateSurface, type Galaxy } from './galaxy/generate'
-import { generateName } from './galaxy/names'
+} from '../data/empires'
+import { BASE_DEFENSE } from '../data/combat'
+import { generateGalaxy, generateSurface, type Galaxy } from './generate'
+import { generateName } from './names'
 import { hopDistances } from './graph'
-import { Rng, seedFromString } from './rng'
-import { TEMPERAMENTS } from './data/diplomacy'
-import { emptyMemory } from './ai/memory'
-import { addFleet, newShips } from './state'
-import { EMPIRE_TITLES, type Empire, type EmpireId, type GameOptions, type GameState, type Planet, type SystemId, type Tile } from './types'
+import { Rng, seedFromString } from '../rng'
+import { TEMPERAMENTS } from '../data/diplomacy'
+import { emptyMemory } from '../ai/memory'
+import { addFleet, newShips } from '../state'
+import { EMPIRE_TITLES, type Empire, type EmpireId, type GameOptions, type GameState, type Planet, type SystemId, type Tile } from '../types'
 import { updateVisibility } from './visibility'
 
 export const empireId = (index: number) => `e${index}` as EmpireId

@@ -1,10 +1,10 @@
 // Research: one project at a time per empire, fed daily by its Research Labs. What finished
 // techs do is in modifiers.ts.
-import { ATOMIC_BOMBS } from './data/ships'
-import { TECH_EFFECTS, TECHS } from './data/techs'
+import { ATOMIC_BOMBS } from '../data/ships'
+import { TECH_EFFECTS, TECHS } from '../data/techs'
 import { hasTech } from './modifiers'
-import { logEvent } from './state'
-import type { Empire, EmpireId, GameState, TechId } from './types'
+import { logEvent } from '../state'
+import type { Empire, EmpireId, GameState, TechId } from '../types'
 
 export type ResearchBlocker = 'unknownTech' | 'techResearched' | 'techLocked'
 

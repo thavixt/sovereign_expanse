@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { maxHull } from '../game/modifiers'
-import { fleetSpeed } from '../game/movement'
+import { maxHull } from '../game/economy/modifiers'
+import { fleetSpeed } from '../game/fleets/movement'
 import { SHIP_TYPES, type Fleet } from '../game/types'
 import { fleetLabel } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'

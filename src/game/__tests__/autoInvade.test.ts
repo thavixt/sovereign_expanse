@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoInvasions } from '../autoInvade'
+import { autoInvasions } from '../fleets/autoInvade'
 import { applyCommand } from '../commands'
 import { SHIPS } from '../data/ships'
 import type { EmpireId, FleetId, GameState, PlanetId, ShipId, ShipType } from '../types'

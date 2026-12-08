@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrivalMerges, newShipMerges } from '../autoMerge'
+import { arrivalMerges, newShipMerges } from '../fleets/autoMerge'
 import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
 import { deserializeGame, serializeGame } from '../save'

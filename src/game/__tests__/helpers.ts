@@ -1,9 +1,9 @@
 import { applyCommand, validateCommand } from '../commands'
-import { createGame } from '../setup'
+import { createGame } from '../galaxy/setup'
 import { step as realStep, stepMany as realStepMany } from '../step'
 import { coloniesOf } from '../state'
 import { ADJACENCY } from '../data/buildings'
-import { colonyReport, hasAdjacencyBonus, moraleOutput } from '../economy'
+import { colonyReport, hasAdjacencyBonus, moraleOutput } from '../economy/economy'
 import type { BuildingType, Command, Fleet, GameOptions, GameState, Planet } from '../types'
 
 export const OPTIONS: GameOptions = {

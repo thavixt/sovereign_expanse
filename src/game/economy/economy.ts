@@ -1,18 +1,18 @@
 // The daily economy: staffing, production, tax and upkeep, bankruptcy, population growth,
 // and the construction and shipyard queues. Runs once per game day (see step.ts).
-import { TRADE_CREDITS, TRADE_PER_COLONY } from './data/diplomacy'
-import { ADJACENCY, BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from './data/buildings'
-import { ADMINISTRATION, AI_PRODUCTION, MIN_GROWTH, RUSH_COST_FACTOR, TAX_PER_POP } from './data/economy'
-import { HABITABILITY } from './data/planets'
-import { BASE_MORALE, MORALE, MORALE_OUTPUT_PER_POINT } from './data/morale'
-import { SHIPS } from './data/ships'
-import { countLimitedShip, shipLimitReached } from './superweapons'
-import { Rng } from './rng'
-import { routeTo } from './movement'
-import { addFleet, coloniesOf, hostileArmedFleetAt, isBesieged, logEvent, newShips, withFleet, withPlanet } from './state'
+import { TRADE_CREDITS, TRADE_PER_COLONY } from '../data/diplomacy'
+import { ADJACENCY, BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from '../data/buildings'
+import { ADMINISTRATION, AI_PRODUCTION, MIN_GROWTH, RUSH_COST_FACTOR, TAX_PER_POP } from '../data/economy'
+import { HABITABILITY } from '../data/planets'
+import { BASE_MORALE, MORALE, MORALE_OUTPUT_PER_POINT } from '../data/morale'
+import { SHIPS } from '../data/ships'
+import { countLimitedShip, shipLimitReached } from '../combat/superweapons'
+import { Rng } from '../rng'
+import { routeTo } from '../fleets/movement'
+import { addFleet, coloniesOf, hostileArmedFleetAt, isBesieged, logEvent, newShips, withFleet, withPlanet } from '../state'
 import { modifiersOf, shipUpkeep, type Modifiers } from './modifiers'
 import { addResearch } from './research'
-import type { BuildingType, Colony, Empire, EmpireId, FleetId, GameState, Planet, PlanetId, PlanetType, RushQueue } from './types'
+import type { BuildingType, Colony, Empire, EmpireId, FleetId, GameState, Planet, PlanetId, PlanetType, RushQueue } from '../types'
 
 /** Tiles (by index) whose buildings are switched off for the day, per planet. */
 export type IdledBuildings = ReadonlyMap<PlanetId, ReadonlySet<number>>

@@ -3,8 +3,8 @@
 // the computer steers everyone else, and the final hull of each ship goes back to the game
 // as a 'resolveBattle' command. For speed it updates its own objects in place.
 import { damageAgainst, SHIPS } from '../game/data/ships'
-import { maxHull, shipAttack, shipSpeed } from '../game/modifiers'
-import { atWar, pairKey } from '../game/relations'
+import { maxHull, shipAttack, shipSpeed } from '../game/economy/modifiers'
+import { atWar, pairKey } from '../game/diplomacy/relations'
 import { fleetsAt } from '../game/state'
 import type { EmpireId, GameState, ShipId, ShipType, SystemId } from '../game/types'
 import { SHIP_SIZE } from './shipShapes'

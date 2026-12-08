@@ -3,7 +3,7 @@
 // from the population. Like the ship battle (engine.ts) it runs in the UI, outside the
 // game's deterministic simulation; what is left of both sides goes back to the game as a
 // 'resolveInvasion' command. For speed it updates its own objects in place.
-import { defendingTroops, invasionTroops } from '../game/combat'
+import { defendingTroops, invasionTroops } from '../game/combat/combat'
 import { TROOPS_PER_TRANSPORT } from '../game/data/combat'
 import { Rng } from '../game/rng'
 import type { BuildingType, EmpireId, GameState, PlanetId, Terrain } from '../game/types'

@@ -12,9 +12,9 @@ import {
   START_SHIPS,
 } from '../data/empires'
 import { deserializeGame, serializeGame } from '../save'
-import { hopDistances, systemsInRange } from '../graph'
-import { createGame } from '../setup'
-import { knowledgeOf } from '../visibility'
+import { hopDistances, systemsInRange } from '../galaxy/graph'
+import { createGame } from '../galaxy/setup'
+import { knowledgeOf } from '../galaxy/visibility'
 import { GALAXY_SIZES, type SystemId } from '../types'
 import { newGame, OPTIONS, SEEDS, step, stepMany } from './helpers'
 

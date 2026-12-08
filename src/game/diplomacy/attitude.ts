@@ -1,14 +1,14 @@
 // How a computer rival feels about another empire (diplomacy): −100 to 100, worked out from
 // the state each time with its reasons (like morale), never stored. Numbers in
 // data/diplomacy.ts (ATTITUDE).
-import { fleetsStrength } from './ai/strength'
-import { ATTITUDE, ATTITUDE_WORDS, GIFTS, TRADE_ATTITUDE_BONUS, TRADE_CANCELLED } from './data/diplomacy'
-import { COLONISABLE } from './data/planets'
-import { TICKS_PER_DAY } from './data/time'
-import { systemsInRange } from './graph'
+import { fleetsStrength } from '../ai/strength'
+import { ATTITUDE, ATTITUDE_WORDS, GIFTS, TRADE_ATTITUDE_BONUS, TRADE_CANCELLED } from '../data/diplomacy'
+import { COLONISABLE } from '../data/planets'
+import { TICKS_PER_DAY } from '../data/time'
+import { systemsInRange } from '../galaxy/graph'
 import { pairKey, relationOf } from './relations'
-import { coloniesOf, fleetAttack, fleetsAt } from './state'
-import type { EmpireId, GameState, SystemId } from './types'
+import { coloniesOf, fleetAttack, fleetsAt } from '../state'
+import type { EmpireId, GameState, SystemId } from '../types'
 
 export type AttitudeReason =
   | 'temperament'

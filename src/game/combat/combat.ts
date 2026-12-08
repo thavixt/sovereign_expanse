@@ -1,7 +1,7 @@
 // Battles, sieges, repairs and invasion. Battles are fought once per game day (see step.ts)
 // in every system where one empire can hurt another it is at war with (relations.ts; with
 // diplomacy off, every empire is at war with every other). Fleets only fight while docked; fleets passing through are not intercepted.
-import { PIRATE_BOUNTY } from './data/pirates'
+import { PIRATE_BOUNTY } from '../data/pirates'
 import {
   BASE_DEFENSE,
   BATTLE_REPORT_LIMIT,
@@ -14,13 +14,13 @@ import {
   POPULATION_LOSS_PER_TROOP,
   REPAIR_RATE,
   TROOPS_PER_TRANSPORT,
-} from './data/combat'
-import { SHIPS, type DamageVs, type ShipSize } from './data/ships'
-import { defenseMultiplier, maxHull, modifiersOf, shipAttack } from './modifiers'
-import { colonyReport } from './economy'
-import { atWar, noteBattle, noteCapture } from './relations'
-import { Rng } from './rng'
-import { enemyFleetAt, fleetsAt, isDocked, logEvent, rememberOrders, withFleet, withoutFleet, withPlanet } from './state'
+} from '../data/combat'
+import { SHIPS, type DamageVs, type ShipSize } from '../data/ships'
+import { defenseMultiplier, maxHull, modifiersOf, shipAttack } from '../economy/modifiers'
+import { colonyReport } from '../economy/economy'
+import { atWar, noteBattle, noteCapture } from '../diplomacy/relations'
+import { Rng } from '../rng'
+import { enemyFleetAt, fleetsAt, isDocked, logEvent, rememberOrders, withFleet, withoutFleet, withPlanet } from '../state'
 import type {
   Battle,
   BattleOutcome,
@@ -38,7 +38,7 @@ import type {
   ShipId,
   ShipType,
   SystemId,
-} from './types'
+} from '../types'
 
 /** Highest planetary defense of a colony: the base plus its staffed Defense Batteries, times Planetary Shields. */
 export const maxDefense = (state: GameState, planet: Planet): number =>

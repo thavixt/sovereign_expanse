@@ -3,13 +3,13 @@
 // lose UNREST_RECOVERY. After SECESSION_DAYS of unrest it may break away and join another
 // empire: the one with an armed fleet in its system, or else the nearest. A homeworld never
 // secedes, and an armed fleet of its owner in orbit holds it.
-import { SECESSION_CHANCE, SECESSION_DAYS, UNREST_MORALE, UNREST_RECOVERY, UNREST_WARNING_DAYS } from './data/unrest'
-import { colonyReport } from './economy'
-import { hopDistances } from './graph'
-import { atWar } from './relations'
-import { Rng } from './rng'
-import { coloniesOf, fleetAttack, fleetsAt, logEvent, rememberOrders, withPlanet } from './state'
-import type { EmpireId, GameState, Planet } from './types'
+import { SECESSION_CHANCE, SECESSION_DAYS, UNREST_MORALE, UNREST_RECOVERY, UNREST_WARNING_DAYS } from '../data/unrest'
+import { colonyReport } from '../economy/economy'
+import { hopDistances } from '../galaxy/graph'
+import { atWar } from '../diplomacy/relations'
+import { Rng } from '../rng'
+import { coloniesOf, fleetAttack, fleetsAt, logEvent, rememberOrders, withPlanet } from '../state'
+import type { EmpireId, GameState, Planet } from '../types'
 
 /** The empire a seceding colony joins: one at war with its owner with an armed fleet in its system, else the nearest by lanes (null: none left). */
 export function secessionTarget(state: GameState, planet: Planet): EmpireId | null {

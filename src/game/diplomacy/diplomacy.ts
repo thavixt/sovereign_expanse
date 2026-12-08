@@ -1,13 +1,13 @@
 // Diplomacy (a new-game option; see docs/DIPLOMACY.md): empires meet (at peace), declare war
 // and make peace. Who fights whom is decided in relations.ts (`atWar`); this module changes
 // relations, and holds the rules a computer rival answers peace offers by.
-import { fleetsStrength } from './ai/strength'
+import { fleetsStrength } from '../ai/strength'
 import { attitudeOf } from './attitude'
-import { CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, TRADE_ATTITUDE, PEACE_STRENGTH_RATIO, PROPOSAL_DAYS, QUIET_WAR_DAYS, TRUCE_DAYS } from './data/diplomacy'
-import { TICKS_PER_DAY } from './data/time'
+import { CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, TRADE_ATTITUDE, PEACE_STRENGTH_RATIO, PROPOSAL_DAYS, QUIET_WAR_DAYS, TRUCE_DAYS } from '../data/diplomacy'
+import { TICKS_PER_DAY } from '../data/time'
 import { diplomacyOn, pairKey, relationOf } from './relations'
-import { logEvent } from './state'
-import type { EmpireId, GameMessage, GameState, ProposalKind, Relation } from './types'
+import { logEvent } from '../state'
+import type { EmpireId, GameMessage, GameState, ProposalKind, Relation } from '../types'
 
 const err = (key: string, params?: GameMessage['params']): GameMessage => ({ key: `error.${key}`, ...(params ? { params } : {}) })
 

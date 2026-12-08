@@ -3,7 +3,7 @@ import { MAX_LANES, MIN_LANES, MIN_STAR_DISTANCE, PLANETS_PER_SYSTEM, SYSTEM_COU
 import { PLANET_SIZE_SIDE } from '../data/planets'
 import { generateGalaxy, type Galaxy } from '../galaxy/generate'
 import { segmentsCross } from '../galaxy/lanes'
-import { hopDistances } from '../graph'
+import { hopDistances } from '../galaxy/graph'
 import { Rng, seedFromString } from '../rng'
 import { GALAXY_SIZES, type GalaxySize, type SystemId } from '../types'
 import { SEEDS } from './helpers'

@@ -4,9 +4,9 @@
 // they are given again as ordinary orders: ships are paid for as usual, as many as the
 // empire can afford (stopping at the first refusal), and anything no longer allowed is
 // skipped. Every empire is treated alike.
-import { applyCommand, validateCommand } from './commands'
-import { logEvent } from './state'
-import type { Command, EmpireId, GameState, PlanetId, RememberedOrders } from './types'
+import { applyCommand, validateCommand } from '../commands'
+import { logEvent } from '../state'
+import type { Command, EmpireId, GameState, PlanetId, RememberedOrders } from '../types'
 
 export function restoreOrders(state: GameState): GameState {
   let s = state

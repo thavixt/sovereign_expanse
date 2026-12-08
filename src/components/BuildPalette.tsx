@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ADJACENCY, BUILDING_OUTPUT, BUILDINGS } from '../game/data/buildings'
-import { modifiersOf } from '../game/modifiers'
+import { modifiersOf } from '../game/economy/modifiers'
 import { BUILDING_TYPES, type BuildingType, type Empire } from '../game/types'
 import { BUILDING_ICON } from './icons'
 import Cost from './ui/Cost'
