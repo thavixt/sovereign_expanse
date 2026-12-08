@@ -1,10 +1,10 @@
 {
   "name": "sovereign-expanse",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "concurrently --names \"vite,test\" --prefix-colors \"blue,green\" \"vite\" \"npm run test:watch\"",

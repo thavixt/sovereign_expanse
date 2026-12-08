@@ -689,16 +689,16 @@ Same base as the sibling project `../birdhouse`, plus PixiJS for the map:
 
 ### Commands
 
-| Command           | Purpose                                          |
-| ----------------- | ------------------------------------------------ |
-| `npm run dev`     | Dev server (HTTPS, `https://localhost:8240`)     |
-| `npm run build`   | Type-check (`tsc -b`) + build                    |
-| `npm run lint`    | oxlint                                           |
-| `npm run preview` | Serve the production build (HTTPS)               |
-| `npm run test`    | vitest: every `__tests__/*.test.ts` under `src/` |
+| Command             | Purpose                                                      |
+| ------------------- | ------------------------------------------------------------ |
+| `npm run dev`       | Dev server (HTTPS, `https://localhost:8240`)                 |
+| `npm run build`     | Type-check (`tsc -b`) + build                                |
+| `npm run lint`      | oxlint                                                       |
+| `npm run preview`   | Serve the production build (HTTPS)                           |
+| `npm run test`      | vitest: every `__tests__/*.test.ts` under `src/`             |
 | `npm run dev:ships` | Writes `ship-gallery.html`: every ship as 2D battles draw it |
 
-Requires Node.js 22.12+.
+Requires Node.js v26.
 
 CI (`.github/workflows/test.yml`) runs `npm test` on every push to any branch.
 
@@ -1115,11 +1115,12 @@ building adjacency bonuses, planet morale and random events.
 Commented out lines are reserved for later consideration, skip for now.
 
 <!-- 2. **Sound and music**, especially cues for the events that pause the game. -->
+
 1. **Species and traits:** playable factions with their own bonuses and preferred planets
    (through `modifiersOf`); rivals get one each.
 2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires (in progress:
-   `docs/DIPLOMACY.md`; all three stages are built; alliances and more are
-   later ideas there).
+`docs/DIPLOMACY.md`; all three stages are built; alliances and more are
+later ideas there).
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
 3. **Ground combat with unit types** instead of one tank per transport.
    <!-- 6. **Espionage and heroes/officers** who lead fleets and govern colonies. -->
