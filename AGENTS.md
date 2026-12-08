@@ -315,7 +315,7 @@ default, so 2D is the default):
     ships without orders engage the nearest enemy.
   - **Ship looks** (`shipShapes.ts`): each type has its own silhouette (`drawShip`) and size
     (`SHIP_SIZE`, from 8 for a Scout to 28 for a Battleship), solid if armed, outlined if not.
-    `npm run ships` writes `ship-gallery.html` (git-ignored), a standalone page drawing every
+    `npm run dev:ships` writes `ship-gallery.html` (git-ignored), a standalone page drawing every
     ship with the same code (`scripts/ship-gallery.mjs`, page code in `scripts/ship-gallery/`).
   - **Controls:** click or drag selects, right-click moves or attacks (touch: see Touch
     screens); Space pauses; 1× / 2×; Auto-resolve fights it out with every ship on its own.
@@ -696,7 +696,7 @@ Same base as the sibling project `../birdhouse`, plus PixiJS for the map:
 | `npm run lint`    | oxlint                                           |
 | `npm run preview` | Serve the production build (HTTPS)               |
 | `npm run test`    | vitest: every `__tests__/*.test.ts` under `src/` |
-| `npm run ships`   | Writes `ship-gallery.html`: every ship as 2D battles draw it |
+| `npm run dev:ships` | Writes `ship-gallery.html`: every ship as 2D battles draw it |
 
 Requires Node.js 22.12+.
 
@@ -1097,7 +1097,7 @@ src/
   fullscreen.ts            // Fullscreen API for the start screen's button; isInstalledApp (PWA display modes)
   debug.ts                 // debug mode (console logging, FPS counter)
   __tests__/               // store, persistence and wake lock tests
-scripts/                   // ship-gallery.mjs (npm run ships) and its page code
+scripts/                   // ship-gallery.mjs (npm run dev:ships) and its page code
 public/                    // icon.svg: app icon source (PWA icons are generated from it)
 ```
 

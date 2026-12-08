@@ -1,5 +1,5 @@
 // Builds ship-gallery.html: a standalone page showing every ship type as the 2D battles draw it
-// (src/tactical/shipShapes.ts), to look at without playing. Run with `npm run ships`, then open
+// (src/tactical/shipShapes.ts), to look at without playing. Run with `npm run dev:ships`, then open
 // the file in a browser.
 import { writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
