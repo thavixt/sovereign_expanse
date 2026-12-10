@@ -185,8 +185,9 @@ async function playGame({ code, options, days }) {
     ...counts,
     empires: s.empireOrder.map((id) => {
       const { credits, alloys, techs, eliminatedAt, temperament } = s.empires[id]
+      const eliminatedDay = eliminatedAt === null ? null : Math.floor(eliminatedAt / game.TICKS_PER_DAY)
       const income = game.empireReport(s, id).credits
-      return { id, temperament, credits, alloys, income, techs: techs.length, eliminatedAt, ...game.empireSummary(s, id) }
+      return { id, temperament, credits, alloys, income, techs: techs.length, eliminatedDay, ...game.empireSummary(s, id) }
     }),
   }
 }
@@ -202,7 +203,7 @@ function keepPlaying(s) {
 }
 
 function printResults(results, source, days) {
-  const alive = (r) => r.empires.filter((e) => e.eliminatedAt === null)
+  const alive = (r) => r.empires.filter((e) => e.eliminatedDay === null)
   const COUNTS = ['battles', 'pirateBattles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'brokeDays']
   console.log(`${results.length} AI-vs-AI games of up to ${days} days, rules from: ${source}\n`)
   console.log('| Game | Setup | End day | Winner | Alive | 1st capture | ' + COUNTS.join(' | ') + ' |')
