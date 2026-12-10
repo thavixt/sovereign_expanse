@@ -697,6 +697,7 @@ Same base as the sibling project `../birdhouse`, plus PixiJS for the map:
 | `npm run preview`   | Serve the production build (HTTPS)                           |
 | `npm run test`      | vitest: every `__tests__/*.test.ts` under `src/`             |
 | `npm run dev:ships` | Writes `ship-gallery.html`: every ship as 2D battles draw it |
+| `npm run simulate`  | Plays AI-vs-AI games and prints balance statistics           |
 
 Requires Node.js v26.
 
@@ -1099,7 +1100,8 @@ src/
   fullscreen.ts            // Fullscreen API for the start screen's button; isInstalledApp (PWA display modes)
   debug.ts                 // debug mode (console logging, FPS counter)
   __tests__/               // store, persistence and wake lock tests
-scripts/                   // ship-gallery.mjs (npm run dev:ships) and its page code
+scripts/                   // ship-gallery.mjs (npm run dev:ships) and its page code,
+                           // simulate.mjs (npm run simulate: batches of AI-vs-AI games)
 public/                    // icon.svg: app icon source (PWA icons are generated from it)
 ```
 

@@ -1,0 +1,218 @@
+// Plays batches of AI-vs-AI games and prints what happened, for balancing. Run with
+// `npm run simulate`, options after `--`:
+//   --games 8        how many games (they cycle through the setups in SETUPS)
+//   --days 1500      length of a game
+//   --seed sim       seed prefix: the same prefix and code always play the same games
+//   --ref <commit>   play the rules of a git commit instead of the working tree
+//   --json <file>    also write the full results to a file
+//   --no-events, --no-diplomacy
+// Games run in parallel, one worker thread each.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
+
+const SETUPS = [
+  { galaxySize: 'tiny', rivals: 1, difficulty: 'normal' },
+  { galaxySize: 'small', rivals: 1, difficulty: 'easy' },
+  { galaxySize: 'small', rivals: 2, difficulty: 'normal' },
+  { galaxySize: 'small', rivals: 3, difficulty: 'hard' },
+  { galaxySize: 'medium', rivals: 1, difficulty: 'hard' },
+  { galaxySize: 'medium', rivals: 2, difficulty: 'normal' },
+  { galaxySize: 'medium', rivals: 3, difficulty: 'easy' },
+  { galaxySize: 'medium', rivals: 3, difficulty: 'hard' },
+]
+
+if (isMainThread) await main()
+else parentPort.postMessage(await playGame(workerData))
+
+async function main() {
+  const { values } = parseArgs({
+    options: {
+      games: { type: 'string', default: '8' },
+      days: { type: 'string', default: '1500' },
+      seed: { type: 'string', default: 'sim' },
+      ref: { type: 'string' },
+      json: { type: 'string' },
+      'no-events': { type: 'boolean', default: false },
+      'no-diplomacy': { type: 'boolean', default: false },
+    },
+  })
+  const games = positiveInt('games', values.games)
+  const days = positiveInt('days', values.days)
+  const code = await bundleGame(values.ref)
+
+  const jobs = Array.from({ length: games }, (_, i) => ({
+    code,
+    days,
+    options: {
+      ...SETUPS[i % SETUPS.length],
+      seed: `${values.seed}-${i}`,
+      empireName: 'Simulated',
+      empireColor: 0x38bdf8,
+      randomEvents: !values['no-events'],
+      diplomacy: !values['no-diplomacy'],
+    },
+  }))
+  const results = new Array(games)
+  let next = 0
+  const runWorker = async () => {
+    while (next < games) {
+      const i = next++
+      results[i] = await playInWorker(jobs[i])
+      console.error(`game ${i + 1}/${games} done`)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(games, Math.max(1, availableParallelism() - 1)) }, runWorker))
+
+  printResults(results, values.ref ?? 'working tree', days)
+  if (values.json) writeFileSync(values.json, JSON.stringify({ ref: values.ref ?? null, days, results }, null, 2))
+}
+
+function positiveInt(name, text) {
+  const n = Number(text)
+  if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} must be a positive whole number, not "${text}".`)
+  return n
+}
+
+/** The game's rules (src/game) of the working tree or of a commit, as one JavaScript module. */
+async function bundleGame(ref) {
+  const { build } = await import('vite')
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const temp = ref ? mkdtempSync(join(tmpdir(), 'sovereign-simulate-')) : null
+  try {
+    if (temp) {
+      execFileSync('git', ['archive', '--format=tar', '-o', join(temp, 'src.tar'), ref, 'src/game'], { cwd: root })
+      execFileSync('tar', ['-xf', 'src.tar'], { cwd: temp })
+    }
+    const game = join(temp ?? root, 'src/game').replaceAll('\\', '/')
+    const entry = 'simulate-entry.js'
+    const result = await build({
+      root,
+      configFile: false,
+      logLevel: 'warn',
+      plugins: [
+        {
+          name: 'simulate-entry',
+          enforce: 'pre',
+          resolveId: (id) => (id.endsWith(entry) ? `\0${entry}` : null),
+          load: (id) =>
+            id === `\0${entry}`
+              ? `export { createGame } from '${game}/galaxy/setup.ts'
+                 export { step } from '${game}/step.ts'
+                 export { empireReport } from '${game}/economy/economy.ts'
+                 export { empireSummary } from '${game}/victory.ts'
+                 export { TICKS_PER_DAY } from '${game}/data/time.ts'`
+              : null,
+        },
+      ],
+      build: { write: false, minify: false, lib: { entry, formats: ['es'], fileName: 'game' } },
+    })
+    const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) => r.output)
+    const chunk = outputs.find((o) => o.type === 'chunk')
+    if (!chunk) throw new Error('The game bundle produced no code.')
+    return chunk.code
+  } finally {
+    if (temp) rmSync(temp, { recursive: true, force: true })
+  }
+}
+
+function playInWorker(job) {
+  return new Promise((done, fail) => {
+    const worker = new Worker(fileURLToPath(import.meta.url), { workerData: job })
+    worker.once('message', done)
+    worker.once('error', fail)
+    worker.once('exit', (code) => code !== 0 && fail(new Error(`A game's worker stopped with code ${code}.`)))
+  })
+}
+
+/** Plays one game with every empire computer-controlled. */
+async function playGame({ code, options, days }) {
+  const game = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
+  let s = game.createGame(options)
+  const counts = { battles: 0, captures: 0, secessions: 0, wars: 0, treaties: 0, trades: 0, raids: 0, bankruptcies: 0 }
+  // Log entries written once, for one empire, whenever the thing happens.
+  const LOGGED = {
+    'log.colonyCaptured': 'captures',
+    'log.colonySeceded': 'secessions',
+    'log.event.pirateRaid': 'raids',
+    'log.bankrupt': 'bankruptcies',
+  }
+  let firstCapture = null
+
+  for (let day = 1; day <= days && !s.outcome; day++) {
+    const before = s
+    for (let t = 0; t < game.TICKS_PER_DAY && !s.outcome; t++) s = game.step(s, () => true)
+    // The log and the reports keep only the latest entries, so they are counted every day. Ids only rise.
+    for (const entry of s.log) {
+      const count = LOGGED[entry.message.key]
+      if (entry.id < before.nextId || !count) continue
+      counts[count]++
+      if (count === 'captures') firstCapture ??= day
+    }
+    counts.battles += s.battleReports.filter((r) => r.id >= before.nextId).length
+    for (const [pair, now] of Object.entries(s.relations)) {
+      const was = before.relations[pair]
+      if (now.status === 'war' && was?.status !== 'war') counts.wars++
+      if (now.status === 'peace' && was?.status === 'war') counts.treaties++
+      if (now.trade && !was?.trade) counts.trades++
+    }
+  }
+
+  return {
+    options,
+    endDay: Math.floor(s.tick / game.TICKS_PER_DAY),
+    outcome: s.outcome?.result ?? null,
+    firstCapture,
+    ...counts,
+    empires: s.empireOrder.map((id) => {
+      const { credits, alloys, techs, eliminatedAt, temperament } = s.empires[id]
+      const income = game.empireReport(s, id).credits
+      return { id, temperament, credits, alloys, income, techs: techs.length, eliminatedAt, ...game.empireSummary(s, id) }
+    }),
+  }
+}
+
+function printResults(results, source, days) {
+  const alive = (r) => r.empires.filter((e) => e.eliminatedAt === null)
+  const COUNTS = ['battles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'bankruptcies']
+  console.log(`${results.length} AI-vs-AI games of up to ${days} days, rules from: ${source}\n`)
+  console.log('| Game | Setup | End day | Outcome | Alive | 1st capture | ' + COUNTS.join(' | ') + ' |')
+  console.log('|' + ' --- |'.repeat(6 + COUNTS.length))
+  for (const r of results) {
+    const { seed, galaxySize, rivals, difficulty } = r.options
+    const cells = [
+      seed,
+      `${galaxySize}, ${rivals} rivals, ${difficulty}`,
+      r.endDay,
+      r.outcome ?? 'undecided',
+      `${alive(r).length}/${r.empires.length}`,
+      r.firstCapture ?? '-',
+      ...COUNTS.map((c) => r[c]),
+    ]
+    console.log(`| ${cells.join(' | ')} |`)
+  }
+
+  const survivors = results.flatMap(alive)
+  console.log('\n| Per game | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
+  for (const c of COUNTS) printRow(c, results.map((r) => r[c]))
+  console.log('\n| Per surviving empire, at the end | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
+  for (const k of ['credits', 'income', 'alloys', 'colonies', 'population', 'ships', 'shipsBuilt', 'techs']) {
+    printRow(k, survivors.map((e) => e[k]))
+  }
+  const ended = results.filter((r) => r.outcome).length
+  console.log(`\nEnded early: ${ended}/${results.length}. The game ends once empire e0 (the player's seat) is out, even`)
+  console.log('with several rivals left, so "defeat" does not always mean that one empire won.')
+}
+
+function printRow(name, values) {
+  const v = [...values].sort((a, b) => a - b)
+  if (v.length === 0) return
+  const mid = v.length / 2
+  const median = v.length % 2 ? v[Math.floor(mid)] : (v[mid - 1] + v[mid]) / 2
+  const mean = v.reduce((a, b) => a + b, 0) / v.length
+  console.log(`| ${[name, v[0], median, mean, v.at(-1)].map((x) => (typeof x === 'number' ? +x.toFixed(1) : x)).join(' | ')} |`)
+}
