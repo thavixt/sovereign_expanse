@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 
@@ -44,9 +44,14 @@ async function main() {
   const games = positiveInt('games', values.games)
   const days = positiveInt('days', values.days)
   const code = await bundleGame(values.ref)
+  // Workers import it from a file: from a data: URL, every line of a stack trace would hold the whole bundle.
+  const bundleDir = mkdtempSync(join(tmpdir(), 'sovereign-simulate-'))
+  process.on('exit', () => rmSync(bundleDir, { recursive: true, force: true }))
+  const bundle = join(bundleDir, 'game.mjs')
+  writeFileSync(bundle, code)
 
   const jobs = Array.from({ length: games }, (_, i) => ({
-    code,
+    bundle,
     days,
     options: {
       ...SETUPS[i % SETUPS.length],
@@ -131,8 +136,8 @@ function playInWorker(job) {
 }
 
 /** Plays one game with every empire computer-controlled. */
-async function playGame({ code, options, days }) {
-  const game = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
+async function playGame({ bundle, options, days }) {
+  const game = await import(pathToFileURL(bundle))
   let s = game.createGame(options)
   // The computer plays the player's empire too, so it gets the difficulty's production like the rest.
   const seat = s.empires[s.playerId]
