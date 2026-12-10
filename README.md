@@ -8,6 +8,15 @@ machines that change the rules of the game. You win by taking every rival's last
 
 The game is complete and playable from start to finish, and still growing.
 
+![The galaxy map: four empires, their fleets, and the megaprojects they are racing to finish](screenshots/02-galaxy-map.png)
+
+| | |
+| --- | --- |
+| ![A fleet battle in 2D, with battleships trading fire](screenshots/08-fleet-battle.png) | ![An invasion fought on a planet's surface, tanks against militia](screenshots/09-ground-battle.png) |
+| **Command your fleets in battle** | **Invade planets building by building** |
+| ![The diplomacy screen: a rival's attitude, and a spy network with its missions](screenshots/07-diplomacy-and-spies.png) | ![The start screen, with the options for a new game](screenshots/01-start-screen.png) |
+| **Deal with rivals, or spy on them** | **Set up a new galaxy every time** |
+
 ## Highlights
 
 - **Real time, at your pace.** Pause whenever you like, give orders, and run time at 1×, 2× or
