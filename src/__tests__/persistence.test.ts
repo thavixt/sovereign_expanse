@@ -3,19 +3,19 @@ import { TICKS_PER_DAY } from '../game/data/time'
 import { newGame } from '../game/__tests__/helpers'
 import { stepMany } from '../game/step'
 import type { GameState } from '../game/types'
-import { DEFAULT_EMPIRE_COLOR, EMPIRE_COLORS } from '../game/data/empires'
+import { DEFAULT_EMPIRE_COLOR, DEFAULT_RIVALS_BY_SIZE, EMPIRE_COLORS, EMPIRE_NAME_MAX } from '../game/data/empires'
 import {
+  DEFAULT_START_OPTIONS,
   clearSavedGame,
   isAutosaveDue,
-  loadDifficulty,
-  loadEmpireColor,
   loadSavedGame,
   loadSettings,
-  saveDifficulty,
-  saveEmpireColor,
+  loadStartOptions,
   saveGame,
   saveSettings,
+  saveStartOptions,
   saveWhenLeaving,
+  type StartOptions,
 } from '../persistence'
 import { DEFAULT_SETTINGS } from '../settings'
 import { useGameStore } from '../store/gameStore'
@@ -233,29 +233,39 @@ describe('options', () => {
   })
 })
 
-describe('empire colour', () => {
-  it('remembers the last colour picked, with the default for anything missing or not offered', () => {
-    expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
-    const other = EMPIRE_COLORS.find((c) => c !== DEFAULT_EMPIRE_COLOR)!
-    saveEmpireColor(other)
-    expect(loadEmpireColor()).toBe(other)
-    storage.setItem('sovereign-expanse.empireColor', '123')
-    expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
-    storage.setItem('sovereign-expanse.empireColor', 'red')
-    expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
-    vi.stubGlobal('localStorage', broken)
-    expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
-    expect(() => saveEmpireColor(other)).not.toThrow()
+describe('start screen options', () => {
+  const KEY = 'sovereign-expanse.startOptions'
+  const chosen: StartOptions = { empireName: 'Testers', empireColor: EMPIRE_COLORS.find((c) => c !== DEFAULT_EMPIRE_COLOR)!, galaxySize: 'large', rivals: 2, difficulty: 'hard', randomEvents: false, diplomacy: false, megaprojects: false }
+
+  it('are remembered as they were left', () => {
+    expect(loadStartOptions()).toEqual(DEFAULT_START_OPTIONS)
+    saveStartOptions(chosen)
+    expect(loadStartOptions()).toEqual(chosen)
   })
 
-  it('remembers the difficulty last picked', () => {
-    expect(loadDifficulty()).toBe('normal')
-    saveDifficulty('hard')
-    expect(loadDifficulty()).toBe('hard')
-    localStorage.setItem('sovereign-expanse.difficulty', 'impossible')
-    expect(loadDifficulty()).toBe('normal')
+  it('fall back to the default one by one when missing or invalid', () => {
+    const load = (stored: unknown) => {
+      storage.setItem(KEY, JSON.stringify(stored))
+      return loadStartOptions()
+    }
+    expect(load({ galaxySize: 'small' })).toEqual({ ...DEFAULT_START_OPTIONS, galaxySize: 'small', rivals: DEFAULT_RIVALS_BY_SIZE.small })
+    expect(load({ ...chosen, empireColor: 123, difficulty: 'impossible', diplomacy: 'no' })).toEqual({
+      ...chosen,
+      empireColor: DEFAULT_EMPIRE_COLOR,
+      difficulty: DEFAULT_START_OPTIONS.difficulty,
+      diplomacy: true,
+    })
+    // More rivals than fit the galaxy.
+    expect(load({ ...chosen, galaxySize: 'tiny', rivals: 5 }).rivals).toBe(DEFAULT_RIVALS_BY_SIZE.tiny)
+    expect(load({ ...chosen, empireName: 'x'.repeat(100) }).empireName).toHaveLength(EMPIRE_NAME_MAX)
+    for (const bad of [null, 7, 'text']) expect(load(bad)).toEqual(DEFAULT_START_OPTIONS)
+    storage.setItem(KEY, '{broken')
+    expect(loadStartOptions()).toEqual(DEFAULT_START_OPTIONS)
+  })
+
+  it('do without storage', () => {
     vi.stubGlobal('localStorage', broken)
-    expect(loadDifficulty()).toBe('normal')
-    expect(() => saveDifficulty('hard')).not.toThrow()
+    expect(loadStartOptions()).toEqual(DEFAULT_START_OPTIONS)
+    expect(() => saveStartOptions(chosen)).not.toThrow()
   })
 })

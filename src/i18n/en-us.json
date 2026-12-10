@@ -16,7 +16,7 @@
     "difficulty": "Difficulty",
     "seed": "Seed",
     "randomSeed": "Random",
-    "begin": "Launch",
+    "begin": "Start new game",
     "continue": "Continue",
     "savedSummary_one": "Day {{day}} · {{size}} galaxy · {{count}} colony",
     "savedSummary_other": "Day {{day}} · {{size}} galaxy · {{count}} colonies",

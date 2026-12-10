@@ -1,12 +1,12 @@
 // Browser storage for the game in progress. The only code that touches storage. Every call
 // is guarded: storage can be unavailable (private mode, blocked site data) or full, and the
 // game must keep working without it.
-import { DEFAULT_EMPIRE_COLOR, EMPIRE_COLORS } from './game/data/empires'
+import { DEFAULT_EMPIRE_COLOR, DEFAULT_RIVALS_BY_SIZE, EMPIRE_COLORS, EMPIRE_NAME_MAX, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from './game/data/empires'
 import { TICKS_PER_DAY } from './game/data/time'
 import { gameLog } from './game/logger'
 import { deserializeGame, SAVE_VERSION, serializeGame } from './game/save'
 import { dayOf } from './game/step'
-import { DIFFICULTIES, type Difficulty, type GameState } from './game/types'
+import { DIFFICULTIES, GALAXY_SIZES, type GameOptions, type GameState } from './game/types'
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings'
 
 const KEY = 'sovereign-expanse.savedGame'
@@ -72,44 +72,52 @@ export function saveSettings(settings: Settings): void {
   }
 }
 
-const EMPIRE_COLOR_KEY = 'sovereign-expanse.empireColor'
+/** What the start screen offers for a new game, all but the seed (a new one every time). */
+export type StartOptions = Required<Omit<GameOptions, 'seed'>>
 
-/** The empire colour last picked on the start screen; the default if none is stored or it is no longer offered. */
-export function loadEmpireColor(): number {
+export const DEFAULT_START_OPTIONS: StartOptions = {
+  empireName: '',
+  empireColor: DEFAULT_EMPIRE_COLOR,
+  galaxySize: 'medium',
+  rivals: DEFAULT_RIVALS_BY_SIZE.medium,
+  difficulty: 'normal',
+  randomEvents: true,
+  diplomacy: true,
+  megaprojects: true,
+}
+
+const START_OPTIONS_KEY = 'sovereign-expanse.startOptions'
+
+/** The start screen's choices as last left; the default for any that is missing or no longer valid. */
+export function loadStartOptions(): StartOptions {
+  const options = { ...DEFAULT_START_OPTIONS }
   try {
-    const color = Number(localStorage.getItem(EMPIRE_COLOR_KEY))
-    return (EMPIRE_COLORS as readonly number[]).includes(color) ? color : DEFAULT_EMPIRE_COLOR
+    const stored: unknown = JSON.parse(localStorage.getItem(START_OPTIONS_KEY) ?? '{}')
+    if (typeof stored !== 'object' || stored === null) return options
+    const o = stored as Record<string, unknown>
+    if (typeof o.empireName === 'string') options.empireName = o.empireName.slice(0, EMPIRE_NAME_MAX)
+    if ((EMPIRE_COLORS as readonly unknown[]).includes(o.empireColor)) options.empireColor = o.empireColor as number
+    options.galaxySize = GALAXY_SIZES.find((size) => size === o.galaxySize) ?? options.galaxySize
+    options.difficulty = DIFFICULTIES.find((d) => d === o.difficulty) ?? options.difficulty
+    // As many as fit the galaxy, or else its usual number.
+    const rivals = o.rivals as number
+    const fits = Number.isInteger(rivals) && rivals >= MIN_RIVALS && rivals <= MAX_RIVALS_BY_SIZE[options.galaxySize]
+    options.rivals = fits ? rivals : DEFAULT_RIVALS_BY_SIZE[options.galaxySize]
+    for (const toggle of ['randomEvents', 'diplomacy', 'megaprojects'] as const) {
+      const value = o[toggle]
+      if (typeof value === 'boolean') options[toggle] = value
+    }
+    return options
   } catch {
-    return DEFAULT_EMPIRE_COLOR
+    return options
   }
 }
 
-export function saveEmpireColor(color: number): void {
+export function saveStartOptions(options: StartOptions): void {
   try {
-    localStorage.setItem(EMPIRE_COLOR_KEY, String(color))
+    localStorage.setItem(START_OPTIONS_KEY, JSON.stringify(options))
   } catch (e) {
-    gameLog('warn', 'Could not save empire colour (storage unavailable or full)', e)
-  }
-}
-
-const DIFFICULTY_KEY = 'sovereign-expanse.difficulty'
-const DEFAULT_DIFFICULTY: Difficulty = 'normal'
-
-/** The difficulty last picked on the start screen; the default if none is stored or it is invalid. */
-export function loadDifficulty(): Difficulty {
-  try {
-    const stored = localStorage.getItem(DIFFICULTY_KEY)
-    return DIFFICULTIES.find((d) => d === stored) ?? DEFAULT_DIFFICULTY
-  } catch {
-    return DEFAULT_DIFFICULTY
-  }
-}
-
-export function saveDifficulty(difficulty: Difficulty): void {
-  try {
-    localStorage.setItem(DIFFICULTY_KEY, difficulty)
-  } catch (e) {
-    gameLog('warn', 'Could not save difficulty (storage unavailable or full)', e)
+    gameLog('warn', 'Could not save start options (storage unavailable or full)', e)
   }
 }
 

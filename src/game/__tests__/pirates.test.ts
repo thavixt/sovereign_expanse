@@ -143,7 +143,7 @@ describe('pirate raids', () => {
     expect(won.empires[PIRATE_ID].eliminatedAt).toBeNull()
   })
 
-  it('keep the computer rivals’ games running', { timeout: 30_000 }, () => {
+  it('keep the computer rivals\' games running', { timeout: 30_000 }, () => {
     let s = createGame({ ...OPTIONS, seed: 'pirates', randomEvents: true })
     for (let day = 0; day < 600 && !s.outcome; day += 50) {
       s = realStepMany(s, 50 * DAY, () => true)

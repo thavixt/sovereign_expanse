@@ -26,6 +26,9 @@ export const MAX_RIVALS_BY_SIZE: Record<GalaxySize, number> = { tiny: 1, small: 
 /** The rival count the start screen picks for each size (about 12–14 systems per empire); the player can change it. */
 export const DEFAULT_RIVALS_BY_SIZE: Record<GalaxySize, number> = { tiny: 1, small: 2, medium: 3, large: 5, galactic: 8 }
 
+/** The longest name a player can give their empire. */
+export const EMPIRE_NAME_MAX = 32
+
 export const START_CREDITS = 200
 export const START_ALLOYS = 100
 

@@ -46,28 +46,30 @@ export default function OptionsDialog() {
         onClick={(e) => e.stopPropagation()}
         className="relative max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 text-slate-200 shadow-2xl"
       >
-        {inGame && (
-          <div className="sticky top-0 bg-slate-950 p-4 flex items-center gap-4 border-b border-slate-800 pt-4">
-            <p className="min-w-0 flex-1 text-xs text-slate-400">{t('topBar.menuHint')}</p>
-            <button
-              type="button"
-              onClick={quitToMenu}
-              className="shrink-0 rounded-lg border border-slate-600 px-4 py-2 text-sm text-slate-200 transition hover:border-slate-400 hover:text-white"
-            >
-              {t('topBar.menu')}
-            </button>
-          </div>
-        )}
-        <div className='p-5'>
-          <header className="mb-2 flex items-center gap-3">
-            <h2 id="options-title" className="flex-1 text-xl font-semibold">
-              {t('options.title')}
-            </h2>
-            <button type="button" onClick={close} aria-label={t('options.close')} className="text-slate-500 hover:text-white">
-              ✕
-            </button>
+        <div>
+          <header className="sticky z-10 top-0 bg-slate-950 p-4 flex flex-col gap-2  border-b border-slate-800">
+            <div className='flex justify-between'>
+              <h2 id="options-title" className="flex-1 text-xl font-semibold">
+                {t('options.title')}
+              </h2>
+              <button type="button" onClick={close} aria-label={t('options.close')} className="text-slate-500 hover:text-white">
+                ✕
+              </button>
+            </div>
+            {inGame && (
+              <div className="flex items-center gap-4">
+                <p className="min-w-0 flex-1 text-xs text-slate-400">{t('topBar.menuHint')}</p>
+                <button
+                  type="button"
+                  onClick={quitToMenu}
+                  className="shrink-0 rounded-lg border border-slate-600 px-4 py-2 text-sm text-slate-200 transition hover:border-slate-400 hover:text-white"
+                >
+                  {t('topBar.menu')}
+                </button>
+              </div>
+            )}
           </header>
-          <ul className="divide-y divide-slate-800">
+          <ul className="divide-y divide-slate-800 p-5">
             <OptionRow id="opt-autosave" title={t('options.autosave')} hint={t('options.autosaveHint')}>
               <div className="w-40 shrink-0" role="group" aria-labelledby="opt-autosave">
                 <SegmentedControl

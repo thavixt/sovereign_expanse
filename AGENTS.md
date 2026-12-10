@@ -1064,9 +1064,8 @@ inline in logic.
   parallax layers whose drift direction wanders, still with reduced motion): the version
   at the top, a fullscreen button top right (browser tabs only: hidden in the installed app,
   which opens full screen anyway; `fullscreen.ts`, `FullscreenButton`), new game (empire name, colour, galaxy size, number of rivals, difficulty,
-  seed: random or typed, random events on or off, diplomacy on or off; the colour and difficulty last picked are remembered in localStorage,
-  `sovereign-expanse.empireColor` and `.difficulty`, via `loadEmpireColor` / `saveEmpireColor` and
-  `loadDifficulty` / `saveDifficulty`), Options, continue the saved game, and "How to play": a tabbed
+  seed: random or typed, random events on or off, diplomacy on or off; megaprojects on or off; all of it but the seed is remembered in localStorage as it was last left,
+  `sovereign-expanse.startOptions`, via `loadStartOptions` / `saveStartOptions`), Options, continue the saved game, and "How to play": a tabbed
   rules dialog (`components/rules/`) covering the goal and flow of a game, resources and
   research, colonies, fleets, combat and controls. Its numbers and the building and ship
   tables come from `src/game/data/`, so it stays in step with the rules: when a rule
