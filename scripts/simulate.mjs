@@ -133,6 +133,9 @@ function playInWorker(job) {
 async function playGame({ code, options, days }) {
   const game = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
   let s = game.createGame(options)
+  // The computer plays the player's empire too, so it gets the difficulty's production like the rest.
+  const seat = s.empires[s.playerId]
+  s = { ...s, empires: { ...s.empires, [seat.id]: { ...seat, isPlayer: false } } }
   const counts = { battles: 0, captures: 0, secessions: 0, wars: 0, treaties: 0, trades: 0, raids: 0, bankruptcies: 0 }
   // Log entries written once, for one empire, whenever the thing happens.
   const LOGGED = {
