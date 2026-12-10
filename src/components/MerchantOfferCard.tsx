@@ -17,7 +17,8 @@ export default function MerchantOfferCard({ offer, onAnswered }: Props) {
   const credits = useGameStore((s) => (s.game ? s.game.empires[offer.empireId].credits : 0))
   const alloys = useGameStore((s) => (s.game ? s.game.empires[offer.empireId].alloys : 0))
   const { issue } = useGameStore.getState()
-  const cost = offerCost(offer)
+  const empire = useGameStore.getState().game?.empires[offer.empireId]
+  const cost = empire ? offerCost(offer, empire) : { credits: 0, alloys: 0 }
   const affordable = credits >= cost.credits && alloys >= cost.alloys
   const answer = (type: 'acceptOffer' | 'declineOffer') => {
     if (issue({ type, empireId: offer.empireId, offerId: offer.id })) onAnswered?.()

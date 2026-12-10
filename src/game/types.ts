@@ -113,12 +113,16 @@ export interface ConstructionOrder {
   tile: number
   building: BuildingType
   daysLeft: number
+  /** What it cost, if not the usual price (given back if it is cancelled). */
+  paid?: { credits: number; alloys: number }
 }
 
 /** A ship waiting for (or under) construction at the colony's Shipyard. Paid when queued. */
 export interface ShipOrder {
   ship: ShipType
   daysLeft: number
+  /** What it cost, if not the usual price (given back if it is cancelled). */
+  paid?: { credits: number; alloys: number }
 }
 
 /** The two queues of a colony, for rush buying. */

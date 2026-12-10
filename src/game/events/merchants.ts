@@ -10,17 +10,18 @@ import {
 } from '../data/events'
 import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
+import { charge, creditPrice, earn, paysInAlloys, refund, type Price } from '../economy/money'
 import { dailyIncome } from '../economy/economy'
 import type { Rng } from '../rng'
 import { addFleet, logEvent, newShips } from '../state'
-import type { EmpireId, GameState, OfferKind, Planet, TradeOffer } from '../types'
+import type { Empire, EmpireId, GameState, OfferKind, Planet, TradeOffer } from '../types'
 
 /** The empire's open offer, if a merchant is waiting. */
 export const offerOf = (state: GameState, empireId: EmpireId): TradeOffer | undefined => state.offers.find((o) => o.empireId === empireId)
 
 /** What accepting costs the empire. */
-export const offerCost = (offer: TradeOffer): { credits: number; alloys: number } =>
-  offer.kind === 'sellAlloys' ? { credits: 0, alloys: offer.alloys } : { credits: offer.credits, alloys: 0 }
+export const offerCost = (offer: TradeOffer, empire: Empire): Price =>
+  offer.kind === 'sellAlloys' ? { credits: 0, alloys: offer.alloys } : creditPrice(empire, offer.credits)
 
 /** Days until the merchant leaves (at least 1 while it is there). */
 export const offerDaysLeft = (tick: number, offer: TradeOffer): number => Math.max(1, Math.ceil((offer.expiresAt - tick) / TICKS_PER_DAY))
@@ -30,8 +31,9 @@ export function createOffer(state: GameState, planet: Planet, rng: Rng): [TradeO
   const empire = state.empires[planet.colony!.owner]
   // Alloy deals sized to the empire: days of its alloy output, in tens.
   const alloys = Math.max(MERCHANT_ALLOYS.minimum, Math.round((MERCHANT_ALLOYS.days * dailyIncome(state, empire.id).alloys) / 10) * 10)
-  const kinds: OfferKind[] = ['ship', 'buyAlloys']
-  if (empire.alloys >= 2 * alloys) kinds.push('sellAlloys')
+  // An empire with no use for credits can only be sold ships.
+  const kinds: OfferKind[] = paysInAlloys(empire) ? ['ship'] : ['ship', 'buyAlloys']
+  if (!paysInAlloys(empire) && empire.alloys >= 2 * alloys) kinds.push('sellAlloys')
   const kind = rng.pick(kinds)
   const base = { id: state.nextId, empireId: empire.id, planetId: planet.id, kind, expiresAt: state.tick + OFFER_DAYS * TICKS_PER_DAY }
   let offer: TradeOffer
@@ -53,15 +55,9 @@ const withoutOffer = (state: GameState, id: number): GameState => ({ ...state, o
 export function acceptOffer(state: GameState, id: number): GameState {
   const offer = state.offers.find((o) => o.id === id)!
   const empire = state.empires[offer.empireId]
-  const cost = offerCost(offer)
-  const gain = offer.kind === 'sellAlloys' ? { credits: offer.credits, alloys: 0 } : { credits: 0, alloys: offer.kind === 'buyAlloys' ? offer.alloys : 0 }
-  let s: GameState = {
-    ...withoutOffer(state, id),
-    empires: {
-      ...state.empires,
-      [empire.id]: { ...empire, credits: empire.credits - cost.credits + gain.credits, alloys: empire.alloys - cost.alloys + gain.alloys },
-    },
-  }
+  let s = charge(withoutOffer(state, id), empire.id, offerCost(offer, empire))
+  if (offer.kind === 'sellAlloys') s = earn(s, empire.id, offer.credits)
+  if (offer.kind === 'buyAlloys') s = refund(s, empire.id, { credits: 0, alloys: offer.alloys })
   const planet = s.planets[offer.planetId]
   if (offer.ship) {
     const [ships, s1] = newShips(s, [offer.ship], empire.id)

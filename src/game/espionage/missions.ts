@@ -7,6 +7,7 @@ import { SHIPS } from '../data/ships'
 import { TECHS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
 import { diplomaticTarget } from '../diplomacy/diplomacy'
+import { cantPay, charge, creditPrice } from '../economy/money'
 import { dailyIncome } from '../economy/economy'
 import { researchBlocker, researchProgress } from '../economy/research'
 import { siteAt } from '../megaprojects/sites'
@@ -17,7 +18,7 @@ import { caughtSpying, withEmpire } from './espionage'
 
 const err = (key: string, params?: GameMessage['params']): GameMessage => ({ key: `error.${key}`, ...(params ? { params } : {}) })
 
-/** Credits a mission costs the empire: days of its own income, with a minimum. */
+/** Credits a mission costs the empire (see creditPrice): days of its own income, with a minimum. */
 export function missionCost(state: GameState, empireId: EmpireId, mission: SpyMission): number {
   const { incomeDays, minCredits } = MISSIONS[mission]
   return Math.max(minCredits, Math.round(incomeDays * dailyIncome(state, empireId).credits))
@@ -61,8 +62,8 @@ export function missionBlocker(state: GameState, empireId: EmpireId, target: Emp
   if (victim.alertUntil !== null && state.tick < victim.alertUntil) {
     return err('onAlert', { count: Math.ceil((victim.alertUntil - state.tick) / TICKS_PER_DAY) })
   }
-  const cost = missionCost(state, empireId, mission)
-  if (empire.credits < cost) return err('notEnoughCredits', { cost })
+  const unpaid = cantPay(empire, creditPrice(empire, missionCost(state, empireId, mission)))
+  if (unpaid) return unpaid
   if (mission === 'stealResearch' && stealableTechs(empire, victim).length === 0) return err('nothingToSteal')
   return null
 }
@@ -85,8 +86,7 @@ export function spyMission(state: GameState, empireId: EmpireId, target: EmpireI
   const cost = missionCost(state, empireId, mission)
   const empire = state.empires[empireId]
   const network = empire.networks[target]!
-  let s = withEmpire(state, empireId, {
-    credits: empire.credits - cost,
+  let s = withEmpire(charge(state, empireId, creditPrice(empire, cost)), empireId, {
     networks: { ...empire.networks, [target]: { ...network, strength: Math.max(0, network.strength - MISSIONS[mission].uses) } },
   })
   s = withEmpire(s, target, { alertUntil: s.tick + ALERT_DAYS * TICKS_PER_DAY })

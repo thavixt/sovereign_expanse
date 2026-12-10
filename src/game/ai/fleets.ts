@@ -5,6 +5,7 @@ import { TICKS_PER_DAY } from '../data/time'
 import { bombardBlocker } from '../combat/bombard'
 import { defendingTroops, invasionTroops } from '../combat/combat'
 import { findPath } from '../fleets/movement'
+import { funds } from '../economy/money'
 import { siteAt } from '../megaprojects/sites'
 import { isBesieged } from '../state'
 import type { AiMemory, Fleet, GameState, PlanetId, SystemId } from '../types'
@@ -83,7 +84,7 @@ function targetStrength(ctx: AiContext, planetId: PlanetId): number {
 /** The strength it needs over a target's: its difficulty's ratio, falling as its credits pile up. */
 export function attackRatio(ctx: AiContext): number {
   const base = AI_AGGRESSION[ctx.state.options.difficulty].attackRatio
-  const wealth = Math.min(1, Math.max(0, ctx.empire.credits) / AI_BOLD_CREDITS)
+  const wealth = Math.min(1, Math.max(0, funds(ctx.empire)) / AI_BOLD_CREDITS)
   return Math.min(base, base - (base - AI_MIN_ATTACK_RATIO) * wealth)
 }
 

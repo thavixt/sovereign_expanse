@@ -25,6 +25,7 @@ import { SHIPS } from '../data/ships'
 import { TICKS_PER_DAY } from '../data/time'
 import { TECHS } from '../data/techs'
 import { dailyIncome, housingOf } from '../economy/economy'
+import { earn, paysInAlloys } from '../economy/money'
 import { systemsInRange } from '../galaxy/graph'
 import { maxHull } from '../economy/modifiers'
 import { createOffer, offerOf } from './merchants'
@@ -64,7 +65,7 @@ const RULES: Record<RandomEvent, EventRule> = {
   tradeWindfall: {
     apply: (s, e) => {
       const amount = daysOf(dailyIncome(s, e).credits, WINDFALL)
-      return log(withEmpire(s, e, { credits: s.empires[e].credits + amount }), e, 'tradeWindfall', { amount }, null)
+      return log(earn(s, e, amount), e, 'tradeWindfall', { amount }, null)
     },
   },
   alloyCache: {
@@ -124,7 +125,7 @@ const RULES: Record<RandomEvent, EventRule> = {
       const tile = rng.pick(rough)
       const surface = planet!.surface.map((t, i) => (i === tile ? { ...t, terrain: 'plain' as const } : t))
       const amount = daysOf(dailyIncome(s, e).credits, RUINS)
-      const s1 = withEmpire(withPlanet(s, { ...planet!, surface }), e, { credits: s.empires[e].credits + amount })
+      const s1 = earn(withPlanet(s, { ...planet!, surface }), e, amount)
       return log(s1, e, 'ancientRuins', { planet: planet!.id, amount }, planet)
     },
   },
@@ -177,7 +178,8 @@ const RULES: Record<RandomEvent, EventRule> = {
     },
   },
   embezzlement: {
-    possible: (s, e) => s.empires[e].credits >= EMBEZZLEMENT_MIN_CREDITS,
+    // (Nobody can get at frozen credits.)
+    possible: (s, e) => !paysInAlloys(s.empires[e]) && s.empires[e].credits >= EMBEZZLEMENT_MIN_CREDITS,
     apply: (s, e) => {
       // A share of the treasury, but never more than some days of income.
       const cap = daysOf(dailyIncome(s, e).credits, EMBEZZLEMENT_CAP)

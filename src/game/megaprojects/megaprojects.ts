@@ -2,6 +2,7 @@
 // happens when its planet changes hands or is destroyed. What the finished machines do is in
 // modifiers.ts and visibility.ts, read from each empire's `machines`.
 import { ABANDONED_REFUND, MAX_DAILY_SHARE, MEGAPROJECTS, NEWS_SHARES, type MegaprojectId } from '../data/megaprojects'
+import { cantPay, charge, priceFor, refund } from '../economy/money'
 import { hasTech } from '../economy/modifiers'
 import { isBesieged, logEvent } from '../state'
 import type { EmpireId, GameMessage, GameState, Megaproject, PlanetId } from '../types'
@@ -19,9 +20,7 @@ export function projectBlocker(state: GameState, empireId: EmpireId, project: Me
   if (machineOf(state, project)) return err('projectDone')
   if (unfinishedSites(state, empireId).length > 0) return err('projectUnderway')
   if (!hasTech(empire, def.requires)) return err('needsTech', { tech: def.requires })
-  if (empire.credits < def.credits) return err('notEnoughCredits', { cost: def.credits })
-  if (empire.alloys < def.alloys) return err('notEnoughAlloys', { cost: def.alloys })
-  return null
+  return cantPay(empire, priceFor(empire, def))
 }
 
 export function validateStartMegaproject(state: GameState, empireId: EmpireId, project: MegaprojectId, planetId: PlanetId): GameMessage | null {
@@ -43,14 +42,9 @@ function announce(state: GameState, what: string, site: Megaproject, empire?: Em
 }
 
 export function startMegaproject(state: GameState, empireId: EmpireId, project: MegaprojectId, planetId: PlanetId): GameState {
-  const { credits, alloys } = MEGAPROJECTS[project]
-  const empire = state.empires[empireId]
-  const site: Megaproject = { project, planetId, progress: 0, startedAt: state.tick, finishedAt: null, paid: { credits, alloys } }
-  const s: GameState = {
-    ...state,
-    megaprojects: [...state.megaprojects, site],
-    empires: { ...state.empires, [empireId]: { ...empire, credits: empire.credits - credits, alloys: empire.alloys - alloys, megaprojectFocus: true } },
-  }
+  const paid = priceFor(state.empires[empireId], MEGAPROJECTS[project])
+  const site: Megaproject = { project, planetId, progress: 0, startedAt: state.tick, finishedAt: null, paid }
+  const s = focusMegaproject({ ...charge(state, empireId, paid), megaprojects: [...state.megaprojects, site] }, empireId, true)
   return announce(s, 'started', site, empireId)
 }
 
@@ -71,8 +65,7 @@ function finish(state: GameState, site: Megaproject, owner: EmpireId): GameState
     if (!loser) continue
     const credits = Math.round(other.paid.credits * ABANDONED_REFUND)
     const alloys = Math.round(other.paid.alloys * ABANDONED_REFUND)
-    const empire = s.empires[loser]
-    s = { ...s, empires: { ...s.empires, [loser]: { ...empire, credits: empire.credits + credits, alloys: empire.alloys + alloys } } }
+    s = refund(s, loser, { credits, alloys })
     s = logEvent(s, loser, { key: 'log.megaproject.abandoned', params: { project: other.project, planet: other.planetId, credits, alloys } }, s.planets[other.planetId].systemId)
   }
   return s

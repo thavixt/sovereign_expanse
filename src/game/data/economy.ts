@@ -23,3 +23,5 @@ export const ADMINISTRATION = { freeColonies: 5, perExcessSquared: 0.3 } as cons
  * credits: RUSH_COST_FACTOR × (its credits + alloys) × the share of its days still left.
  */
 export const RUSH_COST_FACTOR = 2
+/** For an empire that pays in alloys only (money.ts): what one credit is worth. */
+export const ALLOYS_PER_CREDIT = 0.5

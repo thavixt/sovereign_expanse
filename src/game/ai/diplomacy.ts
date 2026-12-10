@@ -6,6 +6,7 @@ import { PROPOSAL_COOLDOWN_DAYS, SECOND_WAR_STRENGTH, TRADE_ATTITUDE, WAR_ATTITU
 import { TICKS_PER_DAY } from '../data/time'
 import { attitudeOf } from '../diplomacy/attitude'
 import { acceptsPeace, acceptsTrade, metEmpires, warWeariness } from '../diplomacy/diplomacy'
+import { funds } from '../economy/money'
 import { relationOf } from '../diplomacy/relations'
 import type { EmpireId, GameState, SystemId } from '../types'
 import { act, type AiContext } from './context'
@@ -65,7 +66,7 @@ export function planDiplomacy(ctx: AiContext): GameState {
   const strength = fleetsStrength(s, military)
   const wars = metEmpires(s, me).filter((id) => relationOf(s, me, id)!.declaredBy === me && relationOf(s, me, id)!.status === 'war').length
   // A rich rival is bolder, as with attacks (credits pile up while it sits at peace).
-  const wealth = Math.min(1, Math.max(0, s.empires[me].credits) / AI_BOLD_CREDITS)
+  const wealth = Math.min(1, Math.max(0, funds(s.empires[me])) / AI_BOLD_CREDITS)
   const threshold = WAR_ATTITUDE[ctx.empire.temperament] + WAR_WEALTH_BOLDNESS * wealth
   let best: { id: EmpireId; attitude: number } | null = null
   for (const other of metEmpires(s, me)) {

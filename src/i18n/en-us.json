@@ -473,7 +473,8 @@
     "noLances": "We don’t hold the Orbital Lances.",
     "noWarships": "That fleet has no warships.",
     "aegisProtected": "The Aegis protects that colony from our lances.",
-    "notBombarding": "That fleet isn’t bombarding anything."
+    "notBombarding": "That fleet isn’t bombarding anything.",
+    "treasuryFrozen": "Our credits are frozen: we have no use for them."
   },
   "fleet": {
     "single": "{{ship}}",

@@ -10,6 +10,7 @@ import { attitudeOf } from '../diplomacy/attitude'
 import { metEmpires } from '../diplomacy/diplomacy'
 import { atWar, relationOf } from '../diplomacy/relations'
 import { empireReport } from '../economy/economy'
+import { funds, fundsChange } from '../economy/money'
 import { missionCost } from '../espionage/missions'
 import { counterIntelCost, networkCost, networksOf } from '../espionage/networks'
 import type { EmpireId, GameState, PlanetId } from '../types'
@@ -31,10 +32,11 @@ function chooseTarget(s: GameState, me: EmpireId, current: EmpireId | null): Emp
 
 /** Counter-intelligence: low when it can afford it, high for a while after being struck. */
 function planCounterIntel(s: GameState, me: EmpireId): GameState {
-  const { credits, counterIntel, alertUntil } = s.empires[me]
+  const { counterIntel, alertUntil } = s.empires[me]
+  const credits = funds(s.empires[me])
   // The alert began with the strike.
   const struck = alertUntil !== null && s.tick < alertUntil + (AI_ALARM_DAYS - ALERT_DAYS) * TICKS_PER_DAY
-  const income = empireReport(s, me).credits + counterIntelCost(s, me, counterIntel)
+  const income = fundsChange(s.empires[me], empireReport(s, me)) + counterIntelCost(s, me, counterIntel)
   const canPay = (funding: SpyFunding) => income - counterIntelCost(s, me, funding) >= AI_MIN_INCOME
   const enough = credits >= AI_SPY_CREDITS.low * (counterIntel === 'none' ? 1 : AI_SPY_CREDITS.keep)
   const funding: SpyFunding = !enough ? 'none' : struck && canPay('high') ? 'high' : canPay('low') ? 'low' : 'none'
@@ -59,7 +61,7 @@ function planMission(ctx: AiContext, state: GameState): GameState {
     const savingUp = enemy && funding === 'high'
     const tries: [SpyMission, PlanetId?][] = [...(enemy ? on('inciteUnrest') : []), ['stealResearch'], ...(savingUp ? [] : on('sabotage'))]
     for (const [mission, planetId] of tries) {
-      if (state.empires[me].credits - missionCost(state, me, mission) < AI_RUSH_RESERVE) continue
+      if (funds(state.empires[me]) - missionCost(state, me, mission) < AI_RUSH_RESERVE) continue
       const s = act(state, { type: 'spyMission', empireId: me, target, mission, planetId })
       if (s !== state) return s
     }
@@ -74,8 +76,8 @@ export function planEspionage(ctx: AiContext): GameState {
   s = planCounterIntel(s, me)
   const current = networksOf(s.empires[me]).find(([, n]) => n.funding !== 'none')
   const target = chooseTarget(s, me, current?.[0] ?? null)
-  const { credits } = s.empires[me]
-  const income = empireReport(s, me).credits + (current ? networkCost(s, current[0], current[1].funding) : 0)
+  const credits = funds(s.empires[me])
+  const income = fundsChange(s.empires[me], empireReport(s, me)) + (current ? networkCost(s, current[0], current[1].funding) : 0)
   // Once it spends that much it goes on with far less in hand: a network left alone withers.
   const funded = current && current[0] === target ? current[1].funding : 'none'
   const canFund = (funding: 'low' | 'high') => {

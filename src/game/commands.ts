@@ -25,6 +25,7 @@ import { spyMission, validateSpyMission } from './espionage/missions'
 import { focusMegaproject, startMegaproject, syncMegaprojects, validateStartMegaproject } from './megaprojects/megaprojects'
 import { acceptOffer, declineOffer, offerCost } from './events/merchants'
 import { atWar, diplomacyOn } from './diplomacy/relations'
+import { cantPay, charge, creditPrice, paysInAlloys, priceFor, refund, type Price } from './economy/money'
 import { modifiersOf } from './economy/modifiers'
 import { queueResearch, researchBlocker, setResearch, unqueueResearch } from './economy/research'
 import { COLONISABLE } from './data/planets'
@@ -60,19 +61,8 @@ function ownFleet(state: GameState, cmd: { empireId: Empire['id']; fleetId: Flee
 
 const isMessage = (x: object): x is GameMessage => 'key' in x
 
-function canAfford(empire: Empire, cost: { credits: number; alloys: number }): GameMessage | null {
-  if (empire.credits < cost.credits) return err('notEnoughCredits', { cost: cost.credits })
-  if (empire.alloys < cost.alloys) return err('notEnoughAlloys', { cost: cost.alloys })
-  return null
-}
-
-const pay = (state: GameState, empire: Empire, cost: { credits: number; alloys: number }, sign = 1): GameState => ({
-  ...state,
-  empires: {
-    ...state.empires,
-    [empire.id]: { ...empire, credits: empire.credits - sign * cost.credits, alloys: empire.alloys - sign * cost.alloys },
-  },
-})
+/** Orders note what they cost if it isn't the usual price, as that is what cancelling gives back. */
+const paidFor = (empire: Empire, price: Price): { paid?: Price } => (paysInAlloys(empire) ? { paid: price } : {})
 
 const withColony = (state: GameState, planet: Planet, colony: Colony) => withPlanet(state, { ...planet, colony })
 
@@ -95,7 +85,7 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       const count =
         planet.surface.filter((t) => t.building === cmd.building).length + queue.filter((o) => o.building === cmd.building).length
       if (count >= def.maxPerColony) return err('maxPerColony', { building: cmd.building })
-      return canAfford(empire, def)
+      return cantPay(empire, priceFor(empire, def))
     }
     case 'cancelConstruction': {
       const planet = ownColony(state, cmd)
@@ -107,8 +97,7 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (isMessage(planet)) return planet
       const cost = rushCost(planet.colony!, cmd.queue)
       if (cost === null) return err('nothingToRush')
-      if (empire.credits < cost) return err('notEnoughCredits', { cost })
-      return null
+      return cantPay(empire, creditPrice(empire, cost))
     }
     case 'demolish': {
       const planet = ownColony(state, cmd)
@@ -121,7 +110,7 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!planet.surface.some((t) => t.building === 'shipyard')) return err('noShipyard')
       const def = SHIPS[cmd.ship]
       if (def.requires && !empire.techs.includes(def.requires)) return err('needsTech', { tech: def.requires })
-      return shipLimitReached(empire, cmd.ship) ?? canAfford(empire, def)
+      return shipLimitReached(empire, cmd.ship) ?? cantPay(empire, priceFor(empire, def))
     }
     case 'cancelShip': {
       const planet = ownColony(state, cmd)
@@ -277,7 +266,10 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
     case 'declineOffer': {
       const offer = state.offers.find((o) => o.id === cmd.offerId)
       if (!offer || offer.empireId !== cmd.empireId || state.planets[offer.planetId].colony?.owner !== cmd.empireId) return err('offerGone')
-      return cmd.type === 'acceptOffer' ? canAfford(empire, offerCost(offer)) : null
+      if (cmd.type === 'declineOffer') return null
+      // Only ships can be had for alloys.
+      if (paysInAlloys(empire) && offer.kind !== 'ship') return err('treasuryFrozen')
+      return cantPay(empire, offerCost(offer, empire))
     }
     case 'declareWar':
       return validateDeclareWar(state, cmd.empireId, cmd.target)
@@ -311,20 +303,21 @@ function apply(state: GameState, cmd: Command): GameState {
       const planet = state.planets[cmd.planetId]
       const def = BUILDINGS[cmd.building]
       const colony = planet.colony!
-      const order = { tile: cmd.tile, building: cmd.building, daysLeft: def.days }
-      return withColony(pay(state, empire, def), planet, { ...colony, construction: [...colony.construction, order] })
+      const price = priceFor(empire, def)
+      const order = { tile: cmd.tile, building: cmd.building, daysLeft: def.days, ...paidFor(empire, price) }
+      return withColony(charge(state, empire.id, price), planet, { ...colony, construction: [...colony.construction, order] })
     }
     case 'cancelConstruction': {
       const planet = state.planets[cmd.planetId]
       const colony = planet.colony!
       const order = colony.construction[cmd.index]
       const construction = colony.construction.filter((_, i) => i !== cmd.index)
-      return withColony(pay(state, empire, BUILDINGS[order.building], -1), planet, { ...colony, construction })
+      return withColony(refund(state, empire.id, order.paid ?? BUILDINGS[order.building]), planet, { ...colony, construction })
     }
     case 'rush': {
       const planet = state.planets[cmd.planetId]
       const colony = planet.colony!
-      const paid = pay(state, empire, { credits: rushCost(colony, cmd.queue)!, alloys: 0 })
+      const paid = charge(state, empire.id, creditPrice(empire, rushCost(colony, cmd.queue)!))
       const rushed =
         cmd.queue === 'construction'
           ? { ...colony, construction: [{ ...colony.construction[0], daysLeft: 1 }, ...colony.construction.slice(1)] }
@@ -340,7 +333,9 @@ function apply(state: GameState, cmd: Command): GameState {
       const planet = state.planets[cmd.planetId]
       const colony = planet.colony!
       const def = SHIPS[cmd.ship]
-      const s = withColony(pay(state, empire, def), planet, { ...colony, shipQueue: [...colony.shipQueue, { ship: cmd.ship, daysLeft: def.days }] })
+      const price = priceFor(empire, def)
+      const order = { ship: cmd.ship, daysLeft: def.days, ...paidFor(empire, price) }
+      const s = withColony(charge(state, empire.id, price), planet, { ...colony, shipQueue: [...colony.shipQueue, order] })
       return countLimitedShip(s, cmd.empireId, cmd.ship, 1)
     }
     case 'cancelShip': {
@@ -348,7 +343,7 @@ function apply(state: GameState, cmd: Command): GameState {
       const colony = planet.colony!
       const order = colony.shipQueue[cmd.index]
       const shipQueue = colony.shipQueue.filter((_, i) => i !== cmd.index)
-      const s = withColony(pay(state, empire, SHIPS[order.ship], -1), planet, { ...colony, shipQueue })
+      const s = withColony(refund(state, empire.id, order.paid ?? SHIPS[order.ship]), planet, { ...colony, shipQueue })
       return countLimitedShip(s, cmd.empireId, order.ship, -1)
     }
     case 'setRepeatShip': {

@@ -23,6 +23,7 @@ import { fleetsStrength } from '../ai/strength'
 import { hopDistances } from '../galaxy/graph'
 import { routeTo } from '../fleets/movement'
 import type { Rng } from '../rng'
+import { earn, funds } from '../economy/money'
 import { addFleet, coloniesOf, isBesieged, isDocked, logEvent, newShips, withFleet, withoutFleet } from '../state'
 import type { Empire, EmpireId, Fleet, FleetId, GameState, PirateOrders, PlanetId, ShipType, SystemId } from '../types'
 
@@ -160,8 +161,8 @@ export function dailyPirates(state: GameState): GameState {
       if (route) s = withFleet(s, { ...fleet, ...route })
     } else if (isBesieged(s, planet)) {
       const owner = s.empires[orders.victim]
-      const loot = Math.min(Math.max(0, owner.credits), PLUNDER_PER_POP * planet.colony!.population)
-      s = { ...s, empires: { ...s.empires, [owner.id]: { ...owner, credits: owner.credits - loot } } }
+      const loot = Math.min(Math.max(0, funds(owner)), PLUNDER_PER_POP * planet.colony!.population)
+      s = earn(s, owner.id, -loot)
       if (!orders.plundered) s = logEvent(s, owner.id, { key: 'log.piratesPlunder', params: { planet: target } }, planet.systemId)
       next = { ...next, plundered: true }
     }

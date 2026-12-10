@@ -85,6 +85,9 @@ function isGameState(s: unknown): s is GameState {
     isArrayOf(sys.planetIds, (id) => isPlanetId(id) && (planets[id as string] as Obj).systemId === sys.id) &&
     isArrayOf(sys.neighbours, isSystemId)
 
+  /** An order's price, if it isn't the usual one. */
+  const validPaid = (v: unknown) => v === undefined || (isObject(v) && isNumber(v.credits) && isNumber(v.alloys))
+
   const validTile = (t: unknown) =>
     isObject(t) && isOneOf(TERRAINS)(t.terrain) && (t.building === null || isOneOf(BUILDING_TYPES)(t.building)) && isCount(t.builtAt)
 
@@ -107,9 +110,9 @@ function isGameState(s: unknown): s is GameState {
       c.population >= 0 &&
       isArrayOf(
         c.construction,
-        (o) => isObject(o) && isCount(o.tile) && o.tile < tiles && isOneOf(BUILDING_TYPES)(o.building) && isCount(o.daysLeft) && o.daysLeft > 0,
+        (o) => isObject(o) && isCount(o.tile) && o.tile < tiles && isOneOf(BUILDING_TYPES)(o.building) && isCount(o.daysLeft) && o.daysLeft > 0 && validPaid(o.paid),
       ) &&
-      isArrayOf(c.shipQueue, (o) => isObject(o) && isOneOf(SHIP_TYPES)(o.ship) && isCount(o.daysLeft) && o.daysLeft > 0) &&
+      isArrayOf(c.shipQueue, (o) => isObject(o) && isOneOf(SHIP_TYPES)(o.ship) && isCount(o.daysLeft) && o.daysLeft > 0 && validPaid(o.paid)) &&
       (c.repeatShip === null || isOneOf(SHIP_TYPES)(c.repeatShip)) &&
       (c.rallyPoint === null || isPlanetId(c.rallyPoint)) &&
       isCount(c.unrest) &&

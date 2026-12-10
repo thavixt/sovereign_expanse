@@ -25,6 +25,8 @@ export interface Modifiers {
   travelMultiplier: number
   /** Sees the whole galaxy. */
   seesAll: boolean
+  /** Pays for everything in alloys, its credits frozen (money.ts). */
+  paysInAlloys: boolean
   /** Its warships can bombard besieged colonies (combat/bombard.ts)… */
   lances: boolean
   /** …and its colonies can't be bombarded. */
@@ -54,6 +56,7 @@ export function modifiersOf(empire: HasTechs): Modifiers {
     speedMultiplier: has('improvedDrives') ? e.speedMultiplier : 1,
     travelMultiplier: holds('lightspeed') ? MEGAPROJECT_EFFECTS.travelMultiplier : 1,
     seesAll: holds('deepSpaceArray'),
+    paysInAlloys: false,
     lances: holds('orbitalLances'),
     lanceProof: holds('aegis'),
     sensorBonus: has('longRangeSensors') ? e.sensorBonus : 0,

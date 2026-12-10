@@ -24,6 +24,7 @@ import { TROOPS_PER_TRANSPORT, DEFENDERS_PER_POP } from '../data/combat'
 import { SHIPS } from '../data/ships'
 import { colonyReport, empireReport, neighbourTiles, rushCost } from '../economy/economy'
 import { offerOf } from '../events/merchants'
+import { funds, fundsChange, paysInAlloys, priceFor } from '../economy/money'
 import { hasTech, shipUpkeep } from '../economy/modifiers'
 import { siteAt } from '../megaprojects/sites'
 import { researchBlocker } from '../economy/research'
@@ -31,9 +32,11 @@ import type { BuildingType, GameState, Planet, ShipType } from '../types'
 import { act, canBombardTarget, colonyTargets, contextFor, frontier, type AiContext } from './context'
 import { isWarship } from './strength'
 
-const canAfford = (ctx: AiContext, cost: { credits: number; alloys: number }) =>
-  ctx.state.empires[ctx.empire.id].credits - cost.credits >= AI_CREDIT_RESERVE &&
-  ctx.state.empires[ctx.empire.id].alloys - cost.alloys >= AI_ALLOY_RESERVE
+export function canAfford(ctx: AiContext, cost: { credits: number; alloys: number }): boolean {
+  const empire = ctx.state.empires[ctx.empire.id]
+  const price = priceFor(empire, cost)
+  return (paysInAlloys(empire) || empire.credits - price.credits >= AI_CREDIT_RESERVE) && empire.alloys - price.alloys >= AI_ALLOY_RESERVE
+}
 
 /** Always have a research project: the first available one in AI_RESEARCH_ORDER. */
 export function planResearch(ctx: AiContext): GameState {
@@ -61,7 +64,7 @@ function chooseBuilding(ctx: AiContext, planet: Planet): BuildingType | null {
     if (count('defenseBattery') === 0) return 'defenseBattery'
     if (report.moraleFactors.some((f) => f.reason === 'crowded')) return 'habitatDome'
   }
-  if (income.credits < AI_MIN_INCOME) return 'tradeHub'
+  if (fundsChange(empire, income) < AI_MIN_INCOME) return 'tradeHub'
   if (freeWorkers <= 0) return colony.population >= report.housing - 0.5 ? 'habitatDome' : null
   const colonies = ctx.colonies.length
   if (income.research < colonies) return 'researchLab'
@@ -72,12 +75,12 @@ function chooseBuilding(ctx: AiContext, planet: Planet): BuildingType | null {
     return n + c.surface.filter((t) => t.building === 'shipyard').length + (c.colony?.construction.filter((o) => o.building === 'shipyard').length ?? 0)
   }, 0)
   // A rich empire builds more of them, to turn its treasury into ships faster.
-  const maxShipyards = stock.credits >= AI_RUSH_CREDITS ? AI_SHIPYARDS_RICH : AI_SHIPYARDS
+  const maxShipyards = funds(stock) >= AI_RUSH_CREDITS ? AI_SHIPYARDS_RICH : AI_SHIPYARDS
   if (shipyards < maxShipyards && colonies >= 3 && colony.population >= 4 && count('shipyard') === 0) return 'shipyard'
   // Credits pay for almost everything (and all upkeep), alloys only for the build itself:
   // keep alloys from piling up while credits run short.
   const short = (credits: number, alloys: number) => credits < alloys * AI_ALLOYS_PER_CREDIT
-  if (short(income.credits, income.alloys) || short(stock.credits, stock.alloys)) return 'tradeHub'
+  if (!paysInAlloys(stock) && (short(income.credits, income.alloys) || short(stock.credits, stock.alloys))) return 'tradeHub'
   if (income.research < 2 * colonies) return 'researchLab'
   return 'mine'
 }
@@ -124,7 +127,7 @@ export function transportsNeeded(ctx: AiContext): number {
 export const warshipCap = (ctx: AiContext): number => {
   const a = AI_AGGRESSION[ctx.state.options.difficulty]
   // Money in hand buys more: a war chest is no use unspent (upkeep is the only limit).
-  const extra = Math.floor(Math.max(0, ctx.empire.credits) / AI_CREDITS_PER_EXTRA_WARSHIP)
+  const extra = Math.floor(Math.max(0, funds(ctx.empire)) / AI_CREDITS_PER_EXTRA_WARSHIP)
   return a.warships + a.warshipsPerColony * ctx.colonies.length + extra
 }
 
@@ -153,7 +156,7 @@ function chooseShip(ctx: AiContext): ShipType | null {
   }
   for (const p of ctx.colonies) for (const o of state.planets[p.id].colony!.shipQueue) counts[o.ship] = (counts[o.ship] ?? 0) + 1
   const warships = (Object.keys(counts) as ShipType[]).reduce((n, type) => n + (isWarship(type) ? counts[type]! : 0), 0)
-  const income = empireReport(state, empire.id).credits
+  const income = fundsChange(empire, empireReport(state, empire.id))
   const warship = chooseWarship(ctx, counts)
   const canPayUpkeep = income - shipUpkeep(warship, empire) >= AI_MIN_INCOME / 2
 
@@ -171,7 +174,7 @@ function chooseShip(ctx: AiContext): ShipType | null {
 /** Each Shipyard keeps up to AI_SHIP_QUEUE ships queued (more when rich), as far as it can afford. */
 export function planShipyards(ctx: AiContext): GameState {
   let s = ctx.state
-  const queued = ctx.empire.credits >= AI_RUSH_CREDITS ? AI_SHIP_QUEUE_RICH : AI_SHIP_QUEUE
+  const queued = funds(ctx.empire) >= AI_RUSH_CREDITS ? AI_SHIP_QUEUE_RICH : AI_SHIP_QUEUE
   for (const planet of ctx.colonies) {
     if (!s.planets[planet.id].surface.some((t) => t.building === 'shipyard')) continue
     while ((s.planets[planet.id].colony?.shipQueue.length ?? queued) < queued) {
@@ -196,10 +199,11 @@ export const warshipCount = (state: GameState, empireId: string): number =>
 export function planOffers(ctx: AiContext): GameState {
   const offer = offerOf(ctx.state, ctx.empire.id)
   if (!offer) return ctx.state
-  const { credits, alloys } = ctx.state.empires[ctx.empire.id]
+  const empire = ctx.state.empires[ctx.empire.id]
+  const { credits, alloys } = empire
   const take =
     offer.kind === 'ship'
-      ? credits - offer.credits >= AI_RUSH_RESERVE
+      ? funds(empire) - offer.credits >= AI_RUSH_RESERVE
       : offer.kind === 'buyAlloys'
         ? alloys < AI_MERCHANT_ALLOYS.low && credits - offer.credits >= AI_CREDIT_RESERVE
         : alloys - offer.alloys >= AI_MERCHANT_ALLOYS.high
@@ -209,12 +213,12 @@ export function planOffers(ctx: AiContext): GameState {
 /** A rich AI rushes its shipyards' ships, then its construction, keeping AI_RUSH_RESERVE (every day, not just on its turns). */
 export function planRush(ctx: AiContext): GameState {
   let s = ctx.state
-  if (s.empires[ctx.empire.id].credits < AI_RUSH_CREDITS) return s
+  if (funds(s.empires[ctx.empire.id]) < AI_RUSH_CREDITS) return s
   for (const queue of ['ships', 'construction'] as const) {
     for (const planet of ctx.colonies) {
       const colony = s.planets[planet.id].colony
       const cost = colony && rushCost(colony, queue)
-      if (!cost || s.empires[ctx.empire.id].credits - cost < AI_RUSH_RESERVE) continue
+      if (!cost || funds(s.empires[ctx.empire.id]) - cost < AI_RUSH_RESERVE) continue
       s = act(s, { type: 'rush', empireId: ctx.empire.id, planetId: planet.id, queue })
     }
   }

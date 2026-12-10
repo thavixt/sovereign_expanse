@@ -2,7 +2,7 @@
 // and the construction and shipyard queues. Runs once per game day (see step.ts).
 import { TRADE_CREDITS, TRADE_PER_COLONY } from '../data/diplomacy'
 import { ADJACENCY, BUILDING_OUTPUT, BUILDING_UPKEEP, BUILDINGS } from '../data/buildings'
-import { ADMINISTRATION, AI_PRODUCTION, MIN_GROWTH, RUSH_COST_FACTOR, TAX_PER_POP } from '../data/economy'
+import { ADMINISTRATION, AI_PRODUCTION, ALLOYS_PER_CREDIT, MIN_GROWTH, RUSH_COST_FACTOR, TAX_PER_POP } from '../data/economy'
 import { HABITABILITY } from '../data/planets'
 import { BASE_MORALE, MORALE, MORALE_OUTPUT_PER_POINT } from '../data/morale'
 import { SHIPS } from '../data/ships'
@@ -13,6 +13,7 @@ import { countLimitedShip, shipLimitReached } from '../combat/superweapons'
 import { Rng } from '../rng'
 import { routeTo } from '../fleets/movement'
 import { addFleet, coloniesOf, hostileArmedFleetAt, isBesieged, logEvent, newShips, withFleet, withPlanet } from '../state'
+import { cantPay, charge, funds, fundsChange, paysInAlloys, priceFor } from './money'
 import { modifiersOf, shipUpkeep, type Modifiers } from './modifiers'
 import { addResearch } from './research'
 import type { BuildingType, Colony, Empire, EmpireId, FleetId, GameState, Planet, PlanetId, PlanetType, RushQueue } from '../types'
@@ -61,7 +62,7 @@ export interface EmpireReport {
   trade: number
   /** Spent on spy networks and counter-intelligence. */
   espionage: number
-  /** Net daily change. */
+  /** Net daily change, as the empire pays: all of it in alloys if it pays in those only. */
   credits: number
   alloys: number
   research: number
@@ -244,27 +245,31 @@ export function empireReport(state: GameState, empireId: EmpireId, idled: IdledB
   report.administration = administrationCost(coloniesOf(state, empireId).length)
   report.trade = tradeIncome(state, empireId)
   report.espionage = espionageCost(state, empireId)
-  report.credits =
+  const net =
     report.tax + report.production.credits + report.trade - report.buildingUpkeep - report.shipUpkeep - report.administration - report.espionage
-  report.alloys = report.production.alloys
+  const inAlloys = paysInAlloys(state.empires[empireId])
+  report.credits = inAlloys ? 0 : net
+  report.alloys = report.production.alloys + (inAlloys ? net * ALLOYS_PER_CREDIT : 0)
   report.research = report.production.research
   return report
 }
 
 /**
- * Bankruptcy: with negative credits, buildings (except Trade Hubs, which earn credits) are
- * switched off in a random order until the day's credits balance is no longer negative.
+ * Bankruptcy: with negative funds, buildings (except those that earn money) are switched off
+ * in a random order until the day's balance is no longer negative.
  */
 function idleForBankruptcy(state: GameState, empireId: EmpireId, rng: Rng): IdledBuildings {
   const idled = new Map<PlanetId, Set<number>>()
-  if (empireReport(state, empireId).credits >= 0) return idled
+  const empire = state.empires[empireId]
+  if (fundsChange(empire, empireReport(state, empireId)) >= 0) return idled
+  const earns = (building: BuildingType) => building === 'tradeHub' || (building === 'mine' && paysInAlloys(empire))
   const candidates = coloniesOf(state, empireId).flatMap((p) =>
-    p.surface.flatMap((t, i) => (t.building && t.building !== 'tradeHub' ? [[p.id, i] as const] : [])),
+    p.surface.flatMap((t, i) => (t.building && !earns(t.building) ? [[p.id, i] as const] : [])),
   )
   for (const [planetId, tile] of rng.shuffle(candidates)) {
     if (!idled.has(planetId)) idled.set(planetId, new Set())
     idled.get(planetId)!.add(tile)
-    if (empireReport(state, empireId, idled).credits >= 0) break
+    if (fundsChange(empire, empireReport(state, empireId, idled)) >= 0) break
   }
   return idled
 }
@@ -320,10 +325,10 @@ function advanceQueues(state: GameState, planet: Planet, report: ColonyReport): 
     const empire = s.empires[owner]
     const def = SHIPS[repeat]
     const allowed = (def.requires === null || empire.techs.includes(def.requires)) && !shipLimitReached(empire, repeat)
-    if (allowed && empire.credits >= def.credits && empire.alloys >= def.alloys) {
-      s = { ...s, empires: { ...s.empires, [owner]: { ...empire, credits: empire.credits - def.credits, alloys: empire.alloys - def.alloys } } }
-      s = countLimitedShip(s, owner, repeat, 1)
-      colony = { ...colony, shipQueue: [{ ship: repeat, daysLeft: def.days }] }
+    const price = priceFor(empire, def)
+    if (allowed && !cantPay(empire, price)) {
+      s = countLimitedShip(charge(s, owner, price), owner, repeat, 1)
+      colony = { ...colony, shipQueue: [{ ship: repeat, daysLeft: def.days, ...(paysInAlloys(empire) ? { paid: price } : {}) }] }
     }
   }
 
@@ -335,14 +340,14 @@ export function dailyEconomy(state: GameState): GameState {
   let s = state
   const rng = new Rng(state.rng)
   for (const empireId of state.empireOrder) {
-    const wasBroke = s.empires[empireId].credits < 0
+    const wasBroke = funds(s.empires[empireId]) < 0
     if (wasBroke) s = stopFunding(s, empireId)
     const before = s.empires[empireId]
     const idled = wasBroke ? idleForBankruptcy(s, empireId, rng) : new Map<PlanetId, Set<number>>()
     const report = empireReport(s, empireId, idled)
-    const credits = before.credits + report.credits
-    const bankrupt = credits < 0
-    s = { ...s, empires: { ...s.empires, [empireId]: { ...before, credits, alloys: before.alloys + report.alloys, bankrupt } } }
+    const paid = { ...before, credits: before.credits + report.credits, alloys: before.alloys + report.alloys }
+    const bankrupt = funds(paid) < 0
+    s = { ...s, empires: { ...s.empires, [empireId]: { ...paid, bankrupt } } }
     const [worked, pointsLeft] = researchMegaproject(s, empireId, report.research)
     s = addResearch(worked, empireId, pointsLeft)
     if (bankrupt && !before.bankrupt) s = logEvent(s, empireId, { key: 'log.bankrupt' })

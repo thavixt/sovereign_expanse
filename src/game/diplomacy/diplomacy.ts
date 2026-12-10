@@ -4,6 +4,7 @@
 import { fleetsStrength } from '../ai/strength'
 import { attitudeOf } from './attitude'
 import { CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PEACE_ATTITUDE_MIN, TRADE_ATTITUDE, PEACE_STRENGTH_RATIO, PROPOSAL_DAYS, QUIET_WAR_DAYS, TRUCE_DAYS } from '../data/diplomacy'
+import { charge, earn, paysInAlloys } from '../economy/money'
 import { TICKS_PER_DAY } from '../data/time'
 import { diplomacyOn, pairKey, relationOf } from './relations'
 import { logEvent } from '../state'
@@ -166,6 +167,7 @@ export function validateGiveCredits(state: GameState, empireId: EmpireId, target
   const problem = diplomaticTarget(state, empireId, target)
   if (problem) return problem
   if (!Number.isInteger(credits) || credits <= 0) return err('invalidAmount')
+  if (paysInAlloys(state.empires[empireId])) return err('treasuryFrozen')
   if (state.empires[empireId].credits < credits) return err('notEnoughCredits', { cost: credits })
   return null
 }
@@ -196,12 +198,7 @@ export function cancelTrade(state: GameState, empireId: EmpireId, target: Empire
 
 /** Credits handed over; the receiver remembers the gift (see attitude.ts). */
 export function giveCredits(state: GameState, empireId: EmpireId, target: EmpireId, credits: number): GameState {
-  const giver = state.empires[empireId]
-  const receiver = state.empires[target]
-  let s: GameState = {
-    ...state,
-    empires: { ...state.empires, [empireId]: { ...giver, credits: giver.credits - credits }, [target]: { ...receiver, credits: receiver.credits + credits } },
-  }
+  let s = earn(charge(state, empireId, { credits, alloys: 0 }), target, credits)
   const gifts = [...relationOf(s, empireId, target)!.gifts, { from: empireId, credits, tick: s.tick }]
   s = withRelation(s, empireId, target, { gifts })
   s = logEvent(s, empireId, { key: 'log.giftSent', params: { empire: target, amount: credits } })

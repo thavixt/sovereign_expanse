@@ -4,6 +4,7 @@
 import { AI_RUSH_CREDITS, AI_TURN_DAYS } from '../data/ai'
 import { TICKS_PER_DAY } from '../data/time'
 import type { Empire, EmpireId, GameState } from '../types'
+import { funds } from '../economy/money'
 import { contextFor } from './context'
 import { planConstruction, planOffers, planResearch, planRush, planShipyards } from './economy'
 import { planDiplomacy } from './diplomacy'
@@ -47,7 +48,7 @@ export function runAi(
       // Between turns: a finished project is followed at once (points made with none are lost),
       // and a rich empire still rushes what its queues hold.
       if (s.empires[id].researching === null) s = planResearch(contextFor(s, id, groundEmpire))
-      if (s.empires[id].credits >= AI_RUSH_CREDITS) s = planRush(contextFor(s, id, groundEmpire))
+      if (funds(s.empires[id]) >= AI_RUSH_CREDITS) s = planRush(contextFor(s, id, groundEmpire))
     }
     // A merchant waits only so long: answered every day.
     if (offerOf(s, id)) s = planOffers(contextFor(s, id, groundEmpire))

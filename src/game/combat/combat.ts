@@ -19,6 +19,7 @@ import { SHIPS, type DamageVs, type ShipSize } from '../data/ships'
 import { defenseMultiplier, maxHull, modifiersOf, shipAttack } from '../economy/modifiers'
 import { colonyReport } from '../economy/economy'
 import { atWar, noteBattle } from '../diplomacy/relations'
+import { earn } from '../economy/money'
 import { captureColony, dailyBombardment } from './bombard'
 import { Rng } from '../rng'
 import { enemyFleetAt, fleetsAt, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from '../state'
@@ -266,7 +267,7 @@ function payBounty(state: GameState, battle: Battle): GameState {
     const empire = s.empires[side.empireId]
     if (empire.pirate) continue
     const amount = sunk * PIRATE_BOUNTY
-    s = { ...s, empires: { ...s.empires, [empire.id]: { ...empire, credits: empire.credits + amount } } }
+    s = earn(s, empire.id, amount)
     s = logEvent(s, empire.id, { key: 'log.pirateBounty', params: { amount, system: battle.systemId } }, battle.systemId)
   }
   return s
