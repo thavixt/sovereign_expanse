@@ -3,6 +3,7 @@ import { damageBonuses, SHIPS } from '../game/data/ships'
 import { SHIP_TYPES, type Empire, type Planet, type ShipType } from '../game/types'
 import { useGameStore } from '../store/gameStore'
 import { SHIP_ICON } from './icons'
+import { priceFor } from '../game/economy/money'
 import Cost from './ui/Cost'
 import { shipsLeft } from '../game/combat/superweapons'
 import RallyPointPicker from './RallyPointPicker'
@@ -88,7 +89,7 @@ export default function ShipyardPanel({ planet, empire, working, editable }: Pro
                     {locked ? (
                       <span className="block text-xs text-slate-500">{t('planet.locked', { tech: t(`tech.${def.requires}`) })}</span>
                     ) : (
-                      <Cost credits={def.credits} alloys={def.alloys} days={def.days} have={empire} />
+                      <Cost {...priceFor(empire, def)} days={def.days} have={empire} />
                     )}
                     <span className="block truncate text-xs text-slate-400">
                       {[t(`shipClass.${def.size}`), ...damageBonuses(ship).map(({ target, value }) => t('shipClass.bonus', { value, target: t(`shipClass.target.${target}`) }))].join(' · ')}

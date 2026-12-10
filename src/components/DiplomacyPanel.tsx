@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { TICKS_PER_DAY } from '../game/data/time'
 import { attitudeOf, attitudeWord } from '../game/diplomacy/attitude'
 import { GIFT_AMOUNTS, TRADE_CREDITS, TRADE_PER_COLONY } from '../game/data/diplomacy'
+import { dailyCost, paysInAlloys } from '../game/economy/money'
 import { metEmpires } from '../game/diplomacy/diplomacy'
 import { coloniesOf } from '../game/state'
 import { relationOf } from '../game/diplomacy/relations'
@@ -51,7 +52,7 @@ export default function DiplomacyPanel() {
             <FundingButtons
               label={t('espionage.counterIntel')}
               value={game.empires[playerId].counterIntel}
-              costs={SPY_FUNDINGS.map((f) => counterIntelCost(game, playerId, f))}
+              costs={SPY_FUNDINGS.map((f) => dailyCost(game.empires[playerId], counterIntelCost(game, playerId, f)))}
               onChange={(funding) => issue({ type: 'fundCounterIntel', empireId: playerId, funding })}
             />
             <p className="mt-1 text-xs text-slate-400">{t('espionage.counterIntelHint')}</p>
@@ -174,7 +175,7 @@ export default function DiplomacyPanel() {
                         <button
                           key={amount}
                           type="button"
-                          disabled={game.empires[playerId].credits < amount}
+                          disabled={game.empires[playerId].credits < amount || paysInAlloys(game.empires[playerId])}
                           onClick={() => issue({ type: 'giveCredits', empireId: playerId, target: id, credits: amount })}
                           className={`${button} border-slate-600 text-slate-300 enabled:hover:border-slate-400`}
                         >

@@ -13,8 +13,8 @@ interface Props {
   items: Item[]
   /** Omitted for planets the player can't change. */
   onCancel?: (index: number) => void
-  /** Rush buying for the head item: its price (null: nothing to rush) and the order. Omitted for planets the player can't change. */
-  rush?: { cost: number | null; affordable: boolean; onRush: () => void }
+  /** Rush buying for the head item: its price (null: nothing to rush), in credits or alloys, and the order. Omitted for planets the player can't change. */
+  rush?: { cost: number | null; inAlloys: boolean; affordable: boolean; onRush: () => void }
 }
 
 /**
@@ -32,6 +32,7 @@ export default function CompactQueue({ items, onCancel, rush }: Props) {
   const pointer = useRef('')
   if (items.length === 0) return <p className="text-xs text-slate-500">{t('planet.queueEmpty')}</p>
   const [head, ...rest] = items
+  const rushLabel = rush && t(rush.inAlloys ? 'planet.rushHintAlloys' : 'planet.rushHint', { name: head.name, cost: rush.cost })
   const cancelLabel = (item: Item) => t('planet.cancelOrder', { name: item.name })
 
   return (
@@ -81,8 +82,8 @@ export default function CompactQueue({ items, onCancel, rush }: Props) {
               rush.onRush()
             }}
             onBlur={() => setRushArmed(false)}
-            title={t('planet.rushHint', { name: head.name, cost: rush.cost })}
-            aria-label={t('planet.rushHint', { name: head.name, cost: rush.cost })}
+            title={rushLabel}
+            aria-label={rushLabel}
             className={`shrink-0 rounded px-1.5 py-0.5 text-xs tabular-nums transition enabled:hover:bg-amber-400/20 disabled:opacity-40 ${rushArmed ? 'bg-amber-400/30 text-amber-100 ring-1 ring-amber-300' : 'text-amber-300'}`}
           >
             ⚡{rush.cost}

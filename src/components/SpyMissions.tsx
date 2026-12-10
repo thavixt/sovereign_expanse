@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AGITATION_DAYS, MISSIONS, SPY_MISSIONS, type SpyMission } from '../game/data/espionage'
+import { creditPrice, paysInAlloys } from '../game/economy/money'
 import { missionBlocker, missionCost, missionOdds } from '../game/espionage/missions'
 import { coloniesOf } from '../game/state'
 import type { EmpireId, GameState, PlanetId } from '../game/types'
@@ -48,6 +49,7 @@ export default function SpyMissions({ game, target }: Props) {
           const blocker = missionBlocker(game, me, target, m)
           const odds = missionOdds(game, me, target, m)
           const chosen = mission === m && !blocker
+          const price = creditPrice(game.empires[me], missionCost(game, me, m))
           const onColony = m !== 'stealResearch'
           return (
             <li key={m} className="rounded-md bg-slate-800/50 px-2 py-1.5 text-xs">
@@ -55,7 +57,7 @@ export default function SpyMissions({ game, target }: Props) {
                 <div className="flex-1">
                   <p>{t(`espionage.missionHint.${m}`, { days: AGITATION_DAYS })}</p>
                   <p className="text-slate-400">
-                    {t('espionage.missionCost', { strength: MISSIONS[m].uses, credits: missionCost(game, me, m) })} ·{' '}
+                    {t(paysInAlloys(game.empires[me]) ? 'espionage.missionCostAlloys' : 'espionage.missionCost', { strength: MISSIONS[m].uses, ...price })} ·{' '}
                     {blocker
                       ? formatMessage(t, blocker, game)
                       : t('espionage.missionOdds', { success: percent(odds.success), caught: percent(odds.caught) })}

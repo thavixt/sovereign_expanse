@@ -36,7 +36,7 @@ text from any published game.
 - **Espionage** (part of diplomacy): spy networks that reveal other empires' finances, colonies and
   fleets, missions (stealing research, sabotage, inciting unrest) and counter-intelligence.
 - **Megaprojects:** game-changing projects, each worked on at a planet every empire sees and can
-  capture: the Aegis, the Deep-Space Array, Lightspeed Travel and Orbital Lances so far.
+  capture: the Aegis, the Deep-Space Array, Lightspeed Travel, Orbital Lances and Cryptocurrency.
 - **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
   system panel, fleet panel, fleet list, planet view, research panel, diplomacy panel, event log, battle report, atomic
   bomb targeting, random event dialog, notices for rejected orders, options and the end
@@ -527,7 +527,7 @@ Both stages of `docs/ESPIONAGE.md`. Part of diplomacy: none with it off. Rules i
 
 ### Megaprojects
 
-Stages 1 and 2 of `docs/MEGAPROJECTS.md`. A new-game option, `GameOptions.megaprojects` (on by default on
+All of `docs/MEGAPROJECTS.md`. A new-game option, `GameOptions.megaprojects` (on by default on
 the start screen; absent means off, as in rule tests). Rules in `megaprojects/`, numbers in
 `data/megaprojects.ts`.
 
@@ -535,7 +535,16 @@ the start screen; absent means off, as in rule tests). Rules in `megaprojects/`,
   1,500; 500 / 500: all its colonies ×3 defense), Deep-Space Array (Long-Range Sensors; 2,000;
   1,000 / 1,000: sees every system), Lightspeed Travel (Xenoterraforming; 3,000;
   2,000 / 2,000: fleets ×3 speed on the map, not in 2D battles: `battleSpeed`), Orbital Lances
-  (Plasma Weapons; 3,000; 2,000 / 2,000: bombardment, below).
+  (Plasma Weapons; 3,000; 2,000 / 2,000: bombardment, below), Cryptocurrency (Automated Labs;
+  3,000; 2,000 / 2,000: below).
+- **Cryptocurrency** (`economy/money.ts`, which everything that charges, pays or checks credits
+  goes through): its holder (`paysInAlloys`) pays only the alloys of what it builds, and alloys
+  (`ALLOYS_PER_CREDIT`, 0.5 per credit) for all else: upkeep, administration, spies, rushing,
+  missions. Tax, Trade Hubs, trade and windfalls earn alloys at that rate. Its credits are frozen
+  (kept, usable again if the machine is lost; `error.treasuryFrozen`); it goes bankrupt below 0
+  alloys; merchants only sell it ships. Orders placed then note their price (`paid` on a queued
+  order), so cancelling gives back what was paid. Code must use `priceFor` / `creditPrice` /
+  `cantPay` / `charge` / `earn` / `funds`, never `empire.credits` directly.
 - **Bombardment** (`combat/bombard.ts`, `LANCES`; the `bombard` command, with a null planet to stop):
   a docked armed fleet of the lances' holder at a besieged colony it is at war with
   (`bombardBlocker`). `Fleet.bombarding` (optional, as `patrol`) keeps the order. Daily, after the
@@ -561,7 +570,7 @@ the start screen; absent means off, as in rule tests). Rules in `megaprojects/`,
   `Empire.machines`, which `modifiersOf` reads for their effects. An empire holding several
   unfinished sites works on the one nearest to done.
 - **Sabotage** missions can hit an unfinished site (−10% of its cost).
-- **AI:** `planMegaproject` starts one at its capital from day 300, when it can pay, makes 10+
+- **AI:** `planMegaproject` starts one at its capital (later ones at its nearest colonies) from day 300, when it can pay, makes 10+
   research a day and isn't besieged, in the order of its temperament. Rivals resent whoever has one
   (the `megaproject` attitude factor: −20 for a site, up to −40 near the end, −15 per machine),
   count such colonies as half as costly when picking a target (`AI_PRIZE_COST`), and put Defense
@@ -570,8 +579,9 @@ the start screen; absent means off, as in rule tests). Rules in `megaprojects/`,
   unfinished, its ring filling up), the list under the top bar (`MegaprojectList`), and a line in
   the system panel and planet view. Auto-pause: started, nearly done or finished
   (`megaproject`).
-- **Tuning:** in 1,500-day AI games, about 3 projects are finished, the first around day 420, with
-  about one colony a game surrendering to the lances.
+- **Tuning:** in 1,500-day AI games, about 4 projects are finished, the first around day 420, with
+  about one colony a game surrendering to the lances. A known trap: an empire that loses
+  Cryptocurrency with a huge fleet may never be able to pay its upkeep in credits.
 
 ### Superweapons
 
@@ -1169,6 +1179,7 @@ src/
     economy/
       economy.ts           // colonyReport/empireReport (morale, adjacency, administration), daily
                            // production, growth, queues, rush costs, bankruptcy
+      money.ts             // prices, paying and earning, in credits or (Cryptocurrency) in alloys
       research.ts          // projects and queue, daily points (addResearch), researchBlocker
       modifiers.ts         // modifiersOf(empire): every tech effect; maxHull, shipAttack, shipSpeed, sensor ranges
       colonyOrders.ts      // restoreOrders: a retaken colony's old shipyard orders, given again
@@ -1243,8 +1254,7 @@ Commented out lines are reserved for later consideration, skip for now.
 2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires (in progress:
 `docs/DIPLOMACY.md`; all three stages are built; alliances and more are
 later ideas there). Espionage (`docs/ESPIONAGE.md`) is built.
-   **Megaprojects** (`docs/MEGAPROJECTS.md`, in progress): stages 1 and 2 are built; next,
-   Cryptocurrency.
+   **Megaprojects** (`docs/MEGAPROJECTS.md`): all three stages are built.
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
 3. **Ground combat with unit types** instead of one tank per transport.
    <!-- 6. **Heroes/officers** who lead fleets and govern colonies. -->

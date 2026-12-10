@@ -1,5 +1,5 @@
 // What an empire pays with. Normally credits and alloys; an empire that pays in alloys only
-// (`Modifiers.paysInAlloys`) pays no credits for what it builds, and alloys (ALLOYS_PER_CREDIT)
+// (the holder of the Cryptocurrency megaproject, `Modifiers.paysInAlloys`) pays no credits for what it builds, and alloys (ALLOYS_PER_CREDIT)
 // for everything else that costs credits. Its credits are frozen, and what would earn credits
 // earns it alloys. Everything that uses an empire's money goes through here.
 import { ALLOYS_PER_CREDIT } from '../data/economy'

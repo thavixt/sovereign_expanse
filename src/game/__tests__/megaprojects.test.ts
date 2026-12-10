@@ -340,3 +340,22 @@ describe('games with megaprojects', () => {
     expect(MEGAPROJECT_IDS.length).toBeGreaterThan(0)
   })
 })
+
+describe('a computer rival with one project done', () => {
+  it('starts the next at another colony', () => {
+    let s = edit(build(game({ rivals: 1 }), 'aegis', rivalOf(game({ rivals: 1 }))), (d) => {
+      d.tick = AI_MEGAPROJECTS.fromDay * DAY
+      const rival = rivalOf(d)
+      const capital = d.planets[home(d, rival)]
+      capital.colony!.population = 40
+      for (const t of capital.surface) if (t.terrain !== 'rough' && !t.building) t.building = 'researchLab'
+      const other = Object.values(d.planets).find((p) => !p.colony && p.type !== 'gas')!
+      other.colony = structuredClone(capital.colony!)
+      other.surface.find((t) => t.terrain !== 'rough')!.building = 'researchLab'
+    })
+    const before = s.megaprojects.map((m) => m.planetId)
+    s = planMegaproject(contextFor(s, rivalOf(s)))
+    expect(s.megaprojects).toHaveLength(2)
+    expect(before).not.toContain(s.megaprojects[1].planetId)
+  })
+})

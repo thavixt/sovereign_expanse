@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { ALLOYS_ICON, CREDITS_ICON } from '../icons'
 
 interface Props {
+  /** Not shown if 0 (an empire that pays in alloys only). */
   credits: number
   alloys: number
   /** Build time, if it has one. */
@@ -19,12 +20,14 @@ export default function Cost({ credits, alloys, days, have }: Props) {
   return (
     <span className="inline-flex flex-wrap gap-x-1.5 text-xs text-slate-400 tabular-nums">
       <span className="whitespace-nowrap">
-        <span className={have.credits < credits ? 'text-red-400' : ''}>
-          <span role="img" aria-label={t('topBar.credits')}>
-            {CREDITS_ICON}
-          </span>{' '}
-          {credits}
-        </span>{' '}
+        {credits > 0 && (
+          <span className={have.credits < credits ? 'text-red-400' : ''}>
+            <span role="img" aria-label={t('topBar.credits')}>
+              {CREDITS_ICON}
+            </span>{' '}
+            {credits}
+          </span>
+        )}{' '}
         <span className={have.alloys < alloys ? 'text-red-400' : ''}>
           <span role="img" aria-label={t('topBar.alloys')}>
             {ALLOYS_ICON}

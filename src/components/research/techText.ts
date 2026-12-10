@@ -1,4 +1,5 @@
 // Parameters for each tech's effect text (`techEffect.<id>`), from the game's numbers.
+import { ALLOYS_PER_CREDIT } from '../../game/data/economy'
 import { MEGAPROJECT_EFFECTS, type MegaprojectId } from '../../game/data/megaprojects'
 import { ATOMIC_BOMBS, SHIP_LIMITS } from '../../game/data/ships'
 import { TECH_EFFECTS } from '../../game/data/techs'
@@ -36,5 +37,6 @@ export const MEGAPROJECT_EFFECT_PARAMS: Record<MegaprojectId, Record<string, num
   aegis: { value: MEGAPROJECT_EFFECTS.defenseMultiplier },
   deepSpaceArray: {},
   orbitalLances: {},
+  cryptocurrency: { credits: 1 / ALLOYS_PER_CREDIT },
   lightspeed: { value: MEGAPROJECT_EFFECTS.travelMultiplier },
 }

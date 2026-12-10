@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ADJACENCY, BUILDING_OUTPUT, BUILDINGS } from '../game/data/buildings'
+import { priceFor } from '../game/economy/money'
 import { modifiersOf } from '../game/economy/modifiers'
 import { BUILDING_TYPES, type BuildingType, type Empire } from '../game/types'
 import { BUILDING_ICON } from './icons'
@@ -50,7 +51,7 @@ export default function BuildPalette({ empire, tool, onToolChange }: Props) {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-medium">{t(`building.${b}`)}</span>
-                    <Cost credits={def.credits} alloys={def.alloys} days={def.days} have={empire} />
+                    <Cost {...priceFor(empire, def)} days={def.days} have={empire} />
                   </span>
                   <span className="block text-xs text-slate-400">{t(`planet.effect.${b}`, params[b])}</span>
                   {adjacency && (

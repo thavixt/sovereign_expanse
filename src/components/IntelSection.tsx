@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { INTEL_LEVELS, SPY_FUNDINGS } from '../game/data/espionage'
 import { empireReport } from '../game/economy/economy'
+import { dailyCost } from '../game/economy/money'
 import { intelLevel, networkCost } from '../game/espionage/networks'
 import type { EmpireId, GameState } from '../game/types'
 import { formatRate } from '../i18n/message'
@@ -63,7 +64,7 @@ export default function IntelSection({ game, target }: Props) {
       <FundingButtons
         label={t('espionage.funding')}
         value={network?.funding ?? 'none'}
-        costs={SPY_FUNDINGS.map((f) => networkCost(game, target, f))}
+        costs={SPY_FUNDINGS.map((f) => dailyCost(game.empires[me], networkCost(game, target, f)))}
         onChange={(funding) => issue({ type: 'fundNetwork', empireId: me, target, funding })}
       />
       {network && <SpyMissions game={game} target={target} />}

@@ -130,8 +130,8 @@ Without this, AI empires at peace would just watch you finish.
 - **Starting one:**
   - from day 300, when it can pay and still keep its reserves, makes at least 10 research a day,
     and isn't besieged anywhere;
-  - always at its capital, where its fleets already gather, so it needs no new rules for
-    guarding a site;
+  - at its capital, where its fleets already gather (since stage 3, later ones at its other
+    colonies);
   - not a project someone else is past 50% on.
 - **Which:** by temperament. Aggressive: Lightspeed first. Peaceful: Aegis first. Balanced: the
   Array first. Stages 2 and 3 add theirs.
@@ -200,7 +200,19 @@ colony whole.
 - **Tests:** the daily loss and its limit, surrender, everything that ends it, the Aegis, and
   the AI.
 
-## Stage 3: Cryptocurrency
+## Stage 3: Cryptocurrency (built)
+
+Built as planned, with these differences:
+- **Orders only note their price (`paid`) when it isn't the usual one,** so older saves still load
+  and no new save version was needed.
+- **The AI builds at more than its capital.** A planet has room for one project, so each AI
+  empire could only ever build one. Now the next goes to its colony nearest the capital. About 9
+  projects are started and 4.4 finished per game of 1,500 days (4 and 3 before), and idle
+  credits fell by more than half.
+
+Known problem: an empire that builds a huge fleet on alloys and then loses the machine may be
+unable to pay the fleet's upkeep in credits, and sinks into debt with no way to disband ships
+(seen once in 16 AI games of 3,000 days).
 
 Last because it touches the most: about 40 places read or change an empire's credits. For
 whoever holds the machine:
@@ -237,12 +249,12 @@ After each stage, compare AI games with the commit before
 (`npm run simulate -- --games 16 --ref <commit>`). `scripts/simulate.mjs` needs new statistics:
 projects started, finished, captured and destroyed, and whether the first to finish one won.
 
-| | Now | Goal |
-| --- | --- | --- |
-| Games of 1,500 days with a winner | about 1 in 8 | at least 1 in 4 |
-| Projects finished per game | – | 2–4 |
-| Sites or machines attacked | – | at least 1 in 4 |
-| Winners who finished the first project | – | at most 3 in 4 |
+| | Before | Goal | After stage 3 (32 games) |
+| --- | --- | --- | --- |
+| Games of 1,500 days with a winner | about 1 in 8 | at least 1 in 4 | 5 of 32: missed |
+| Projects finished per game | – | 2–4 | 4.4 |
+| Sites or machines attacked | – | at least 1 in 4 | about 4 in 10 |
+| Winners who finished the first project | – | at most 3 in 4 | 4 of 4 (few games) |
 
 The last one is the snowball check: if whoever is first nearly always wins, the race is over
 before it starts. Remedies, in order: raise the 100 days, strengthen the Aegis, weaken the

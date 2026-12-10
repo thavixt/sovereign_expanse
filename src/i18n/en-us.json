@@ -78,7 +78,10 @@
     "trade": "Trade agreements",
     "net": "Net",
     "administrationHint": "Every colony beyond the first {{free}} costs administration, more the bigger the empire.",
-    "espionage": "Espionage"
+    "espionage": "Espionage",
+    "titleAlloys": "Alloys per day",
+    "mines": "Mines",
+    "frozen": "Your credits are frozen: with Cryptocurrency, alloys pay for everything."
   },
   "topBar": {
     "credits": "Credits",
@@ -222,7 +225,8 @@
     "stopRepeating": "Stop",
     "shipsLeft": "({{count}} left)",
     "bombarded_one": "Bombarded from orbit: surrenders in {{count}} day",
-    "bombarded_other": "Bombarded from orbit: surrenders in {{count}} days"
+    "bombarded_other": "Bombarded from orbit: surrenders in {{count}} days",
+    "rushHintAlloys": "Rush {{name}}: finish it tomorrow for {{cost}} alloys"
   },
   "dev": {
     "fps": "{{fps}} fps · slowest {{worst}} ms",
@@ -887,7 +891,8 @@
     "offer": {
       "ship": "A {{ship}} for {{credits}} credits",
       "buyAlloys": "{{alloys}} alloys for {{credits}} credits",
-      "sellAlloys": "{{credits}} credits for {{alloys}} of your alloys"
+      "sellAlloys": "{{credits}} credits for {{alloys}} of your alloys",
+      "shipForAlloys": "A {{ship}} for {{alloys}} alloys"
     },
     "daysLeft_one": "Leaves in {{count}} day",
     "daysLeft_other": "Leaves in {{count}} days",
@@ -1020,19 +1025,22 @@
     "missionOdds": "{{success}}% success, {{caught}}% risk of being caught",
     "chooseColony": "Which colony?",
     "noColonies": "We see none of their colonies now.",
-    "confirm": "Click again to confirm"
+    "confirm": "Click again to confirm",
+    "missionCostAlloys": "{{strength}} strength and {{alloys}} alloys"
   },
   "megaproject": {
     "aegis": "Aegis",
     "deepSpaceArray": "Deep-Space Array",
     "lightspeed": "Lightspeed Travel",
-    "orbitalLances": "Orbital Lances"
+    "orbitalLances": "Orbital Lances",
+    "cryptocurrency": "Cryptocurrency"
   },
   "megaprojectEffect": {
     "aegis": "All your colonies have {{value}}× defense, and Orbital Lances can’t harm them.",
     "deepSpaceArray": "You see the whole galaxy and every fleet in it.",
     "lightspeed": "Your fleets travel {{value}}× as fast.",
-    "orbitalLances": "Your warships can bombard besieged colonies until they surrender, without landing troops. It doesn’t work on colonies of whoever holds the Aegis."
+    "orbitalLances": "Your warships can bombard besieged colonies until they surrender, without landing troops. It doesn’t work on colonies of whoever holds the Aegis.",
+    "cryptocurrency": "You no longer need credits: buildings and ships cost only alloys, and everything else that costs or earns credits uses alloys (1 for every {{credits}} credits). The credits you have are frozen."
   },
   "megaprojects": {
     "title": "Megaprojects",

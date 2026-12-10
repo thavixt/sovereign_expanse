@@ -56,7 +56,7 @@ export function modifiersOf(empire: HasTechs): Modifiers {
     speedMultiplier: has('improvedDrives') ? e.speedMultiplier : 1,
     travelMultiplier: holds('lightspeed') ? MEGAPROJECT_EFFECTS.travelMultiplier : 1,
     seesAll: holds('deepSpaceArray'),
-    paysInAlloys: false,
+    paysInAlloys: holds('cryptocurrency'),
     lances: holds('orbitalLances'),
     lanceProof: holds('aegis'),
     sensorBonus: has('longRangeSensors') ? e.sensorBonus : 0,

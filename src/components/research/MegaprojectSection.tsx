@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { validateCommand } from '../../game/commands'
 import { MEGAPROJECT_IDS, MEGAPROJECTS, type MegaprojectId } from '../../game/data/megaprojects'
+import { priceFor } from '../../game/economy/money'
 import { projectBlocker } from '../../game/megaprojects/megaprojects'
 import { isPaused, machineOf, siteOwner, siteShare, unfinishedSites } from '../../game/megaprojects/sites'
 import { coloniesOf } from '../../game/state'
@@ -47,7 +48,7 @@ export default function MegaprojectSection({ game }: { game: GameState }) {
           </button>
         )}
       </div>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
         {MEGAPROJECT_IDS.map((project) => {
           const def = MEGAPROJECTS[project]
           const machine = machineOf(game, project)
@@ -90,7 +91,7 @@ export default function MegaprojectSection({ game }: { game: GameState }) {
                   <>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs text-slate-400">
-                        <Cost credits={def.credits} alloys={def.alloys} have={empire} /> · {t('megaprojects.points', { points: def.cost })}
+                        <Cost {...priceFor(empire, def)} have={empire} /> · {t('megaprojects.points', { points: def.cost })}
                       </span>
                       <button type="button" disabled={blocker !== null} aria-expanded={open} onClick={() => pick(open ? null : project)} className={`${button} ${idle}`}>
                         {t('megaprojects.start')}

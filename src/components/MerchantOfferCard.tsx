@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { cantPay, paysInAlloys } from '../game/economy/money'
 import { offerCost, offerDaysLeft } from '../game/events/merchants'
 import type { TradeOffer } from '../game/types'
 import { useGameStore } from '../store/gameStore'
@@ -14,12 +15,13 @@ interface Props {
 export default function MerchantOfferCard({ offer, onAnswered }: Props) {
   const { t } = useTranslation()
   const tick = useGameStore((s) => s.game?.tick ?? 0)
-  const credits = useGameStore((s) => (s.game ? s.game.empires[offer.empireId].credits : 0))
-  const alloys = useGameStore((s) => (s.game ? s.game.empires[offer.empireId].alloys : 0))
+  const empire = useGameStore((s) => s.game?.empires[offer.empireId])
   const { issue } = useGameStore.getState()
-  const empire = useGameStore.getState().game?.empires[offer.empireId]
-  const cost = empire ? offerCost(offer, empire) : { credits: 0, alloys: 0 }
-  const affordable = credits >= cost.credits && alloys >= cost.alloys
+  if (!empire) return null
+  const inAlloys = paysInAlloys(empire)
+  const cost = offerCost(offer, empire)
+  // With frozen credits, only ships can be had.
+  const affordable = cantPay(empire, cost) === null && (!inAlloys || offer.kind === 'ship')
   const answer = (type: 'acceptOffer' | 'declineOffer') => {
     if (issue({ type, empireId: offer.empireId, offerId: offer.id })) onAnswered?.()
   }
@@ -32,11 +34,13 @@ export default function MerchantOfferCard({ offer, onAnswered }: Props) {
           {icon}
         </span>
         <span className="flex-1">
-          {t(`merchant.offer.${offer.kind}`, {
-            ship: offer.ship ? t(`ship.${offer.ship}`) : '',
-            credits: offer.credits,
-            alloys: offer.alloys,
-          })}
+          {inAlloys && offer.ship
+            ? t('merchant.offer.shipForAlloys', { ship: t(`ship.${offer.ship}`), alloys: cost.alloys })
+            : t(`merchant.offer.${offer.kind}`, {
+                ship: offer.ship ? t(`ship.${offer.ship}`) : '',
+                credits: offer.credits,
+                alloys: offer.alloys,
+              })}
         </span>
       </p>
       <p className="mt-1 text-xs text-slate-400">
