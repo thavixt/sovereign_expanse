@@ -5,6 +5,7 @@ import { BUILDINGS } from '../game/data/buildings'
 import { PLANET_COLORS } from '../game/data/planets'
 import { maxDefense } from '../game/combat/combat'
 import { validateCommand } from '../game/commands'
+import MegaprojectLabel from './MegaprojectLabel'
 import { BASE_MORALE } from '../game/data/morale'
 import { SECESSION_DAYS, UNREST_MORALE } from '../game/data/unrest'
 import { colonyReport, habitabilityFor, moraleOutput } from '../game/economy/economy'
@@ -97,6 +98,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
               {planet.type !== 'gas' && !planet.ruin && ` · ${t('planet.habitability', { value: Math.round(habitabilityFor(planet.type, owner ?? game.empires[game.playerId]) * 100) })}`}
               {planet.type !== 'gas' && ` · ${t('planet.buildableTiles', { count: buildable })}`}
             </p>
+            <MegaprojectLabel game={game} planetId={planetId} />
             {planet.ruin && <p className="mt-0.5 text-sm text-fuchsia-300">{t(`ruin.${planet.ruin}Hint`)}</p>}
             {owner && (
               <p className="mt-0.5 text-sm" style={{ color: cssColor(owner.color) }}>

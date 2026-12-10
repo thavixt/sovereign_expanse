@@ -5,7 +5,7 @@
 //   --seed sim       seed prefix: the same prefix and code always play the same games
 //   --ref <commit>   play the rules of a git commit instead of the working tree
 //   --json <file>    also write the full results to a file
-//   --no-events, --no-diplomacy
+//   --no-events, --no-diplomacy, --no-megaprojects
 // Games run in parallel, one worker thread each.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -39,6 +39,7 @@ async function main() {
       json: { type: 'string' },
       'no-events': { type: 'boolean', default: false },
       'no-diplomacy': { type: 'boolean', default: false },
+      'no-megaprojects': { type: 'boolean', default: false },
     },
   })
   // E.g. from an unset shell variable.
@@ -65,6 +66,7 @@ async function main() {
       empireColor: 0x38bdf8,
       randomEvents: !values['no-events'],
       diplomacy: !values['no-diplomacy'],
+      megaprojects: !values['no-megaprojects'],
     },
   }))
   const results = new Array(games)
@@ -184,6 +186,13 @@ async function playGame({ bundle, options, days }) {
   }
   let firstCapture = null
   // Credits spent on spies and missions, as a share of all credits earned.
+  // Megaprojects: the sites seen (by planet and start) and those ever besieged, and who finished the first one.
+  const sites = new Set()
+  const besieged = new Set()
+  let firstFinisher = null
+  let firstFinish = null
+  let finished = 0
+  let taken = 0
   let earned = 0
   let spent = 0
   // Planets shooting at passing scouts are no battle: two sides need guns.
@@ -206,6 +215,20 @@ async function playGame({ bundle, options, days }) {
     }
     // Days broke, over all empires: one struggling empire goes broke and recovers again and again.
     counts.brokeDays += living(s).filter((id) => s.empires[id].bankrupt).length
+    for (const m of s.megaprojects ?? []) {
+      const key = `${m.planetId}|${m.startedAt}`
+      sites.add(key)
+      const { colony } = s.planets[m.planetId]
+      const old = before.megaprojects.find((b) => b.planetId === m.planetId && b.startedAt === m.startedAt)
+      const oldOwner = old && before.planets[m.planetId].colony?.owner
+      if (oldOwner && colony.owner !== oldOwner) taken++
+      if (s.battles[s.planets[m.planetId].systemId] || colony.defense <= 0) besieged.add(key)
+      if (m.finishedAt !== null && (old?.finishedAt ?? null) === null) {
+        finished++
+        firstFinisher ??= colony.owner
+        firstFinish ??= day
+      }
+    }
     for (const id of living(s)) {
       const report = game.empireReport(s, id)
       earned += report.tax + report.production.credits + (report.trade ?? 0)
@@ -231,6 +254,12 @@ async function playGame({ bundle, options, days }) {
     winner: s.outcome ? (living(s)[0] ?? null) : null,
     firstCapture,
     ...counts,
+    projectsStarted: sites.size,
+    projectsFinished: finished,
+    projectsTaken: taken,
+    projectsAttacked: besieged.size,
+    firstFinisher,
+    firstFinish,
     espionagePercent: earned > 0 ? (spent * 100) / earned : 0,
     empires: s.empireOrder.map((id) => {
       const { credits, alloys, techs, eliminatedAt, temperament } = s.empires[id]
@@ -273,7 +302,15 @@ function printResults(results, source, days) {
   // Games differ in length once one is decided early, so counts are compared per 100 days,
   // and treasuries and the like only between games that ran to the end.
   printStats('Per 100 days', COUNTS.map((c) => [c, results.map((r) => (r[c] * 100) / r.endDay)]))
-  printStats('Per game', [['espionage, % of earnings', results.map((r) => r.espionagePercent)]])
+  printStats('Per game', [
+    ['espionage, % of earnings', results.map((r) => r.espionagePercent)],
+    ['megaprojects started', results.map((r) => r.projectsStarted)],
+    ['megaprojects finished', results.map((r) => r.projectsFinished)],
+    ['megaprojects attacked', results.map((r) => r.projectsAttacked)],
+    ['megaprojects changing hands', results.map((r) => r.projectsTaken)],
+  ])
+  const firsts = results.filter((r) => r.firstFinish !== null)
+  if (firsts.length > 0) printStats('When one was finished', [['day of the first', firsts.map((r) => r.firstFinish)]])
   const survivors = results.filter((r) => !r.decided).flatMap(alive)
   if (survivors.length > 0) {
     const KEYS = ['credits', 'netCredits', 'alloys', 'colonies', 'population', 'ships', 'shipsBuilt', 'techs']
@@ -282,6 +319,8 @@ function printResults(results, source, days) {
   const decided = results.filter((r) => r.decided).length
   console.log(`
 Decided (one empire left): ${decided}/${results.length}.`)
+  const won = firsts.filter((r) => r.decided)
+  if (won.length > 0) console.log(`Won by the first to finish a megaproject: ${won.filter((r) => r.winner === r.firstFinisher).length}/${won.length}.`)
 }
 
 /** A table of the spread of each named list of values. */

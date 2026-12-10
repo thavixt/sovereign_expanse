@@ -35,6 +35,8 @@ text from any published game.
   battles you command yourself, touch controls, and the screen kept on on tablets.
 - **Espionage** (part of diplomacy): spy networks that reveal other empires' finances, colonies and
   fleets, missions (stealing research, sabotage, inciting unrest) and counter-intelligence.
+- **Megaprojects:** game-changing projects, each worked on at a planet every empire sees and can
+  capture: the Aegis, the Deep-Space Array and Lightspeed Travel so far.
 - **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
   system panel, fleet panel, fleet list, planet view, research panel, diplomacy panel, event log, battle report, atomic
   bomb targeting, random event dialog, notices for rejected orders, options and the end
@@ -523,6 +525,43 @@ Both stages of `docs/ESPIONAGE.md`. Part of diplomacy: none with it off. Rules i
   palette's effects, habitability in the planet view, the fleet panel's hull. The How to
   play rules show the base numbers, plus a Research tab listing the tree.
 
+### Megaprojects
+
+Stage 1 of `docs/MEGAPROJECTS.md`. A new-game option, `GameOptions.megaprojects` (on by default on
+the start screen; absent means off, as in rule tests). Rules in `megaprojects/`, numbers in
+`data/megaprojects.ts`.
+
+- **Projects** (`MEGAPROJECTS`: tech needed, research, credits / alloys): Aegis (Planetary Shields;
+  1,500; 500 / 500: all its colonies ×3 defense), Deep-Space Array (Long-Range Sensors; 2,000;
+  1,000 / 1,000: sees every system), Lightspeed Travel (Xenoterraforming; 3,000;
+  2,000 / 2,000: fleets ×3 speed on the map, not in 2D battles: `battleSpeed`).
+- **Starting** (`startMegaproject`): paid at once, at a colony with a Research Lab, not besieged and
+  without another project. One unfinished site per empire; several empires may race for the same
+  project. Not one already finished, or whose machine was destroyed (`lostMegaprojects`).
+- **Public:** every empire sees the planet's system (`visibleSystems`) and is told when it is
+  started, at 50% and 90%, finished, taken or destroyed (`log.megaproject.*`).
+- **Work** (`researchMegaproject`, in the daily economy): the empire's research goes into its site, at
+  most 1% of the cost a day (so 100 days or more), the rest into its tech. `focusMegaproject`
+  turns the labs to techs and back. Paused while besieged or without a Research Lab.
+- **Finishing:** the site becomes a machine (`finishedAt`). Other sites of the project are
+  abandoned, with half their price back.
+- **Ownership:** a `Megaproject` has no owner: it belongs to whoever owns the colony on its planet
+  (`siteOwner`). `syncMegaprojects` (after every command, and daily) announces ones that changed
+  hands, drops those on ruined planets (a machine for good) and refreshes each empire's
+  `Empire.machines`, which `modifiersOf` reads for their effects. An empire holding several
+  unfinished sites works on the one nearest to done.
+- **Sabotage** missions can hit an unfinished site (−10% of its cost).
+- **AI:** `planMegaproject` starts one at its capital from day 300, when it can pay, makes 10+
+  research a day and isn't besieged, in the order of its temperament. Rivals resent whoever has one
+  (the `megaproject` attitude factor: −20 for a site, up to −40 near the end, −15 per machine),
+  count such colonies as half as costly when picking a target (`AI_PRIZE_COST`), and put Defense
+  Batteries on their own.
+- **UI:** a section in the research panel (`MegaprojectSection`), a beacon on the map (pulsing while
+  unfinished, its ring filling up), the list under the top bar (`MegaprojectList`), and a line in
+  the system panel and planet view. Auto-pause: started, nearly done or finished
+  (`megaproject`).
+- **Tuning:** in 1,500-day AI games, 2–3 projects are finished, the first around day 420.
+
 ### Superweapons
 
 A fifth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
@@ -573,8 +612,8 @@ A fifth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
 
 - **Timing:** `step` calls `runAi` at the end of each daily update. Every AI empire
   `observe`s every day; every `AI_TURN_DAYS` (5) days, each on its own day of the cycle,
-  it runs `aiTurn`. That makes nine decisions in order, each seeing the result of the one
-  before: research, construction, shipyards, rushing, scouts, colony ships, espionage, diplomacy, military. On
+  it runs `aiTurn`. That makes ten decisions in order, each seeing the result of the one
+  before: research, megaprojects, construction, shipyards, rushing, scouts, colony ships, espionage, diplomacy, military. On
   the days between, it only picks a new research project if it has none and rushes if
   rich. It acts only through `applyCommand`.
 - **No cheating:** what it knows of other empires is its memory (`GameState.ai`):
@@ -1144,7 +1183,10 @@ src/
       networks.ts          // pure lookups: costs, intelLevel, growth (used by the economy and sight)
       espionage.ts         // fundNetwork, fundCounterIntel, stopFunding, caughtSpying, dailyEspionage
       missions.ts          // spyMission, missionOdds, missionCost, missionBlocker
-    ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts, diplomacy.ts, espionage.ts,
+    megaprojects/
+      sites.ts             // lookups: siteOwner, siteAt, machineOf, activeSite
+      megaprojects.ts      // startMegaproject, researchMegaproject, syncMegaprojects
+    ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts, diplomacy.ts, espionage.ts, megaprojects.ts,
                            // economy.ts (research, buildings, ships, rushing), fleets.ts (scouts, colonists,
                            // military), strength.ts (combat strength estimates)
     __tests__/             // every domain's tests side by side, and helpers.ts
@@ -1157,7 +1199,7 @@ src/
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
                            // FleetList, Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, PatrolPickBanner, MerchantOfferCard, icons.ts, ui/, rules/ (How to play),
-                           // DiplomacyPanel (IntelSection, SpyMissions: spies), ProposalDialog, RelationBadge, research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
+                           // MegaprojectList, MegaprojectLabel, DiplomacyPanel (IntelSection, SpyMissions: spies), ProposalDialog, RelationBadge, research/ (ResearchPanel, TechCard, MegaprojectSection), battle/ (TacticalBattleView,
                            // GroundBattleView)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
@@ -1189,6 +1231,8 @@ Commented out lines are reserved for later consideration, skip for now.
 2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires (in progress:
 `docs/DIPLOMACY.md`; all three stages are built; alliances and more are
 later ideas there). Espionage (`docs/ESPIONAGE.md`) is built.
+   **Megaprojects** (`docs/MEGAPROJECTS.md`, in progress): stage 1 is built; next, Orbital Lances and
+   Cryptocurrency.
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
 3. **Ground combat with unit types** instead of one tank per transport.
    <!-- 6. **Heroes/officers** who lead fleets and govern colonies. -->

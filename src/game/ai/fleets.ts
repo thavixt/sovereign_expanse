@@ -1,8 +1,10 @@
 // AI decisions about fleets: exploring, colonising, defending, attacking and invading.
 import { AI_AGGRESSION, AI_BOLD_CREDITS, AI_MIN_ATTACK_RATIO, AI_RETREAT_RATIO, AI_SIEGE_BREAK_RATIO } from '../data/ai'
+import { AI_PRIZE_COST } from '../data/megaprojects'
 import { TICKS_PER_DAY } from '../data/time'
 import { defendingTroops, invasionTroops } from '../combat/combat'
 import { findPath } from '../fleets/movement'
+import { siteAt } from '../megaprojects/sites'
 import { isBesieged } from '../state'
 import type { AiMemory, Fleet, GameState, PlanetId, SystemId } from '../types'
 import { act, colonyTargets, contextFor, destinationOf, frontier, isIdle, type AiContext } from './context'
@@ -95,7 +97,10 @@ function chooseTarget(ctx: AiContext): PlanetId | null {
   if (memory.target && memory.colonies[memory.target] && committed(memory.target)) return memory.target
   if (ctx.state.tick / TICKS_PER_DAY < AI_AGGRESSION[ctx.state.options.difficulty].firstAttackDay) return null
   // Cheapest first: little defense, few defenders to outnumber (each needs a share of a transport), close by.
-  const cost = (id: PlanetId) => targetStrength(ctx, id) + memory.colonies[id].population + 2 * (ctx.hops.get(memory.colonies[id].systemId) ?? Infinity)
+  // A megaproject there makes it well worth the trouble.
+  const cost = (id: PlanetId) =>
+    (targetStrength(ctx, id) + memory.colonies[id].population + 2 * (ctx.hops.get(memory.colonies[id].systemId) ?? Infinity)) *
+    (siteAt(ctx.state, id) ? AI_PRIZE_COST : 1)
   const options = (Object.keys(memory.colonies) as PlanetId[])
     .map((id) => ({ id, cost: cost(id) }))
     .filter((o) => o.cost < Infinity)

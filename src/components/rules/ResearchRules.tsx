@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
+import { MEGAPROJECT_IDS, MEGAPROJECTS } from '../../game/data/megaprojects'
 import { ATOMIC_BOMBS, SHIP_LIMITS } from '../../game/data/ships'
 import { BRANCH_REQUIRES, SHIPBUILDING_COSTS, SUPERWEAPON_COSTS, TECH_BRANCHES, TECH_TREE, TECHS, TIER_COSTS } from '../../game/data/techs'
-import { TECH_EFFECT_PARAMS } from '../research/techText'
+import { MEGAPROJECT_EFFECT_PARAMS, TECH_EFFECT_PARAMS } from '../research/techText'
 
 export default function ResearchRules() {
   const { t } = useTranslation()
@@ -37,6 +38,19 @@ export default function ResearchRules() {
           </section>
         ))}
       </div>
+      <section>
+        <h3 className="mb-2 text-sm font-semibold text-amber-300">{t('megaprojects.title')}</h3>
+        <p>{t('rules.research.megaprojects')}</p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {MEGAPROJECT_IDS.map((project) => (
+            <li key={project} className="rounded-md bg-slate-800/60 px-2.5 py-1.5">
+              <span className="block font-medium text-slate-100">{t(`megaproject.${project}`)}</span>
+              <span className="block text-xs text-slate-400">{t(`megaprojectEffect.${project}`, MEGAPROJECT_EFFECT_PARAMS[project])}</span>
+              <span className="block text-xs text-slate-500">{t('rules.fleets.needs', { tech: t(`tech.${MEGAPROJECTS[project].requires}`) })}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   )
 }

@@ -11,6 +11,7 @@ import { dailyEvents } from './events/events'
 import { expireProposals } from './diplomacy/diplomacy'
 import { dailyEspionage } from './espionage/espionage'
 import { expireOffers } from './events/merchants'
+import { syncMegaprojects } from './megaprojects/megaprojects'
 import { moveFleets } from './fleets/movement'
 import { patrolFleets } from './fleets/patrol'
 import { dailyPirates } from './events/pirates'
@@ -45,7 +46,8 @@ export function step(
   if (s.tick % TICKS_PER_DAY === 0) {
     s = dailyCombat(s, tacticalEmpire)
     s = restoreOrders(dailyUnrest(dailyEvents(expireProposals(expireOffers(dailyEconomy(s))))))
-    s = checkVictory(updateVisibility(dailyEspionage(s)))
+    // (The AI's commands keep megaprojects in line themselves.)
+    s = checkVictory(updateVisibility(syncMegaprojects(state, dailyEspionage(s))))
     s = dailyPirates(runAi(s, aiControls, groundEmpire))
   }
   // Most ticks only move fleets along their lanes, which changes nobody's sight.

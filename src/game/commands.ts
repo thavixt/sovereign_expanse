@@ -21,6 +21,7 @@ import {
 } from './diplomacy/diplomacy'
 import { fundCounterIntel, fundNetwork } from './espionage/espionage'
 import { spyMission, validateSpyMission } from './espionage/missions'
+import { focusMegaproject, startMegaproject, syncMegaprojects, validateStartMegaproject } from './megaprojects/megaprojects'
 import { acceptOffer, declineOffer, offerCost } from './events/merchants'
 import { atWar, diplomacyOn } from './diplomacy/relations'
 import { modifiersOf } from './economy/modifiers'
@@ -284,6 +285,10 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       return validateGiveCredits(state, cmd.empireId, cmd.target, cmd.credits)
     case 'fundNetwork':
       return diplomaticTarget(state, cmd.empireId, cmd.target)
+    case 'startMegaproject':
+      return validateStartMegaproject(state, cmd.empireId, cmd.project, cmd.planetId)
+    case 'focusMegaproject':
+      return state.options.megaprojects ? null : err('noMegaprojects')
     case 'fundCounterIntel':
       return diplomacyOn(state) ? null : err('noDiplomacy')
     case 'spyMission':
@@ -426,6 +431,10 @@ function apply(state: GameState, cmd: Command): GameState {
       return giveCredits(state, cmd.empireId, cmd.target, cmd.credits)
     case 'fundNetwork':
       return fundNetwork(state, cmd.empireId, cmd.target, cmd.funding)
+    case 'startMegaproject':
+      return startMegaproject(state, cmd.empireId, cmd.project, cmd.planetId)
+    case 'focusMegaproject':
+      return focusMegaproject(state, cmd.empireId, cmd.on)
     case 'fundCounterIntel':
       return fundCounterIntel(state, cmd.empireId, cmd.funding)
     case 'spyMission':
@@ -437,5 +446,5 @@ function apply(state: GameState, cmd: Command): GameState {
 export function applyCommand(state: GameState, cmd: Command): GameState {
   if (validateCommand(state, cmd)) return state
   // An invasion can take a rival's last colony (or a colony can be the player's last).
-  return checkVictory(updateVisibility(apply(state, cmd)))
+  return checkVictory(updateVisibility(syncMegaprojects(state, apply(state, cmd))))
 }

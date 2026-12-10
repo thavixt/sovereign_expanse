@@ -42,6 +42,7 @@ export default function StartScreen() {
   const [seed, setSeed] = useState(randomSeed)
   const [randomEvents, setRandomEvents] = useState(true)
   const [diplomacy, setDiplomacy] = useState(true)
+  const [megaprojects, setMegaprojects] = useState(true)
   // Read once when the start screen opens (quitting to the menu saves first).
   const [saved] = useState(loadSavedGame)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -49,7 +50,7 @@ export default function StartScreen() {
 
   const start = (e: React.FormEvent) => {
     e.preventDefault()
-    newGame({ seed: seed.trim() || randomSeed(), galaxySize, rivals, difficulty, empireName, empireColor, randomEvents, diplomacy })
+    newGame({ seed: seed.trim() || randomSeed(), galaxySize, rivals, difficulty, empireName, empireColor, randomEvents, diplomacy, megaprojects })
   }
 
   const label = 'mb-1.5 block text-xs font-semibold tracking-wider text-slate-400 uppercase'
@@ -194,6 +195,14 @@ export default function StartScreen() {
             <span className="block text-xs text-slate-400">{t('start.diplomacyHint')}</span>
           </span>
           <Toggle checked={diplomacy} onChange={setDiplomacy} label={t('start.diplomacy')} />
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <span>
+            <span className="block text-sm text-slate-200">{t('start.megaprojects')}</span>
+            <span className="block text-xs text-slate-400">{t('start.megaprojectsHint')}</span>
+          </span>
+          <Toggle checked={megaprojects} onChange={setMegaprojects} label={t('start.megaprojects')} />
         </div>
 
         <div className="flex gap-2">

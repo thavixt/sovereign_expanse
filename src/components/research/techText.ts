@@ -1,4 +1,5 @@
 // Parameters for each tech's effect text (`techEffect.<id>`), from the game's numbers.
+import { MEGAPROJECT_EFFECTS, type MegaprojectId } from '../../game/data/megaprojects'
 import { ATOMIC_BOMBS, SHIP_LIMITS } from '../../game/data/ships'
 import { TECH_EFFECTS } from '../../game/data/techs'
 import type { TechId } from '../../game/types'
@@ -28,4 +29,11 @@ export const TECH_EFFECT_PARAMS: Record<TechId, Record<string, number>> = {
   suicideBomber: { limit: SHIP_LIMITS.suicideBomber! },
   planetaryLaser: { limit: SHIP_LIMITS.planetCracker! },
   atomicBomb: { value: ATOMIC_BOMBS },
+}
+
+/** The same for each megaproject (`megaprojectEffect.<id>`). */
+export const MEGAPROJECT_EFFECT_PARAMS: Record<MegaprojectId, Record<string, number>> = {
+  aegis: { value: MEGAPROJECT_EFFECTS.defenseMultiplier },
+  deepSpaceArray: {},
+  lightspeed: { value: MEGAPROJECT_EFFECTS.travelMultiplier },
 }

@@ -3,9 +3,11 @@
 // data/diplomacy.ts (ATTITUDE).
 import { fleetsStrength } from '../ai/strength'
 import { ATTITUDE, ATTITUDE_WORDS, ESPIONAGE_ATTITUDE, GIFTS, TRADE_ATTITUDE_BONUS, TRADE_CANCELLED } from '../data/diplomacy'
+import { MEGAPROJECT_ATTITUDE } from '../data/megaprojects'
 import { COLONISABLE } from '../data/planets'
 import { TICKS_PER_DAY } from '../data/time'
 import { systemsInRange } from '../galaxy/graph'
+import { siteShare, unfinishedSites } from '../megaprojects/sites'
 import { pairKey, relationOf } from './relations'
 import { coloniesOf, fleetAttack, fleetsAt } from '../state'
 import type { EmpireId, GameState, SystemId } from '../types'
@@ -26,6 +28,7 @@ export type AttitudeReason =
   | 'tradeCancelled'
   | 'gifts'
   | 'espionage'
+  | 'megaproject'
 
 export interface AttitudeFactor {
   reason: AttitudeReason
@@ -100,6 +103,15 @@ export function attitudeOf(state: GameState, ai: EmpireId, other: EmpireId): { a
     .filter((i) => i.by === other)
     .reduce((sum, i) => sum + ESPIONAGE_ATTITUDE.points * fade(state.tick - i.tick, ESPIONAGE_ATTITUDE.days), 0)
   add('espionage', Math.max(ESPIONAGE_ATTITUDE.min, spying))
+
+  // Megaprojects: everyone fears who builds or holds one.
+  const [site] = unfinishedSites(state, other)
+  const { machines } = state.empires[other]
+  add(
+    'megaproject',
+    (site ? MEGAPROJECT_ATTITUDE.site + MEGAPROJECT_ATTITUDE.siteDone * siteShare(site) : 0) +
+      Math.max(MEGAPROJECT_ATTITUDE.machinesMin, MEGAPROJECT_ATTITUDE.machine * machines.length),
+  )
 
   // Their forces it has seen against its own fleets.
   const mine = fleetsStrength(state, Object.values(state.fleets).filter((f) => f.owner === ai))

@@ -98,7 +98,11 @@ The site or machine belongs to **whoever holds the planet**:
   command and tick, before sight is recomputed. Effects are then read like any tech's.
 - **Files:** rules in a new `src/game/megaprojects/`.
 
-## Stage 1: Sites, and three projects
+## Stage 1: Sites, and three projects (built)
+
+Built as planned. In 16 AI games of 1,500 days, 2.6 projects are finished per game, the first
+around day 420, and about 4 in 10 sites or machines see fighting. Games don't end any sooner yet
+(2 of 16 have a winner, as before).
 
 Everything above, plus the three projects with simple effects, and the AI.
 

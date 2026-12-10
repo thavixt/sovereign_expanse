@@ -6,6 +6,7 @@ import { ADMINISTRATION, AI_PRODUCTION, MIN_GROWTH, RUSH_COST_FACTOR, TAX_PER_PO
 import { HABITABILITY } from '../data/planets'
 import { BASE_MORALE, MORALE, MORALE_OUTPUT_PER_POINT } from '../data/morale'
 import { SHIPS } from '../data/ships'
+import { researchMegaproject } from '../megaprojects/megaprojects'
 import { stopFunding } from '../espionage/espionage'
 import { espionageCost } from '../espionage/networks'
 import { countLimitedShip, shipLimitReached } from '../combat/superweapons'
@@ -342,7 +343,8 @@ export function dailyEconomy(state: GameState): GameState {
     const credits = before.credits + report.credits
     const bankrupt = credits < 0
     s = { ...s, empires: { ...s.empires, [empireId]: { ...before, credits, alloys: before.alloys + report.alloys, bankrupt } } }
-    s = addResearch(s, empireId, report.research)
+    const [worked, pointsLeft] = researchMegaproject(s, empireId, report.research)
+    s = addResearch(worked, empireId, pointsLeft)
     if (bankrupt && !before.bankrupt) s = logEvent(s, empireId, { key: 'log.bankrupt' })
     if (!bankrupt && before.bankrupt) s = logEvent(s, empireId, { key: 'log.solvent' })
 

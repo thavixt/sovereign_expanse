@@ -12,6 +12,7 @@ import EventLog from './EventLog'
 import FleetList from './FleetList'
 import FleetPanel from './FleetPanel'
 import GalaxyCanvas from './GalaxyCanvas'
+import MegaprojectList from './MegaprojectList'
 import Notice from './Notice'
 import OptionsDialog from './OptionsDialog'
 import GroundBattleView from './battle/GroundBattleView'
@@ -133,6 +134,7 @@ export default function GameScreen() {
           </div>
           {/* Left: the fleet list at the top, the event log at the bottom; the list shrinks to leave the log room. */}
           <div className="absolute top-3 bottom-3 left-3 flex flex-col items-start gap-3 sm:top-4 sm:bottom-4 sm:left-4">
+            <MegaprojectList />
             {fleetListOpen && <FleetList />}
             <div className="mt-auto shrink-0">
               <EventLog />

@@ -2,12 +2,14 @@
 // uses up strength and credits whether or not it works, may be caught, and puts its victim on
 // alert, so that nobody strikes it again for a while.
 import { AGITATION_DAYS, ALERT_DAYS, COUNTER_INTEL, MISSION_CAUGHT, MISSION_SUCCESS, MISSIONS, STEAL_SHARE, type SpyMission } from '../data/espionage'
+import { MEGAPROJECTS, SABOTAGE_SHARE } from '../data/megaprojects'
 import { SHIPS } from '../data/ships'
 import { TECHS } from '../data/techs'
 import { TICKS_PER_DAY } from '../data/time'
 import { diplomaticTarget } from '../diplomacy/diplomacy'
 import { dailyIncome } from '../economy/economy'
 import { researchBlocker, researchProgress } from '../economy/research'
+import { siteAt } from '../megaprojects/sites'
 import { Rng } from '../rng'
 import { logEvent, withPlanet } from '../state'
 import type { Empire, EmpireId, GameMessage, GameState, Planet, PlanetId, TechId } from '../types'
@@ -39,11 +41,13 @@ export function stealableTechs(empire: Empire, target: Empire): TechId[] {
   )
 }
 
-/** What agents could wreck on a colony: a building (by tile, never a Shipyard), or the ship being built. */
-function sabotageTargets(planet: Planet): (number | 'ship')[] {
-  const tiles = planet.surface.flatMap((t, i) => (t.building && t.building !== 'shipyard' ? [i] : []))
+/** What agents could wreck on a colony: a building (by tile, never a Shipyard), the ship being built, or an unfinished megaproject. */
+function sabotageTargets(state: GameState, planet: Planet): (number | 'ship' | 'project')[] {
+  const targets: (number | 'ship' | 'project')[] = planet.surface.flatMap((t, i) => (t.building && t.building !== 'shipyard' ? [i] : []))
   const ship = planet.colony!.shipQueue[0]
-  return ship && ship.daysLeft < SHIPS[ship.ship].days ? [...tiles, 'ship'] : tiles
+  if (ship && ship.daysLeft < SHIPS[ship.ship].days) targets.push('ship')
+  if (siteAt(state, planet.id)?.finishedAt === null) targets.push('project')
+  return targets
 }
 
 /** Why the empire can't run this mission on the target at all now (whatever the colony), or null. */
@@ -70,7 +74,7 @@ export function validateSpyMission(state: GameState, empireId: EmpireId, target:
   if (!planet) return err('notFound')
   if (state.empires[empireId].knowledge[planet.systemId] !== 'visible') return err('colonyNotSeen')
   if (planet.colony?.owner !== target) return err('notTheirColony')
-  if (mission === 'sabotage' && sabotageTargets(planet).length === 0) return err('nothingToSabotage')
+  if (mission === 'sabotage' && sabotageTargets(state, planet).length === 0) return err('nothingToSabotage')
   return null
 }
 
@@ -104,11 +108,16 @@ export function spyMission(state: GameState, empireId: EmpireId, target: EmpireI
     s = withEmpire(s, empireId, { researchProgress: { ...empire.researchProgress, [tech]: points } })
     report('stealResearch', { tech })
   } else if (mission === 'sabotage') {
-    const hit = rng.pick(sabotageTargets(planet))
+    const hit = rng.pick(sabotageTargets(s, planet))
     if (hit === 'ship') {
       const [head, ...rest] = planet.colony!.shipQueue
       s = withPlanet(s, { ...planet, colony: { ...planet.colony!, shipQueue: [{ ...head, daysLeft: SHIPS[head.ship].days }, ...rest] } })
       report('sabotageShip', { planet: planet.id, ship: head.ship })
+    } else if (hit === 'project') {
+      const site = siteAt(s, planet.id)!
+      const progress = Math.max(0, site.progress - SABOTAGE_SHARE * MEGAPROJECTS[site.project].cost)
+      s = { ...s, megaprojects: s.megaprojects.map((m) => (m === site ? { ...site, progress } : m)) }
+      report('sabotageProject', { planet: planet.id, project: site.project })
     } else {
       const building = planet.surface[hit].building!
       s = withPlanet(s, { ...planet, surface: planet.surface.map((t, i) => (i === hit ? { ...t, building: null, builtAt: 0 } : t)) })

@@ -6,6 +6,7 @@ import { fleetsAt, isBesieged } from '../game/state'
 import type { SystemId } from '../game/types'
 import { knowledgeOf } from '../game/galaxy/visibility'
 import { cssColor, empireName, fleetLabel, planetName } from '../i18n/message'
+import MegaprojectLabel from './MegaprojectLabel'
 import RelationBadge from './RelationBadge'
 import { useGameStore } from '../store/gameStore'
 
@@ -90,6 +91,7 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
                       <span className="block text-xs text-slate-400">
                         {t(`planetSize.${planet.size}`)} · {t(`planetType.${planet.type}`)}
                       </span>
+                      <MegaprojectLabel game={game} planetId={pid} />
                     </span>
                     {owner && colony ? (
                       <span className="text-right text-xs">

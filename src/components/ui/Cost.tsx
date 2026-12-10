@@ -4,7 +4,8 @@ import { ALLOYS_ICON, CREDITS_ICON } from '../icons'
 interface Props {
   credits: number
   alloys: number
-  days: number
+  /** Build time, if it has one. */
+  days?: number
   /** What the empire has, to mark what it can't afford. */
   have: { credits: number; alloys: number }
 }
@@ -31,7 +32,7 @@ export default function Cost({ credits, alloys, days, have }: Props) {
           {alloys}
         </span>
       </span>
-      <span className="whitespace-nowrap">· {t('planet.days', { count: days })}</span>
+      {days !== undefined && <span className="whitespace-nowrap">· {t('planet.days', { count: days })}</span>}
     </span>
   )
 }

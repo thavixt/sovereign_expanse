@@ -4,6 +4,7 @@
 import { TEMPERAMENTS } from './data/diplomacy'
 import { INTEL_LEVELS, SPY_FUNDINGS } from './data/espionage'
 import { MAX_RIVALS_BY_SIZE, MIN_RIVALS } from './data/empires'
+import { MEGAPROJECT_IDS } from './data/megaprojects'
 import { PLANET_SIZE_SIDE } from './data/planets'
 import {
   BUILDING_TYPES,
@@ -23,7 +24,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 21 // 21: espionage stage 2 (Empire.counterIntel / alertUntil, SpyNetwork.warnedAt, Colony.agitatedUntil, Relation.incidents); 20: espionage (Empire.networks); 19: trade agreements and gifts (Relation.trade, tradeCancelled, gifts; trade proposals); 18: 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 22 // 22: megaprojects (GameState.megaprojects / lostMegaprojects, Empire.machines / megaprojectFocus); 21: espionage stage 2 (Empire.counterIntel / alertUntil, SpyNetwork.warnedAt, Colony.agitatedUntil, Relation.incidents); 20: espionage (Empire.networks); 19: trade agreements and gifts (Relation.trade, tradeCancelled, gifts; trade proposals); 18: 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -73,7 +74,8 @@ function isGameState(s: unknown): s is GameState {
     isString(options.empireName) &&
     isCount(options.empireColor) &&
     (options.randomEvents === undefined || typeof options.randomEvents === 'boolean') &&
-    (options.diplomacy === undefined || typeof options.diplomacy === 'boolean')
+    (options.diplomacy === undefined || typeof options.diplomacy === 'boolean') &&
+    (options.megaprojects === undefined || typeof options.megaprojects === 'boolean')
 
   const validSystem = (sys: Obj) =>
     isString(sys.name) &&
@@ -156,7 +158,9 @@ function isGameState(s: unknown): s is GameState {
         (n.warnedAt === null || isCount(n.warnedAt)),
     ) &&
     isOneOf(SPY_FUNDINGS)(e.counterIntel) &&
-    (e.alertUntil === null || isCount(e.alertUntil))
+    (e.alertUntil === null || isCount(e.alertUntil)) &&
+    isArrayOf(e.machines, isOneOf(MEGAPROJECT_IDS)) &&
+    typeof e.megaprojectFocus === 'boolean'
 
   const validFleet = (f: Obj) =>
     isEmpireId(f.owner) &&
@@ -293,6 +297,22 @@ function isGameState(s: unknown): s is GameState {
       s.proposals,
       (p) => isObject(p) && isCount(p.id) && isEmpireId(p.from) && isEmpireId(p.to) && (p.kind === 'peace' || p.kind === 'trade') && isCount(p.expiresAt),
     ) &&
+    isArrayOf(
+      s.megaprojects,
+      (m) =>
+        isObject(m) &&
+        isOneOf(MEGAPROJECT_IDS)(m.project) &&
+        isPlanetId(m.planetId) &&
+        (planets[m.planetId as string] as Obj).colony !== null &&
+        isNumber(m.progress) &&
+        m.progress >= 0 &&
+        isCount(m.startedAt) &&
+        (m.finishedAt === null || isCount(m.finishedAt)) &&
+        isObject(m.paid) &&
+        isNumber(m.paid.credits) &&
+        isNumber(m.paid.alloys),
+    ) &&
+    isArrayOf(s.lostMegaprojects, isOneOf(MEGAPROJECT_IDS)) &&
     isObject(s.rememberedOrders) &&
     Object.entries(s.rememberedOrders).every(
       ([id, byEmpire]) =>

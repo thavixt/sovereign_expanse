@@ -8,6 +8,7 @@ import { atWar } from '../game/diplomacy/relations'
 import { TICKS_PER_DAY } from '../game/data/time'
 import { Rng } from '../game/rng'
 import type { Empire, EmpireId, Fleet, FleetId, GameState, Planet, PlanetId, StarSystem, SystemId } from '../game/types'
+import { siteOwner, siteShare } from '../game/megaprojects/sites'
 import { knowledgeOf, type SystemKnowledge } from '../game/galaxy/visibility'
 import type { GameStore } from '../store/gameStore'
 import { tickFraction } from '../loop'
@@ -192,7 +193,7 @@ export class GalaxyRenderer {
       d.revealMap !== store.revealMap ||
       d.patrolPick !== store.patrolPick
     const gliding = store.speed > 0 && Object.values(game.fleets).some((f) => f.path.length > 0)
-    const pulsing = store.selectedSystemId !== null || store.selectedFleetId !== null || Object.keys(game.battles).length > 0 || game.laneBattles.length > 0
+    const pulsing = store.selectedSystemId !== null || store.selectedFleetId !== null || Object.keys(game.battles).length > 0 || game.laneBattles.length > 0 || game.megaprojects.some((m) => m.finishedAt === null)
     if (!changed && !gliding && !(pulsing && this.sinceDrawn >= ANIMATION_FRAME_MS)) return false
 
     this.drawn = {
@@ -495,6 +496,26 @@ export class GalaxyRenderer {
       const [cx, cy] = [b.x + r * 0.75, b.y - r * 0.75]
       g.moveTo(cx - d, cy - d).lineTo(cx + d, cy + d).moveTo(cx + d, cy - d).lineTo(cx - d, cy + d)
       g.stroke({ width: width * 1.6, color: BATTLE_COLOR, alpha: 0.95 })
+    }
+    // Megaprojects, seen by everyone: a beacon in the owner's colour. A site's ring fills with its
+    // progress and pulses; a machine's is whole and still (a pulse keeps the map redrawing).
+    for (const site of game.megaprojects) {
+      const ownerId = siteOwner(game, site)
+      if (!ownerId) continue
+      const s = game.systems[game.planets[site.planetId].systemId]
+      const { color } = game.empires[ownerId]
+      const done = site.finishedAt !== null
+      const r = 28 * scale
+      g.circle(s.x, s.y, r).fill({ color, alpha: 0.08 }).stroke({ width, color, alpha: 0.35 })
+      const start = -Math.PI / 2
+      const alpha = done ? 0.95 : 0.65 + 0.3 * Math.sin(this.time / 350)
+      g.moveTo(s.x, s.y - r)
+        .arc(s.x, s.y, r, start, start + Math.PI * 2 * Math.min(0.9999, done ? 1 : siteShare(site)))
+        .stroke({ width: width * 2.4, color, alpha })
+      // A diamond on its left (fleets are drawn above the star).
+      const d = 7 * scale
+      const cx = s.x - r
+      g.poly([cx, s.y - d, cx + d, s.y, cx, s.y + d, cx - d, s.y]).fill({ color, alpha: done ? 1 : 0.5 }).stroke({ width, color: 0xffffff, alpha: 0.9 })
     }
     // Battles on hyperlanes: a smaller pulsing ring where the fleets met.
     for (const battle of game.laneBattles) {

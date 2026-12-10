@@ -145,6 +145,8 @@ export function createGame(rawOptions: GameOptions): GameState {
       networks: {},
       counterIntel: 'none',
       alertUntil: null,
+      machines: [],
+      megaprojectFocus: true,
     }
     empireOrder.push(id)
 
@@ -185,6 +187,8 @@ export function createGame(rawOptions: GameOptions): GameState {
     rememberedOrders: {},
     relations: {},
     proposals: [],
+    megaprojects: [],
+    lostMegaprojects: [],
     ai: Object.fromEntries(empireOrder.filter((id) => !empires[id].isPlayer).map((id) => [id, emptyMemory()])),
   }
   for (const id of empireOrder) {

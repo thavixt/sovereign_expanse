@@ -43,7 +43,7 @@ export default function RulesModal({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby="rules-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full flex-col overflow-hidden border-slate-700 bg-slate-900 text-slate-200 shadow-2xl sm:h-auto sm:max-h-[85dvh] sm:max-w-2xl sm:rounded-2xl sm:border"
+        className="flex h-full w-full flex-col overflow-hidden border-slate-700 bg-slate-900 text-slate-200 shadow-2xl sm:h-auto sm:max-h-[85dvh] sm:max-w-3xl sm:rounded-2xl sm:border"
       >
         <header className="flex items-center gap-3 border-b border-slate-700/70 px-5 py-4">
           <h2 id="rules-title" className="flex-1 text-xl font-semibold text-sky-300">

@@ -32,3 +32,4 @@ export const TERRAIN_CLASS: Record<Terrain, string> = {
 export const CREDITS_ICON = '💰'
 export const ALLOYS_ICON = '🔩'
 export const RESEARCH_ICON = '⚛'
+export const MEGAPROJECT_ICON = '◈'

@@ -25,6 +25,7 @@ import { SHIPS } from '../data/ships'
 import { colonyReport, empireReport, neighbourTiles, rushCost } from '../economy/economy'
 import { offerOf } from '../events/merchants'
 import { hasTech, shipUpkeep } from '../economy/modifiers'
+import { siteAt } from '../megaprojects/sites'
 import { researchBlocker } from '../economy/research'
 import type { BuildingType, GameState, Planet, ShipType } from '../types'
 import { act, colonyTargets, contextFor, frontier, type AiContext } from './context'
@@ -52,7 +53,9 @@ function chooseBuilding(ctx: AiContext, planet: Planet): BuildingType | null {
   const queuedJobs = colony.construction.filter((o) => BUILDINGS[o.building].workers > 0).length
   const freeWorkers = report.workers - report.jobs - queuedJobs
 
-  if (ctx.threatened.has(planet.systemId) && count('defenseBattery') < AI_BATTERIES_WHEN_THREATENED) return 'defenseBattery'
+  // A megaproject draws attackers.
+  const threatened = ctx.threatened.has(planet.systemId) || siteAt(state, planet.id) !== undefined
+  if (threatened && count('defenseBattery') < AI_BATTERIES_WHEN_THREATENED) return 'defenseBattery'
   // Unrest (low morale): a Defense Battery cheers people up, room to grow even more.
   if (colony.unrest > 0) {
     if (count('defenseBattery') === 0) return 'defenseBattery'

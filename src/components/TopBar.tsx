@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { TECHS } from '../game/data/techs'
 import { empireReport } from '../game/economy/economy'
+import { activeSite, siteShare } from '../game/megaprojects/sites'
 import { researchProgress } from '../game/economy/research'
 import { dayOf } from '../game/step'
 import type { GameSpeed } from '../game/types'
@@ -26,6 +27,7 @@ export default function TopBar() {
       return { credits, alloys, research }
     }),
   )
+  const site = useGameStore((s) => (s.game ? activeSite(s.game, s.game.playerId) : null))
   const speed = useGameStore((s) => s.speed)
   const revealMap = useGameStore((s) => s.revealMap)
   const diplomacy = useGameStore((s) => s.game?.options.diplomacy === true)
@@ -61,7 +63,14 @@ export default function TopBar() {
             {RESEARCH_ICON}
           </span>
           {t('topBar.perDay', { value: formatRate(report.research) })}
-          {player.researching ? (
+          {site ? (
+            <span className="flex items-center gap-1.5 text-xs text-amber-200">
+              · {t(`megaproject.${site.project}`)}
+              <span className="h-1.5 w-10 rounded-full bg-slate-950">
+                <span className="block h-full rounded-full bg-amber-400" style={{ width: `${siteShare(site) * 100}%` }} />
+              </span>
+            </span>
+          ) : player.researching ? (
             <span className="flex items-center gap-1.5 text-xs text-slate-300">
               · {t(`tech.${player.researching}`)}
               <span className="h-1.5 w-10 rounded-full bg-slate-950">

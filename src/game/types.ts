@@ -2,6 +2,7 @@
 // because the whole GameState is the save file.
 
 import type { SpyFunding, SpyMission } from './data/espionage'
+import type { MegaprojectId } from './data/megaprojects'
 
 declare const brand: unique symbol
 type Brand<T, B extends string> = T & { readonly [brand]: B }
@@ -242,6 +243,10 @@ export interface Empire {
   counterIntel: SpyFunding
   /** Until this tick no mission can be run against it (one was lately), or null. */
   alertUntil: number | null
+  /** Finished megaprojects on its planets (kept up to date by syncMegaprojects). */
+  machines: MegaprojectId[]
+  /** Its labs work on its megaproject site, if it has one, rather than on techs. */
+  megaprojectFocus: boolean
 }
 
 /** A spy network on another empire. */
@@ -268,6 +273,8 @@ export interface GameOptions {
   randomEvents?: boolean
   /** Diplomacy (relations.ts, diplomacy.ts); off (everyone always at war) unless switched on. */
   diplomacy?: boolean
+  /** Megaprojects (megaprojects/); off unless switched on. */
+  megaprojects?: boolean
 }
 
 /** A translatable message from the simulation: an i18n key plus its parameters. */
@@ -409,6 +416,23 @@ export interface GameState {
   relations: Record<string, Relation>
   /** Offers from computer rivals to the player, waiting for an answer. */
   proposals: Proposal[]
+  /** Megaproject sites and finished machines. Each belongs to whoever holds its planet. */
+  megaprojects: Megaproject[]
+  /** Megaprojects whose machine was destroyed: they can't be built again. */
+  lostMegaprojects: MegaprojectId[]
+}
+
+/** A megaproject being worked on at a planet (a site), or finished (a machine). */
+export interface Megaproject {
+  project: MegaprojectId
+  planetId: PlanetId
+  /** Research points so far. */
+  progress: number
+  startedAt: number
+  /** Tick it was finished, or null. */
+  finishedAt: number | null
+  /** What starting it cost. */
+  paid: { credits: number; alloys: number }
 }
 
 export type RelationStatus = 'war' | 'peace'
@@ -555,6 +579,10 @@ export type Command =
   | { type: 'cancelTrade'; empireId: EmpireId; target: EmpireId }
   /** Gives credits to an empire it has met. */
   | { type: 'giveCredits'; empireId: EmpireId; target: EmpireId; credits: number }
+  /** Starts a megaproject at one of the empire's colonies. */
+  | { type: 'startMegaproject'; empireId: EmpireId; project: MegaprojectId; planetId: PlanetId }
+  /** Turns the empire's labs to its megaproject site, or back to its techs. */
+  | { type: 'focusMegaproject'; empireId: EmpireId; on: boolean }
   /** Sets the daily spending on a spy network on an empire it has met. */
   | { type: 'fundNetwork'; empireId: EmpireId; target: EmpireId; funding: SpyFunding }
   /** Sets the daily spending on counter-intelligence. */

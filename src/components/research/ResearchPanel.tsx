@@ -1,11 +1,14 @@
 import { useTranslation } from 'react-i18next'
+import { MEGAPROJECTS } from '../../game/data/megaprojects'
 import { TECH_BRANCHES, TECH_TREE, TECHS } from '../../game/data/techs'
 import { empireReport } from '../../game/economy/economy'
 import { hasTech } from '../../game/economy/modifiers'
 import { researchBlocker, researchDaysLeft, researchProgress } from '../../game/economy/research'
+import { activeSite, siteShare } from '../../game/megaprojects/sites'
 import type { TechId } from '../../game/types'
 import { useGameStore } from '../../store/gameStore'
 import { RESEARCH_ICON } from '../icons'
+import MegaprojectSection from './MegaprojectSection'
 import TechCard, { type TechStatus } from './TechCard'
 
 /** The tech tree: the current project and its progress, then the branches. */
@@ -18,6 +21,7 @@ export default function ResearchPanel() {
   const empire = game.empires[game.playerId]
   const perDay = empireReport(game, empire.id).research
   const current = empire.researching
+  const site = activeSite(game, empire.id)
   const daysLeft = researchDaysLeft(empire, perDay)
   const editable = !game.outcome
   const close = () => setResearchOpen(false)
@@ -67,7 +71,18 @@ export default function ResearchPanel() {
 
         <section className="border-b border-slate-700/70 px-5 py-3" aria-label={t('research.current')}>
           <h3 className="mb-1 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('research.current')}</h3>
-          {current ? (
+          {site ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="font-semibold text-amber-300">{t(`megaproject.${site.project}`)}</span>
+              <div className="h-2 min-w-40 flex-1 rounded-full bg-slate-950">
+                <div className="h-full rounded-full bg-amber-400" style={{ width: `${siteShare(site) * 100}%` }} />
+              </div>
+              <span className="text-sm text-slate-400 tabular-nums">
+                {t('research.progress', { points: Math.floor(site.progress), cost: MEGAPROJECTS[site.project].cost })}
+                {current && ` · ${t('megaprojects.techWaits', { tech: t(`tech.${current}`) })}`}
+              </span>
+            </div>
+          ) : current ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="font-semibold text-sky-200">{t(`tech.${current}`)}</span>
               <div className="h-2 min-w-40 flex-1 rounded-full bg-slate-950">
@@ -114,33 +129,36 @@ export default function ResearchPanel() {
           </div>
         </section>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 md:grid-cols-3 xl:grid-cols-5">
-          {TECH_BRANCHES.map((branch) => (
-            <section key={branch} aria-labelledby={`branch-${branch}`}>
-              <h3 id={`branch-${branch}`} className="mb-2 text-sm font-semibold text-violet-300">
-                {t(`researchBranch.${branch}`)}
-              </h3>
-              <ol className="space-y-2">
-                {TECH_TREE[branch].map((tech) => {
-                  const status = statusOf(tech)
-                  return (
-                    <li key={tech}>
-                      <TechCard
-                        tech={tech}
-                        status={status}
-                        progress={researchProgress(empire, tech)}
-                        onResearch={editable ? () => choose(tech) : undefined}
-                        onStop={editable ? () => choose(null) : undefined}
-                        queuePosition={queuePosition(tech)}
-                        onQueue={editable ? () => queue(tech) : undefined}
-                        onUnqueue={editable ? () => unqueue(tech) : undefined}
-                      />
-                    </li>
-                  )
-                })}
-              </ol>
-            </section>
-          ))}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5">
+            {TECH_BRANCHES.map((branch) => (
+              <section key={branch} aria-labelledby={`branch-${branch}`}>
+                <h3 id={`branch-${branch}`} className="mb-2 text-sm font-semibold text-violet-300">
+                  {t(`researchBranch.${branch}`)}
+                </h3>
+                <ol className="space-y-2">
+                  {TECH_TREE[branch].map((tech) => {
+                    const status = statusOf(tech)
+                    return (
+                      <li key={tech}>
+                        <TechCard
+                          tech={tech}
+                          status={status}
+                          progress={researchProgress(empire, tech)}
+                          onResearch={editable ? () => choose(tech) : undefined}
+                          onStop={editable ? () => choose(null) : undefined}
+                          queuePosition={queuePosition(tech)}
+                          onQueue={editable ? () => queue(tech) : undefined}
+                          onUnqueue={editable ? () => unqueue(tech) : undefined}
+                        />
+                      </li>
+                    )
+                  })}
+                </ol>
+              </section>
+            ))}
+          </div>
+          {game.options.megaprojects && <MegaprojectSection game={game} />}
         </div>
       </div>
     </div>

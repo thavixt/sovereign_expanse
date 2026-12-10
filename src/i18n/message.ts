@@ -2,8 +2,8 @@ import type { TFunction } from 'i18next'
 import type { Empire, EmpireId, Fleet, GameMessage, GameState, Planet, PlanetId, SystemId } from '../game/types'
 
 /**
- * Translates a simulation message. Params are translated by name: `building`, `ship` and
- * `tech` ids become their display names, `planet`, `system` and `empire` ids their names; the rest
+ * Translates a simulation message. Params are translated by name: `building`, `ship`, `tech`
+ * and megaproject (`project`) ids become their display names, `planet`, `system` and `empire` ids their names; the rest
  * pass through.
  */
 /** The parts of the state that names come from (they rarely change, unlike the whole state). */
@@ -13,6 +13,7 @@ export function formatMessage(t: TFunction, msg: GameMessage, game: NameSource):
   const params: Record<string, string | number> = {}
   for (const [name, value] of Object.entries(msg.params ?? {})) {
     if (name === 'building' || name === 'ship' || name === 'tech') params[name] = t(`${name}.${value}`)
+    else if (name === 'project') params[name] = t(`megaproject.${value}`)
     else if (name === 'planet') params.planet = game.planets[value as PlanetId] ? planetName(game, game.planets[value as PlanetId]) : value
     else if (name === 'system') params.system = game.systems[value as SystemId]?.name ?? value
     else if (name === 'empire') params.empire = game.empires[value as EmpireId] ? empireName(t, game.empires[value as EmpireId]) : value

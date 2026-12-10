@@ -27,7 +27,9 @@
     "diplomacy": "Diplomacy",
     "diplomacyHint": "Empires meet, declare war and make peace. Off: everyone is always at war",
     "fullscreen": "Full screen",
-    "exitFullscreen": "Leave full screen"
+    "exitFullscreen": "Leave full screen",
+    "megaprojects": "Megaprojects",
+    "megaprojectsHint": "Game-changing projects, worked on in plain sight of everyone"
   },
   "galaxySize": {
     "tiny": "Tiny",
@@ -361,19 +363,31 @@
       "sabotageBuilding": "Our agents destroyed a {{building}} on {{planet}}.",
       "sabotageShip": "Our agents wrecked a {{ship}} being built at {{planet}}: work on it starts over.",
       "inciteUnrest": "Our agents are stirring up the people of {{planet}}.",
-      "failed": "Our mission against {{empire}} failed."
+      "failed": "Our mission against {{empire}} failed.",
+      "sabotageProject": "Our agents set back {{project}} on {{planet}}."
     },
     "agentsStruck": {
       "stealResearch": "Unknown agents stole our {{tech}} research.",
       "sabotageBuilding": "Unknown agents destroyed a {{building}} on {{planet}}.",
       "sabotageShip": "Unknown agents wrecked a {{ship}} being built at {{planet}}: work on it starts over.",
       "inciteUnrest": "Unknown agents are stirring up the people of {{planet}}. Morale is falling.",
-      "failed": "We foiled a plot by unknown agents."
+      "failed": "We foiled a plot by unknown agents.",
+      "sabotageProject": "Unknown agents set back {{project}} on {{planet}}."
     },
     "spiesCaught": "We caught spies of {{empire}}!",
     "ourSpiesCaught": "{{empire}} caught our spies. Our network there is weakened.",
     "agentsSuspected": "We suspect foreign agents in our empire. Counter-intelligence would make their work harder.",
-    "agentsSuspectedFrom": "Our counter-intelligence suspects agents of {{empire}} in our empire."
+    "agentsSuspectedFrom": "Our counter-intelligence suspects agents of {{empire}} in our empire.",
+    "megaproject": {
+      "started": "{{empire}} has started a megaproject on {{planet}}: {{project}}.",
+      "halfway": "{{empire}} is halfway to finishing {{project}} on {{planet}}.",
+      "nearlyDone": "{{empire}} has nearly finished {{project}} on {{planet}}!",
+      "finished": "{{empire}} has finished {{project}} on {{planet}}!",
+      "taken": "{{empire}} has taken {{planet}}, and {{project}} with it!",
+      "siteLost": "Work on {{project}} ended with the destruction of {{planet}}.",
+      "destroyed": "{{project}} was destroyed with {{planet}}. It can never be built again.",
+      "abandoned": "Someone else finished {{project}} first. We abandon it on {{planet}} and get back {{credits}} credits and {{alloys}} alloys."
+    }
   },
   "error": {
     "notFound": "That no longer exists.",
@@ -444,7 +458,14 @@
     "nothingToSteal": "They know nothing we could use now.",
     "notTheirColony": "That is not a colony of theirs.",
     "colonyNotSeen": "We cannot see that colony now.",
-    "nothingToSabotage": "There is nothing there to sabotage."
+    "nothingToSabotage": "There is nothing there to sabotage.",
+    "noMegaprojects": "Megaprojects are off in this game.",
+    "projectLost": "It was destroyed, and can never be built again.",
+    "projectDone": "Someone has already finished it.",
+    "projectUnderway": "We already have a megaproject under way.",
+    "siteTaken": "There is already a megaproject on that planet.",
+    "noResearchLab": "That colony has no Research Lab.",
+    "siteBesieged": "That colony is besieged."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -666,7 +687,8 @@
       "intro": "Open the Research panel from the research counter in the top bar and pick one technology to work on. Your labs’ daily points go into it until it is done; then pick the next one. Economy and Expansion have four tiers each and Military six, and a tier can only be researched after the one before it. You can also queue techs: when the current one is done, the next in the queue starts on its own, and queueing a tech that needs others queues those first. Points already put into a tech are kept if you switch to another, but points made while no project is selected are lost. The game pauses when a project is done.",
       "costs": "Costs by tier: {{costs}} research.",
       "shipbuilding": "The Shipbuilding branch opens once {{requires}} is researched. It unlocks new warships, and its five techs cost {{costs}}.",
-      "superweapons": "The Superweapons branch opens once {{requires}} is researched, and its three techs cost {{costs}}. Each superweapon can be used only a few times per game: at most {{bombers}} Suicide Bombers and {{crackers}} Planet Crackers can be ordered, and the Atomic Bomb tech gives {{bombs}} bombs. A Suicide Bomber goes off when its fleet fights enemy ships, destroying all of them and itself (such battles are always simulated). A Planet Cracker in a planet’s system can shatter it. A bomb can be dropped from the Research panel on any enemy colony you know of. Bombed and shattered planets can never be settled again."
+      "superweapons": "The Superweapons branch opens once {{requires}} is researched, and its three techs cost {{costs}}. Each superweapon can be used only a few times per game: at most {{bombers}} Suicide Bombers and {{crackers}} Planet Crackers can be ordered, and the Atomic Bomb tech gives {{bombs}} bombs. A Suicide Bomber goes off when its fleet fights enemy ships, destroying all of them and itself (such battles are always simulated). A Planet Cracker in a planet’s system can shatter it. A bomb can be dropped from the Research panel on any enemy colony you know of. Bombed and shattered planets can never be settled again.",
+      "megaprojects": "Megaprojects are a new-game option: huge projects that change the game. Start one in the Research panel, at a colony with a Research Lab, for credits and alloys. Your labs then work on it for at least 100 days (you can turn them back to technologies at any time). Every empire can see the planet and hears how far you are, and rivals will resent you for it. Only the first to finish a project gets it, but it stays on its planet: whoever captures that planet takes it over, finished or not. If the planet of a finished one is destroyed, it is gone for good. Work pauses while the planet is besieged or has no lab."
     }
   },
   "researchBranch": {
@@ -758,7 +780,8 @@
       "randomEvent": "A random event happens (and show it)",
       "warDeclared": "A rival declares war on you",
       "proposal": "A rival offers peace or trade (and show the offer)",
-      "agentsStruck": "Foreign agents strike, or are caught"
+      "agentsStruck": "Foreign agents strike, or are caught",
+      "megaproject": "A megaproject is started, nearly done or finished"
     },
     "simulatedGroundBattlesHint": "On: invasions are decided at once by troop numbers. Off: when you invade, or a rival invades one of your colonies, the game pauses and you command the battle on the planet’s surface in 2D: tanks against militia."
   },
@@ -826,7 +849,8 @@
     "trade": "Our trade agreement",
     "tradeCancelled": "We cancelled our trade agreement",
     "gifts": "Our gifts",
-    "espionage": "They caught us spying"
+    "espionage": "They caught us spying",
+    "megaproject": "They fear our megaprojects"
   },
   "temperament": {
     "aggressive": "Aggressive",
@@ -975,7 +999,7 @@
     },
     "missionHint": {
       "stealResearch": "A head start on a technology they have and we lack.",
-      "sabotage": "Destroys a building on a colony, or sets back the ship being built there.",
+      "sabotage": "On a colony: destroys a building, or sets back the ship or megaproject being built there.",
       "inciteUnrest": "Lowers a colony’s morale for {{days}} days."
     },
     "missionCost": "{{strength}} strength and {{credits}} credits",
@@ -983,5 +1007,32 @@
     "chooseColony": "Which colony?",
     "noColonies": "We see none of their colonies now.",
     "confirm": "Click again to confirm"
+  },
+  "megaproject": {
+    "aegis": "Aegis",
+    "deepSpaceArray": "Deep-Space Array",
+    "lightspeed": "Lightspeed Travel"
+  },
+  "megaprojectEffect": {
+    "aegis": "All your colonies have {{value}}× defense.",
+    "deepSpaceArray": "You see the whole galaxy and every fleet in it.",
+    "lightspeed": "Your fleets travel {{value}}× as fast."
+  },
+  "megaprojects": {
+    "title": "Megaprojects",
+    "hint": "Each is worked on at one planet, seen by every empire. Whoever holds that planet holds the project.",
+    "start": "Start…",
+    "choosePlanet": "At which planet? Every empire will see it.",
+    "noPlanet": "It needs a colony with a Research Lab that isn’t besieged.",
+    "confirm": "Click again to start",
+    "points": "{{points}} research",
+    "percent": "{{value}}%",
+    "done": "Finished",
+    "paused": "paused",
+    "heldBy": "Held by {{empire}} on {{planet}}",
+    "workedOnBy": "{{empire}}, on {{planet}}",
+    "workOnTechs": "Turn labs to technologies",
+    "workOnSite": "Turn labs to the megaproject",
+    "techWaits": "after that: {{tech}}"
   }
 }

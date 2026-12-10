@@ -3,7 +3,7 @@
 // the computer steers everyone else, and the final hull of each ship goes back to the game
 // as a 'resolveBattle' command. For speed it updates its own objects in place.
 import { damageAgainst, SHIPS } from '../game/data/ships'
-import { maxHull, shipAttack, shipSpeed } from '../game/economy/modifiers'
+import { battleSpeed, maxHull, shipAttack } from '../game/economy/modifiers'
 import { atWar, pairKey } from '../game/diplomacy/relations'
 import { fleetsAt } from '../game/state'
 import type { EmpireId, GameState, ShipId, ShipType, SystemId } from '../game/types'
@@ -119,7 +119,7 @@ export function createBattle(state: GameState, systemId: SystemId): TacticalBatt
         maxHull: maxHull(ship.type, empire),
         damage: shipAttack(ship.type, empire) * DAMAGE_PER_SHOT,
         range: RANGE[ship.type] ?? 0,
-        speed: shipSpeed(ship.type, empire) * SPEED_SCALE,
+        speed: battleSpeed(ship.type, empire) * SPEED_SCALE,
         cooldown: FIRE_INTERVAL * (0.3 + 0.7 * (i % 3) / 3),
         order: null,
       })
