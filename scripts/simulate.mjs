@@ -45,6 +45,9 @@ async function main() {
   if (values.ref === '') throw new Error('--ref needs a commit.')
   const games = positiveInt('games', values.games)
   const days = positiveInt('days', values.days)
+  if (values.json !== undefined && !existsSync(dirname(resolve(values.json)))) {
+    throw new Error(`--json: the folder of "${values.json}" doesn't exist.`)
+  }
   const code = await bundleGame(values.ref)
   // Workers import it from a file: from a data: URL, every line of a stack trace would hold the whole bundle.
   const bundleDir = mkdtempSync(join(tmpdir(), 'sovereign-simulate-'))
