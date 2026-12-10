@@ -8,6 +8,7 @@ import {
   answerProposal,
   cancelTrade,
   declareWar,
+  diplomaticTarget,
   giveCredits,
   proposePeace,
   proposeTrade,
@@ -18,6 +19,7 @@ import {
   validateProposePeace,
   validateProposeTrade,
 } from './diplomacy/diplomacy'
+import { fundNetwork } from './espionage/espionage'
 import { acceptOffer, declineOffer, offerCost } from './events/merchants'
 import { atWar } from './diplomacy/relations'
 import { modifiersOf } from './economy/modifiers'
@@ -279,6 +281,8 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       return validateCancelTrade(state, cmd.empireId, cmd.target)
     case 'giveCredits':
       return validateGiveCredits(state, cmd.empireId, cmd.target, cmd.credits)
+    case 'fundNetwork':
+      return diplomaticTarget(state, cmd.empireId, cmd.target)
   }
 }
 
@@ -414,6 +418,8 @@ function apply(state: GameState, cmd: Command): GameState {
       return cancelTrade(state, cmd.empireId, cmd.target)
     case 'giveCredits':
       return giveCredits(state, cmd.empireId, cmd.target, cmd.credits)
+    case 'fundNetwork':
+      return fundNetwork(state, cmd.empireId, cmd.target, cmd.funding)
   }
 }
 

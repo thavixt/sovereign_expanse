@@ -9,6 +9,7 @@ import { relationOf } from '../game/diplomacy/relations'
 import type { EmpireId } from '../game/types'
 import { cssColor, empireName, formatRate } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
+import IntelSection from './IntelSection'
 
 /**
  * Relations with every empire the player has met: war, peace or truce, since when, its
@@ -102,6 +103,7 @@ export default function DiplomacyPanel() {
                       </ul>
                     </details>
                     {relation.trade && <p className="mt-2 text-xs text-amber-200">{t('diplomacy.trading', { value: formatRate(tradeIncome) })}</p>}
+                    <IntelSection game={game} target={id} />
                     {offers.map((offer) => (
                       <div key={offer.id} className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-700/60 bg-emerald-500/10 px-3 py-2 text-sm">
                         <span className="flex-1">{t(offer.kind === 'peace' ? 'diplomacy.offersPeace' : 'diplomacy.offersTrade', { count: days(offer.expiresAt - game.tick) })}</span>

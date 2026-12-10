@@ -20,7 +20,16 @@ since it needs first contact and attitudes. With diplomacy off, there's no espio
 **The AI doesn't cheat:** it plays by the same rules, through the same commands, and learns
 only what its networks let it see.
 
-## Stage 1: Networks and intel
+## Stage 1: Networks and intel (built)
+
+Built as planned, with these differences:
+- `SpyNetwork` also keeps `reached`, the highest intel level so far, so each is announced once.
+- `dailyEspionage` removes the networks of eliminated empires, instead of `victory.ts`.
+- The AI goes on funding a network down to a quarter of the credits it starts one with, or its
+  funding would flicker on and off.
+
+In 16 AI games of 1,500 days, captures rose from 0.95 to 1.20 per 100 days, and wars stayed the
+same (0.58 and 0.57).
 
 You pay for a network each day, it grows, and a stronger one tells you more.
 
@@ -246,7 +255,6 @@ credits spent.
 | `commands.ts` | 1, 2 | The new commands |
 | `step.ts`, `galaxy/visibility.ts` | 1 | Daily update, sight |
 | `economy/economy.ts` | 1, 2 | The cost, bankruptcy; the morale factor |
-| `victory.ts` | 1 | Removing networks on elimination |
 | `diplomacy/attitude.ts` | 2 | The `espionage` factor |
 | `state.ts`, `combat/`, `events/unrest.ts` | 2 | Clearing agitators when a colony changes hands |
 | `settings.ts` | 2 | Auto-pause option |

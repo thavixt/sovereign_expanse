@@ -89,6 +89,7 @@ function withPirates(state: GameState, systemId: SystemId): GameState {
     atomicBombs: 0,
     eliminatedAt: null,
     knowledge: {},
+    networks: {},
   }
   return { ...state, empires: { ...state.empires, [PIRATE_ID]: pirates } }
 }

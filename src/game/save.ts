@@ -2,6 +2,7 @@
 // src/persistence.ts. Loading validates the structure and every id reference, so a damaged
 // or outdated save is ignored rather than crashing the game later.
 import { TEMPERAMENTS } from './data/diplomacy'
+import { INTEL_LEVELS, SPY_FUNDINGS } from './data/espionage'
 import { MAX_RIVALS_BY_SIZE, MIN_RIVALS } from './data/empires'
 import { PLANET_SIZE_SIDE } from './data/planets'
 import {
@@ -22,7 +23,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 19 // 19: trade agreements and gifts (Relation.trade, tradeCancelled, gifts; trade proposals); 18: 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 20 // 20: espionage (Empire.networks); 19: trade agreements and gifts (Relation.trade, tradeCancelled, gifts; trade proposals); 18: 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -138,7 +139,20 @@ function isGameState(s: unknown): s is GameState {
     isCount(e.atomicBombs) &&
     (e.eliminatedAt === null || isCount(e.eliminatedAt)) &&
     isObject(e.knowledge) &&
-    Object.entries(e.knowledge).every(([id, k]) => isSystemId(id) && (k === 'explored' || k === 'visible'))
+    Object.entries(e.knowledge).every(([id, k]) => isSystemId(id) && (k === 'explored' || k === 'visible')) &&
+    isObject(e.networks) &&
+    Object.entries(e.networks).every(
+      ([id, n]) =>
+        isEmpireId(id) &&
+        id !== e.id &&
+        isObject(n) &&
+        isOneOf(SPY_FUNDINGS)(n.funding) &&
+        isNumber(n.strength) &&
+        n.strength >= 0 &&
+        n.strength <= 100 &&
+        isCount(n.reached) &&
+        n.reached <= INTEL_LEVELS.length,
+    )
 
   const validFleet = (f: Obj) =>
     isEmpireId(f.owner) &&

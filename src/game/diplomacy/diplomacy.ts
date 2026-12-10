@@ -39,7 +39,7 @@ export const metEmpires = (state: GameState, empireId: EmpireId): EmpireId[] =>
   state.empireOrder.filter((id) => id !== empireId && relationOf(state, empireId, id))
 
 /** Checks shared by the diplomatic commands: diplomacy on, a living empire it has met. */
-function diplomaticTarget(state: GameState, empireId: EmpireId, target: EmpireId): GameMessage | null {
+export function diplomaticTarget(state: GameState, empireId: EmpireId, target: EmpireId): GameMessage | null {
   if (!diplomacyOn(state)) return err('noDiplomacy')
   const other = state.empires[target]
   if (!other || target === empireId || other.pirate) return err('notFound')

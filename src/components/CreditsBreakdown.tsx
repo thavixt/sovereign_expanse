@@ -10,7 +10,7 @@ import Resource from './ui/Resource'
 
 /**
  * The credits in the top bar. A click or tap opens where the day's credits come from and go
- * to (tax, buildings, upkeep, administration): a popover rather than a tooltip, which
+ * to (tax, buildings, upkeep, administration, spies): a popover rather than a tooltip, which
  * touch screens don't have.
  */
 export default function CreditsBreakdown() {
@@ -20,7 +20,7 @@ export default function CreditsBreakdown() {
   // Numbers only, so the bar re-renders when they change, not on every tick.
   const r = useGameStore(
     useShallow((s) => {
-      if (!s.game) return { net: 0, tax: 0, buildings: 0, trade: 0, buildingUpkeep: 0, shipUpkeep: 0, administration: 0 }
+      if (!s.game) return { net: 0, tax: 0, buildings: 0, trade: 0, buildingUpkeep: 0, shipUpkeep: 0, administration: 0, espionage: 0 }
       const report = empireReport(s.game, s.game.playerId)
       return {
         net: report.credits,
@@ -30,6 +30,7 @@ export default function CreditsBreakdown() {
         buildingUpkeep: report.buildingUpkeep,
         shipUpkeep: report.shipUpkeep,
         administration: report.administration,
+        espionage: report.espionage,
       }
     }),
   )
@@ -40,6 +41,7 @@ export default function CreditsBreakdown() {
     [t('credits.buildingUpkeep'), -r.buildingUpkeep],
     [t('credits.shipUpkeep'), -r.shipUpkeep],
     [t('credits.administration'), -r.administration],
+    ...(r.espionage > 0 ? [[t('credits.espionage'), -r.espionage] as [string, number]] : []),
   ]
 
   return (

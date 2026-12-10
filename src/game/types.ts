@@ -1,6 +1,8 @@
 // The game's data model. Plain data only: everything here must survive JSON round-trips,
 // because the whole GameState is the save file.
 
+import type { SpyFunding } from './data/espionage'
+
 declare const brand: unique symbol
 type Brand<T, B extends string> = T & { readonly [brand]: B }
 
@@ -232,6 +234,17 @@ export interface Empire {
   /** Tick it lost its last colony (it is out of the game), or null. */
   eliminatedAt: number | null
   knowledge: Record<SystemId, Knowledge>
+  /** Its spy networks, by the empire they spy on (see espionage/). */
+  networks: Partial<Record<EmpireId, SpyNetwork>>
+}
+
+/** A spy network on another empire. */
+export interface SpyNetwork {
+  funding: SpyFunding
+  /** 0–100: what it reveals (intelLevel) and can do. */
+  strength: number
+  /** The highest intel level it has reached (each is announced once). */
+  reached: number
 }
 
 export interface GameOptions {
@@ -532,6 +545,8 @@ export type Command =
   | { type: 'cancelTrade'; empireId: EmpireId; target: EmpireId }
   /** Gives credits to an empire it has met. */
   | { type: 'giveCredits'; empireId: EmpireId; target: EmpireId; credits: number }
+  /** Sets the daily spending on a spy network on an empire it has met. */
+  | { type: 'fundNetwork'; empireId: EmpireId; target: EmpireId; funding: SpyFunding }
   /** The player's answer to a computer rival's offer. */
   | { type: 'answerProposal'; empireId: EmpireId; proposalId: number; accept: boolean }
 

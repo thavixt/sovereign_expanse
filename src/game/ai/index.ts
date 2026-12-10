@@ -7,11 +7,12 @@ import type { Empire, EmpireId, GameState } from '../types'
 import { contextFor } from './context'
 import { planConstruction, planOffers, planResearch, planRush, planShipyards } from './economy'
 import { planDiplomacy } from './diplomacy'
+import { planEspionage } from './espionage'
 import { planColonyShips, planMilitary, planScouts } from './fleets'
 import { observe } from './memory'
 import { offerOf } from '../events/merchants'
 
-const PLANS = [planResearch, planConstruction, planShipyards, planRush, planScouts, planColonyShips, planDiplomacy, planMilitary]
+const PLANS = [planResearch, planConstruction, planShipyards, planRush, planScouts, planColonyShips, planEspionage, planDiplomacy, planMilitary]
 
 /** One AI empire's decisions, in order (each sees the result of the previous one). */
 export function aiTurn(state: GameState, empireId: EmpireId, groundEmpire: EmpireId | null = null): GameState {

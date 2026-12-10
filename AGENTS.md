@@ -33,6 +33,8 @@ text from any published game.
 - **Playing it:** saving and continuing, options (auto-merge, autosave, auto-pause,
   sharp graphics, simulated or 2D battles), auto-pause, 2D fleet battles and 2D ground
   battles you command yourself, touch controls, and the screen kept on on tablets.
+- **Espionage** (part of diplomacy): spy networks that reveal other empires' finances, colonies and
+  fleets.
 - **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
   system panel, fleet panel, fleet list, planet view, research panel, diplomacy panel, event log, battle report, atomic
   bomb targeting, random event dialog, notices for rejected orders, options and the end
@@ -429,6 +431,31 @@ screen; absent means off, as in older saves and in rule tests, `OPTIONS` in
   system and fleet panels. Auto-pause: "A rival declares war on you" (`warDeclared`) and "A
   rival offers peace or trade" (`proposal`). How to play has a Diplomacy tab (`DiplomacyRules`).
 
+### Espionage
+
+Stage 1 of `docs/ESPIONAGE.md` (networks and intel). Part of diplomacy: none with it off. Rules in
+`espionage/`, numbers in `data/espionage.ts`.
+
+- **Networks** (`Empire.networks`, by the empire spied on: `funding`, `strength` 0–100, `reached`):
+  `fundNetwork` sets the funding (none, low or high) of a network on any living empire met. Low
+  costs `NETWORK_COST` (2 + 0.5 × the target's colonies) credits a day and grows 0.25 a day up to
+  50; high costs three times that and grows 0.5 a day up to 100. Over its maximum (or unpaid), a
+  network loses 0.5 a day; unpaid at 0 it is gone (`dailyEspionage`, after unrest and before the
+  day's sight; it also drops networks of, or on, eliminated empires). The cost is the
+  `espionage` line of `EmpireReport` and the credits breakdown.
+- **Bankruptcy:** an empire with negative credits at the daily update stops all its funding
+  first (`stopFunding`, `log.spiesUnpaid`), so no building is switched off to pay spies.
+- **Intel** (`intelLevel`, `INTEL_LEVELS`; each level logs `log.intelGained.<level>` once): from 15
+  strength the target's credits, alloys, techs and research (in the Diplomacy panel); from 40,
+  sight of the systems of its colonies; from 70, of its fleets too (both ends of the lane in
+  flight). Sight is added in `visibleSystems`, so the map, first contact and the AI's memory need
+  nothing more; `visibilityInputsChanged` compares intel levels.
+- **AI** (`planEspionage` in `ai/espionage.ts`, before its diplomacy): one network, on an empire it
+  is at war with, else the one it likes least; never a trade partner. It keeps its target while
+  that still fits. Low from 400 credits, high from 1,600 (`AI_SPY_CREDITS`), and on until a
+  quarter of that, as long as its income stays above `AI_MIN_INCOME`.
+- **UI:** `IntelSection` in each empire's card of the Diplomacy panel.
+
 ### Research
 
 - **Where:** `research.ts`, `modifiers.ts`, the tree and numbers in `data/techs.ts`.
@@ -513,8 +540,8 @@ A fifth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
 
 - **Timing:** `step` calls `runAi` at the end of each daily update. Every AI empire
   `observe`s every day; every `AI_TURN_DAYS` (5) days, each on its own day of the cycle,
-  it runs `aiTurn`. That makes seven decisions in order, each seeing the result of the one
-  before: research, construction, shipyards, rushing, scouts, colony ships, military. On
+  it runs `aiTurn`. That makes nine decisions in order, each seeing the result of the one
+  before: research, construction, shipyards, rushing, scouts, colony ships, espionage, diplomacy, military. On
   the days between, it only picks a new research project if it has none and rushes if
   rich. It acts only through `applyCommand`.
 - **No cheating:** what it knows of other empires is its memory (`GameState.ai`):
@@ -1079,7 +1106,10 @@ src/
       merchants.ts         // merchants' offers: createOffer, acceptOffer, expireOffers
       pirates.ts           // pirate raids: raidSystems, raidShips, spawnRaid, dailyPirates
       unrest.ts            // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
-    ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts, diplomacy.ts,
+    espionage/
+      networks.ts          // pure lookups: costs, intelLevel, growth (used by the economy and sight)
+      espionage.ts         // fundNetwork, stopFunding, dailyEspionage
+    ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts, diplomacy.ts, espionage.ts,
                            // economy.ts (research, buildings, ships, rushing), fleets.ts (scouts, colonists,
                            // military), strength.ts (combat strength estimates)
     __tests__/             // every domain's tests side by side, and helpers.ts
@@ -1092,7 +1122,7 @@ src/
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
                            // FleetList, Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, PatrolPickBanner, MerchantOfferCard, icons.ts, ui/, rules/ (How to play),
-                           // DiplomacyPanel, ProposalDialog, RelationBadge, research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
+                           // DiplomacyPanel (IntelSection: spies), ProposalDialog, RelationBadge, research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
                            // GroundBattleView)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
@@ -1123,8 +1153,9 @@ Commented out lines are reserved for later consideration, skip for now.
    (through `modifiersOf`); rivals get one each.
 2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires (in progress:
 `docs/DIPLOMACY.md`; all three stages are built; alliances and more are
-later ideas there).
+later ideas there). Espionage (`docs/ESPIONAGE.md`): stage 1 is built, stage 2 (missions and
+counter-intelligence) is next.
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
 3. **Ground combat with unit types** instead of one tank per transport.
-   <!-- 6. **Espionage and heroes/officers** who lead fleets and govern colonies. -->
+   <!-- 6. **Heroes/officers** who lead fleets and govern colonies. -->
    <!-- 7. **Phone layout.** -->

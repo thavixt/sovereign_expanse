@@ -6,6 +6,8 @@ import { ADMINISTRATION, AI_PRODUCTION, MIN_GROWTH, RUSH_COST_FACTOR, TAX_PER_PO
 import { HABITABILITY } from '../data/planets'
 import { BASE_MORALE, MORALE, MORALE_OUTPUT_PER_POINT } from '../data/morale'
 import { SHIPS } from '../data/ships'
+import { stopFunding } from '../espionage/espionage'
+import { espionageCost } from '../espionage/networks'
 import { countLimitedShip, shipLimitReached } from '../combat/superweapons'
 import { Rng } from '../rng'
 import { routeTo } from '../fleets/movement'
@@ -56,6 +58,8 @@ export interface EmpireReport {
   administration: number
   /** From trade agreements (diplomacy). */
   trade: number
+  /** Spent on spy networks. */
+  espionage: number
   /** Net daily change. */
   credits: number
   alloys: number
@@ -217,6 +221,7 @@ export function empireReport(state: GameState, empireId: EmpireId, idled: IdledB
     shipUpkeep: 0,
     administration: 0,
     trade: 0,
+    espionage: 0,
     credits: 0,
     alloys: 0,
     research: 0,
@@ -235,7 +240,9 @@ export function empireReport(state: GameState, empireId: EmpireId, idled: IdledB
   }
   report.administration = administrationCost(coloniesOf(state, empireId).length)
   report.trade = tradeIncome(state, empireId)
-  report.credits = report.tax + report.production.credits + report.trade - report.buildingUpkeep - report.shipUpkeep - report.administration
+  report.espionage = espionageCost(state, empireId)
+  report.credits =
+    report.tax + report.production.credits + report.trade - report.buildingUpkeep - report.shipUpkeep - report.administration - report.espionage
   report.alloys = report.production.alloys
   report.research = report.production.research
   return report
@@ -325,8 +332,9 @@ export function dailyEconomy(state: GameState): GameState {
   let s = state
   const rng = new Rng(state.rng)
   for (const empireId of state.empireOrder) {
+    const wasBroke = s.empires[empireId].credits < 0
+    if (wasBroke) s = stopFunding(s, empireId)
     const before = s.empires[empireId]
-    const wasBroke = before.credits < 0
     const idled = wasBroke ? idleForBankruptcy(s, empireId, rng) : new Map<PlanetId, Set<number>>()
     const report = empireReport(s, empireId, idled)
     const credits = before.credits + report.credits

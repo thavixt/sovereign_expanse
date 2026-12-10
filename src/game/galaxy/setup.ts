@@ -142,6 +142,7 @@ export function createGame(rawOptions: GameOptions): GameState {
       atomicBombs: 0,
       eliminatedAt: null,
       knowledge: {},
+      networks: {},
     }
     empireOrder.push(id)
 

@@ -1,6 +1,6 @@
 // step(state): advances the simulation by one tick (0.1 game day).
 // Movement runs every tick; battles, repairs, the economy and the computer rivals once a
-// day (every TICKS_PER_DAY-th tick: combat, economy, merchants leaving, random events, unrest, retaken colonies' orders, AI, pirates), combat first so a colony besieged today produces
+// day (every TICKS_PER_DAY-th tick: combat, economy, merchants leaving, random events, unrest, retaken colonies' orders, espionage, AI, pirates), combat first so a colony besieged today produces
 // nothing today. A finished game (state.outcome set) no longer changes.
 import { runAi } from './ai'
 import { restoreOrders } from './economy/colonyOrders'
@@ -9,6 +9,7 @@ import { TICKS_PER_DAY } from './data/time'
 import { dailyEconomy } from './economy/economy'
 import { dailyEvents } from './events/events'
 import { expireProposals } from './diplomacy/diplomacy'
+import { dailyEspionage } from './espionage/espionage'
 import { expireOffers } from './events/merchants'
 import { moveFleets } from './fleets/movement'
 import { patrolFleets } from './fleets/patrol'
@@ -44,7 +45,7 @@ export function step(
   if (s.tick % TICKS_PER_DAY === 0) {
     s = dailyCombat(s, tacticalEmpire)
     s = restoreOrders(dailyUnrest(dailyEvents(expireProposals(expireOffers(dailyEconomy(s))))))
-    s = checkVictory(updateVisibility(s))
+    s = checkVictory(updateVisibility(dailyEspionage(s)))
     s = dailyPirates(runAi(s, aiControls, groundEmpire))
   }
   // Most ticks only move fleets along their lanes, which changes nobody's sight.
