@@ -1082,7 +1082,7 @@ inline in logic.
   day's credits come from and go: `CreditsBreakdown`), alloys, research
   per day and the current project, speed controls (pause, 1×, 2×, 4×), Options, Main menu
   (and Results after the game ends). Keys (in `GameScreen`): Space pauses or resumes at the
-  last speed used, 0 / 1 / 2 / 4 set the speed, R opens or closes the research panel, T the diplomacy panel (with diplomacy on), L the
+  last speed used, 0 pauses and 1 / 2 / 3 set the speed (1×, 2×, 4×), R opens or closes the research panel, T the diplomacy panel (with diplomacy on), L the
   fleet list, F
   sends the selected fleet to the system under the mouse pointer (or else the open system
   panel's; `sendSelectedFleet`, fed by the map's `onHover`), P opens or closes the planet of
