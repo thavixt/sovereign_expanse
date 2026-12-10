@@ -4,7 +4,7 @@
 import { LANCES } from '../data/megaprojects'
 import { atWar, noteCapture } from '../diplomacy/relations'
 import { modifiersOf, shipAttack } from '../economy/modifiers'
-import { fleetAttack, hostileArmedFleetAt, isBesieged, isDocked, logEvent, rememberOrders, withFleet, withPlanet } from '../state'
+import { fleetAttack, hostileArmedFleetAt, isBesieged, isDocked, logEvent, noteLostColony, rememberOrders, withFleet, withPlanet } from '../state'
 import type { Colony, EmpireId, Fleet, GameMessage, GameState, Planet, PlanetId } from '../types'
 
 const err = (key: string): GameMessage => ({ key: `error.${key}` })
@@ -64,7 +64,7 @@ export function captureColony(state: GameState, planet: Planet, taker: EmpireId,
     unrest: 0,
     agitatedUntil: null,
   }
-  return noteCapture(withPlanet(rememberOrders(state, planet), { ...planet, colony }), taker, planet.colony!.owner)
+  return noteCapture(withPlanet(noteLostColony(rememberOrders(state, planet), planet, taker), { ...planet, colony }), taker, planet.colony!.owner)
 }
 
 /**

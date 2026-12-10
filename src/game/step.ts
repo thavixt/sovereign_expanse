@@ -1,6 +1,6 @@
 // step(state): advances the simulation by one tick (0.1 game day).
 // Movement runs every tick; battles, repairs, the economy and the computer rivals once a
-// day (every TICKS_PER_DAY-th tick: combat, economy, merchants leaving, random events, unrest, retaken colonies' orders, espionage, AI, pirates), combat first so a colony besieged today produces
+// day (every TICKS_PER_DAY-th tick: combat, economy, merchants leaving, random events, unrest, retaken colonies' orders, espionage, AI, pirates, defending fleets), combat first so a colony besieged today produces
 // nothing today. A finished game (state.outcome set) no longer changes.
 import { runAi } from './ai'
 import { restoreOrders } from './economy/colonyOrders'
@@ -13,6 +13,7 @@ import { dailyEspionage } from './espionage/espionage'
 import { expireOffers } from './events/merchants'
 import { syncMegaprojects } from './megaprojects/megaprojects'
 import { moveFleets } from './fleets/movement'
+import { dailyGuards } from './fleets/guard'
 import { patrolFleets } from './fleets/patrol'
 import { dailyPirates } from './events/pirates'
 import { dailyUnrest } from './events/unrest'
@@ -48,7 +49,7 @@ export function step(
     s = restoreOrders(dailyUnrest(dailyEvents(expireProposals(expireOffers(dailyEconomy(s))))))
     // (The AI's commands keep megaprojects in line themselves.)
     s = checkVictory(updateVisibility(syncMegaprojects(state, dailyEspionage(s))))
-    s = dailyPirates(runAi(s, aiControls, groundEmpire))
+    s = dailyGuards(dailyPirates(runAi(s, aiControls, groundEmpire)), groundEmpire)
   }
   // Most ticks only move fleets along their lanes, which changes nobody's sight.
   return checkVictory(visibilityInputsChanged(state, s) ? updateVisibility(s) : s)

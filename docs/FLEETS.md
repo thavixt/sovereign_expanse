@@ -56,7 +56,12 @@ an ordinary selection.
 **Tests:** adding and taking out, only your own, orders to all, fleets merging or being
 destroyed while selected.
 
-## Step 3: Defend an area
+## Step 3: Defend an area (built)
+
+Built as planned. Two things to know:
+- The Defend buttons turn **Retake lost colonies** on; switch it off in the fleet panel.
+- Colonies lost before `lostColonies` existed (in older saves) aren't remembered, so they aren't
+  retaken.
 
 A standing order: the fleet guards its **post** and everything within 3 lanes of it, and comes
 back when there's nothing to do.
@@ -107,7 +112,7 @@ peace, 2D battles waiting, saves.
 | `ai/economy.ts`, `ai/index.ts` | 1 | Disbanding when broke |
 | `store/gameStore.ts`, `render/`, `GalaxyCanvas.tsx` | 2 | Selecting and ordering several fleets |
 | `FleetPanel.tsx`, `FleetList.tsx`, `SystemPanel.tsx`, `FleetGroupPanel.tsx` (new) | 1–3 | UI |
-| `fleets/guard.ts` (new), `step.ts`, `state.ts`, `save.ts` | 3 | The standing order |
+| `fleets/guard.ts`, `data/guard.ts` (new), `step.ts`, `state.ts`, `save.ts` | 3 | The standing order |
 | `AGENTS.md`, How to play | 1–3 | The rules |
 
 ## Later ideas (not in this plan)

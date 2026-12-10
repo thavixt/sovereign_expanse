@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { COLONY_START_POPULATION } from '../../game/data/economy'
 import { SENSOR_RANGE } from '../../game/data/empires'
 import { damageBonuses, SHIPS } from '../../game/data/ships'
+import { GUARD_RANGE, GUARD_REPAIR, GUARD_RETREAT_RATIO } from '../../game/data/guard'
 import { SHIP_TYPES } from '../../game/types'
 import { SHIP_ICON } from '../icons'
 import Cost from '../ui/Cost'
@@ -20,6 +21,9 @@ export default function FleetRules() {
       </RulesSection>
       <RulesSection title={t('rules.fleets.moveTitle')}>
         <p>{t('rules.fleets.move')}</p>
+      </RulesSection>
+      <RulesSection title={t('rules.fleets.guardTitle')}>
+        <p>{t('rules.fleets.guard', { range: GUARD_RANGE, retreat: GUARD_RETREAT_RATIO, repair: GUARD_REPAIR.below * 100 })}</p>
       </RulesSection>
       <RulesSection title={t('rules.fleets.coloniseTitle')}>
         <p>{t('rules.fleets.colonise', { population: COLONY_START_POPULATION })}</p>

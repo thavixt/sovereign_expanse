@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { SHIP_TYPES, type Command, type SystemId } from '../game/types'
-import { isDocked } from '../game/state'
+import { GUARD_RANGE } from '../game/data/guard'
+import { fleetAttack, isDocked } from '../game/state'
 import { fleetLabel } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
 import { ownSelected } from '../store/selection'
@@ -20,6 +21,8 @@ export default function FleetGroupPanel() {
   const ships = fleets.flatMap((f) => f.ships)
   const counts = SHIP_TYPES.map((type) => ({ type, count: ships.filter((s) => s.type === type).length })).filter((c) => c.count > 0)
   const moving = fleets.filter((f) => !isDocked(f))
+  const guards = fleets.filter((f) => f.guard)
+  const armed = fleets.filter((f) => fleetAttack(f) > 0 && !f.guard)
 
   // Those stopped in the same system join the first of them.
   const bySystem = new Map<SystemId, typeof fleets>()
@@ -80,6 +83,21 @@ export default function FleetGroupPanel() {
           {moving.length > 0 && (
             <button type="button" className={action} onClick={() => issueAll(moving.map((f) => ({ type: 'stopFleet', empireId, fleetId: f.id })))}>
               {t('fleet.stop')}
+            </button>
+          )}
+          {armed.length > 0 && (
+            <button
+              type="button"
+              className={`${action} border-amber-600/70 text-amber-200 hover:border-amber-400`}
+              title={t('fleetGroup.guardHint', { range: GUARD_RANGE })}
+              onClick={() => issueAll(armed.map((f) => ({ type: 'setGuard', empireId, fleetId: f.id, guard: { post: f.path.at(-1) ?? f.systemId, retake: true } })))}
+            >
+              {t('fleet.guard')}
+            </button>
+          )}
+          {guards.length > 0 && (
+            <button type="button" className={action} onClick={() => issueAll(guards.map((f) => ({ type: 'setGuard', empireId, fleetId: f.id, guard: null })))}>
+              {t('fleet.stopGuard')}
             </button>
           )}
           {merges.length > 0 && (

@@ -239,6 +239,20 @@ what they can spend.
   arrivals). The fleet panel's "Patrol…" starts picking on the map (`patrolPick` in the
   store, `PatrolPickBanner`; Esc cancels): a click picks the first system, a second the
   other; the map rings the ends in amber (`drawPatrol`). The AI doesn't patrol.
+- **Defending an area** (`guard.ts`, numbers in `data/guard.ts`; `setGuard`): `Fleet.guard` (optional,
+  like `patrol`) holds its post and whether it retakes lost colonies. Daily after the AI
+  (`dailyGuards`), the fleet goes where the first of these says (`goalOf`): an armed enemy where it
+  is stopped: stay and fight, or fall back to its nearest safe colony from one over 2× as strong;
+  hull below 50%: the nearest safe Shipyard, until 95%; an enemy fleet in sight within
+  `GUARD_RANGE` (3) lanes of its post that it is at least as strong as (those at its own colonies
+  first, never at enemy colonies); with `retake`, a lost colony there that it can take (troops
+  enough, or the Orbital Lances), which it then invades or bombards (`takeColony`); its post (or
+  a safe colony while an enemy too strong holds it). It knows only what its empire sees and is
+  moved directly (a move order would end it). Move, stop, patrol and bombard orders end it. Such
+  fleets take no part in automatic merges. The AI doesn't use it. `GameState.lostColonies`
+  (optional; `noteLostColony`, on capture and secession) keeps, by planet and loser, who took it,
+  until the loser has it back. The fleet and group panels' Defend area button sets it, with
+  retaking on; the map rings the selected fleet's post in amber.
 - **Enemy arrivals:** when a fleet stops in a system, every other empire with a colony there
   gets `log.enemyFleetArrived` (`moveFleets`; fleets passing through don't count).
 - **Interception** (`moveFleets`): a fleet that reaches a system it would pass through is
@@ -1197,6 +1211,7 @@ src/
       colonyOrders.ts      // restoreOrders: a retaken colony's old shipyard orders, given again
     fleets/
       movement.ts          // fleet movement, pathfinding (A*), interception, enemy arrival log entries
+      guard.ts             // defending an area: dailyGuards, lostColonies
       patrol.ts            // patrols: startPatrol, patrolFleets (stopped patrolling fleets set off again)
       autoMerge.ts         // arrivalMerges / newShipMerges: merge orders for the player's fleets
       autoInvade.ts        // autoInvasions: invade orders for the player's fleets (an option)

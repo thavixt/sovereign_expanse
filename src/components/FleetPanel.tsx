@@ -5,10 +5,12 @@ import { maxHull } from '../game/economy/modifiers'
 import { fleetSpeed } from '../game/fleets/movement'
 import { bombardBlocker, bombardersOf, daysToSurrender } from '../game/combat/bombard'
 import { defendingTroops, invasionTroops } from '../game/combat/combat'
-import { fleetsAt, isBesieged, isDocked } from '../game/state'
+import { fleetAttack, fleetsAt, isBesieged, isDocked } from '../game/state'
 import { SHIP_TYPES, type FleetId, type PlanetId, type ShipCounts, type ShipType } from '../game/types'
 import { knowledgeOf } from '../game/galaxy/visibility'
 import { cssColor, empireName, fleetLabel, planetName } from '../i18n/message'
+import Toggle from './ui/Toggle'
+import { GUARD_RANGE } from '../game/data/guard'
 import RelationBadge from './RelationBadge'
 import { useGameStore } from '../store/gameStore'
 import { SHIP_ICON } from './icons'
@@ -37,6 +39,7 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
     revealMap || knowledgeOf(game.empires[game.playerId], id) !== 'unknown' ? game.systems[id].name : t('fleet.uncharted')
   const destination = fleet.path[fleet.path.length - 1]
   const speed = fleetSpeed(fleet, owner)
+  const { guard } = fleet
   const etaDays = docked ? 0 : Math.ceil((fleet.path.length - fleet.progress) / speed)
 
   // Ships grouped by type, in the usual type order.
@@ -95,6 +98,7 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
             {' · '}
             {t('fleet.speed', { speed })}
           </p>
+          {mine && fleet.guard && <p className="text-xs text-amber-300">{t('fleet.guarding', { system: systemName(fleet.guard.post) })}</p>}
           {mine && fleet.patrol && (
             <p className="text-xs text-amber-300">
               {t('fleet.patrolling', { a: systemName(fleet.patrol.systems[0]), b: systemName(fleet.patrol.systems[1]) })}
@@ -149,6 +153,16 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
         {mine && (
           <>
             <p className="text-xs text-slate-400">{t('fleet.moveHint')}</p>
+            {guard && (
+              <div className="flex items-center justify-between gap-3 rounded-md bg-slate-950/40 px-2 py-1.5 text-sm">
+                <span title={t('fleet.retakeHint')}>{t('fleet.retake')}</span>
+                <Toggle
+                  checked={guard.retake}
+                  onChange={(retake) => issue({ type: 'setGuard', empireId, fleetId, guard: { ...guard, retake } })}
+                  label={t('fleet.retake')}
+                />
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               {!docked && (
                 <button type="button" className={action} onClick={() => issue({ type: 'stopFleet', empireId, fleetId })}>
@@ -167,6 +181,22 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
                 <button type="button" className={action} onClick={() => issue({ type: 'setPatrol', empireId, fleetId, systems: null })}>
                   {t('fleet.stopPatrol')}
                 </button>
+              )}
+              {guard ? (
+                <button type="button" className={action} onClick={() => issue({ type: 'setGuard', empireId, fleetId, guard: null })}>
+                  {t('fleet.stopGuard')}
+                </button>
+              ) : (
+                fleetAttack(fleet) > 0 && (
+                  <button
+                    type="button"
+                    className={`${action} border-amber-600/70 text-amber-200 hover:border-amber-400`}
+                    title={t('fleet.guardHint', { range: GUARD_RANGE })}
+                    onClick={() => issue({ type: 'setGuard', empireId, fleetId, guard: { post: destination ?? fleet.systemId, retake: true } })}
+                  >
+                    {t('fleet.guard')}
+                  </button>
+                )
               )}
               {others.map((other) => (
                 <button

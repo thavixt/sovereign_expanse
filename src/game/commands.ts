@@ -34,7 +34,7 @@ import { SHIPS } from './data/ships'
 import { routeTo } from './fleets/movement'
 import { startPatrol } from './fleets/patrol'
 import { countLimitedShip, dropAtomicBomb, firePlanetLaser, shipLimitReached } from './combat/superweapons'
-import { addFleet, fleetsAt, hostileArmedFleetAt, isBesieged, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
+import { addFleet, fleetAttack, fleetsAt, hostileArmedFleetAt, isBesieged, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from './state'
 import type { Colony, Command, Empire, Fleet, GameMessage, GameState, Planet, ShipId } from './types'
 import { checkVictory } from './victory'
 import { updateVisibility } from './galaxy/visibility'
@@ -157,6 +157,14 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!state.systems[a] || !state.systems[b]) return err('notFound')
       if (a === b) return err('patrolSameSystem')
       return startPatrol(state, fleet, cmd.systems) ? null : err('noRoute')
+    }
+    case 'setGuard': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      if (!cmd.guard) return fleet.guard ? null : err('notDefending')
+      if (!state.systems[cmd.guard.post]) return err('notFound')
+      if (!empire.knowledge[cmd.guard.post]) return err('systemUnknown')
+      return fleetAttack(fleet) > 0 ? null : err('noWarships')
     }
     case 'colonise': {
       const fleet = ownFleet(state, cmd)
@@ -365,18 +373,22 @@ function apply(state: GameState, cmd: Command): GameState {
     }
     case 'moveFleet': {
       const fleet = state.fleets[cmd.fleetId]
-      // A new destination ends any patrol or bombardment.
-      return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)!, patrol: null, bombarding: null })
+      // A new destination ends any standing order or bombardment.
+      return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)!, patrol: null, guard: null, bombarding: null })
     }
     case 'stopFleet': {
-      // Finish the current lane, then stop (ending any patrol).
-      const fleet = { ...state.fleets[cmd.fleetId], patrol: null }
+      // Finish the current lane, then stop (ending any standing order).
+      const fleet = { ...state.fleets[cmd.fleetId], patrol: null, guard: null }
       return withFleet(state, fleet.progress > 0 ? { ...fleet, path: [fleet.path[0]] } : { ...fleet, path: [] })
     }
     case 'setPatrol': {
       const fleet = state.fleets[cmd.fleetId]
       // Ending a patrol: the fleet goes on to where it was heading and stops there.
-      return withFleet(state, cmd.systems ? { ...startPatrol(state, fleet, cmd.systems)!, bombarding: null } : { ...fleet, patrol: null })
+      return withFleet(state, cmd.systems ? { ...startPatrol(state, fleet, cmd.systems)!, guard: null, bombarding: null } : { ...fleet, patrol: null })
+    }
+    case 'setGuard': {
+      const fleet = state.fleets[cmd.fleetId]
+      return withFleet(state, { ...fleet, guard: cmd.guard, ...(cmd.guard ? { patrol: null } : {}) })
     }
     case 'colonise': {
       const fleet = state.fleets[cmd.fleetId]
@@ -403,7 +415,8 @@ function apply(state: GameState, cmd: Command): GameState {
     case 'resolveInvasion':
       return resolveInvasion(state, cmd.planetId, cmd.troopsLeft, cmd.defendersLeft)
     case 'bombard':
-      return orderBombard(state, state.fleets[cmd.fleetId], cmd.planetId)
+      // Given by hand, it is an order like any other: it ends defending an area.
+      return orderBombard(state, { ...state.fleets[cmd.fleetId], guard: null }, cmd.planetId)
     case 'firePlanetLaser':
       return firePlanetLaser(state, cmd.fleetId, cmd.planetId)
     case 'dropAtomicBomb':

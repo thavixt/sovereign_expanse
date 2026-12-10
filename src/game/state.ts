@@ -44,6 +44,13 @@ export function rememberOrders(state: GameState, planet: Planet): GameState {
   return { ...state, rememberedOrders }
 }
 
+/** Remembers that a planet's owner is losing its colony to `taker`, who in turn has it back if it was theirs before. */
+export function noteLostColony(state: GameState, planet: Planet, taker: EmpireId): GameState {
+  const losers: Partial<Record<EmpireId, EmpireId>> = { ...state.lostColonies?.[planet.id], [planet.colony!.owner]: taker }
+  delete losers[taker]
+  return { ...state, lostColonies: { ...state.lostColonies, [planet.id]: losers } }
+}
+
 export function withPlanet(state: GameState, planet: Planet): GameState {
   return { ...state, planets: { ...state.planets, [planet.id]: planet } }
 }

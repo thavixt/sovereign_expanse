@@ -197,8 +197,16 @@ export interface Fleet {
   progress: number
   /** Standing order to sail back and forth between two systems (see patrol.ts); absent or null: none. */
   patrol?: Patrol | null
+  /** Standing order to defend an area on its own (see guard.ts); absent or null: none. */
+  guard?: Guard | null
   /** The colony it bombards (Orbital Lances, see bombard.ts); absent or null: none. */
   bombarding?: PlanetId | null
+}
+
+/** Defending an area: the system at its centre, and whether to retake lost colonies there. */
+export interface Guard {
+  post: SystemId
+  retake: boolean
 }
 
 /** A patrol: the two systems a fleet sails between, and the one it is heading for now (0 or 1). */
@@ -426,6 +434,8 @@ export interface GameState {
   megaprojects: Megaproject[]
   /** Megaprojects whose machine was destroyed: they can't be built again. */
   lostMegaprojects: MegaprojectId[]
+  /** Colonies empires have lost and not got back: by planet and loser, who took it (or who it joined). */
+  lostColonies?: Record<PlanetId, Partial<Record<EmpireId, EmpireId>>>
 }
 
 /** A megaproject being worked on at a planet (a site), or finished (a machine). */
@@ -553,6 +563,8 @@ export type Command =
   | { type: 'stopFleet'; empireId: EmpireId; fleetId: FleetId }
   /** Sends a fleet back and forth between two systems until given another order (null: ends the patrol where it is). */
   | { type: 'setPatrol'; empireId: EmpireId; fleetId: FleetId; systems: [SystemId, SystemId] | null }
+  /** The fleet defends an area on its own until given another order (null: no longer). */
+  | { type: 'setGuard'; empireId: EmpireId; fleetId: FleetId; guard: Guard | null }
   | { type: 'colonise'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
   /** `tactical`: fought on the ground in 2D (it waits in `pendingInvasions`) instead of at once. */
   | { type: 'invade'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId; tactical?: boolean }

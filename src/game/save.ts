@@ -182,6 +182,7 @@ function isGameState(s: unknown): s is GameState {
         f.patrol.systems.length === 2 &&
         (f.patrol.heading === 0 || f.patrol.heading === 1))) &&
     // Optional too.
+    (f.guard === undefined || f.guard === null || (isObject(f.guard) && isSystemId(f.guard.post) && typeof f.guard.retake === 'boolean')) &&
     (f.bombarding === undefined || f.bombarding === null || isPlanetId(f.bombarding))
 
   const isShipCounts = (v: unknown) => isObject(v) && Object.entries(v).every(([type, n]) => SHIP_TYPES.includes(type as never) && isCount(n))
@@ -318,6 +319,11 @@ function isGameState(s: unknown): s is GameState {
         isNumber(m.paid.alloys),
     ) &&
     isArrayOf(s.lostMegaprojects, isOneOf(MEGAPROJECT_IDS)) &&
+    (s.lostColonies === undefined ||
+      (isObject(s.lostColonies) &&
+        Object.entries(s.lostColonies).every(
+          ([id, losers]) => isPlanetId(id) && isObject(losers) && Object.entries(losers).every(([loser, taker]) => isEmpireId(loser) && isEmpireId(taker)),
+        ))) &&
     isObject(s.rememberedOrders) &&
     Object.entries(s.rememberedOrders).every(
       ([id, byEmpire]) =>

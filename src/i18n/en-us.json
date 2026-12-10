@@ -481,7 +481,8 @@
     "aegisProtected": "The Aegis protects that colony from our lances.",
     "notBombarding": "That fleet isn’t bombarding anything.",
     "treasuryFrozen": "Our credits are frozen: we have no use for them.",
-    "invalidDisband": "Those ships are not in that fleet."
+    "invalidDisband": "Those ships are not in that fleet.",
+    "notDefending": "That fleet isn’t defending an area."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -526,7 +527,13 @@
     "disband": "Disband",
     "disbandHint": "Get rid of the ships chosen with − and + (or the whole fleet), for good. They no longer cost upkeep.",
     "disbandConfirm_one": "Click again to disband {{count}} ship",
-    "disbandConfirm_other": "Click again to disband {{count}} ships"
+    "disbandConfirm_other": "Click again to disband {{count}} ships",
+    "guard": "Defend area",
+    "guardHint": "It looks after everything within {{range}} lanes of where it is (or is heading) on its own: it fights what it can beat, goes for repairs, and comes back",
+    "guarding": "Defending around {{system}}",
+    "stopGuard": "Stop defending",
+    "retake": "Retake lost colonies",
+    "retakeHint": "It also besieges and takes back colonies you lost in its area to empires you are at war with. It needs Troop Transports, or the Orbital Lances."
   },
   "notice": {
     "dismiss": "Dismiss"
@@ -653,7 +660,9 @@
       "tableSpeed": "Lanes/day",
       "tableUpkeep": "Upkeep",
       "tableClass": "Class",
-      "needs": "needs {{tech}}"
+      "needs": "needs {{tech}}",
+      "guardTitle": "Defending an area",
+      "guard": "A fleet with warships can look after an area by itself: press Defend area in its panel. Its post is where it is (or is heading), and it guards everything within {{range}} lanes of that. It attacks enemy fleets you can see there if it is at least as strong, falls back from ones more than {{retreat}} times as strong, goes to a Shipyard for repairs below {{repair}}% hull, and otherwise waits at its post. With Retake lost colonies on, it also wins back colonies you lost there, by capture or revolt, to an empire you are at war with: give it Troop Transports enough to outnumber the people, or hold the Orbital Lances. Any other order ends it."
     },
     "diplomacy": {
       "relationsTitle": "War and peace",
@@ -1076,6 +1085,7 @@
     "remove": "Take {{fleet}} out",
     "moveHint": "Right-click a system on the map to send them all there.",
     "merge": "Merge",
-    "mergeHint": "Those stopped in the same system become one fleet"
+    "mergeHint": "Those stopped in the same system become one fleet",
+    "guardHint": "Each looks after everything within {{range}} lanes of where it is (or is heading) on its own"
   }
 }

@@ -551,11 +551,12 @@ export class GalaxyRenderer {
 
   /**
    * Patrol ends, drawn over the selection layer (after drawSelection cleared it): the first
-   * system picked while picking a patrol, or both ends of the selected fleet's patrol.
+   * system picked while picking a patrol, both ends of the selected fleet's patrol, or
+   * the post it defends.
    */
   private drawPatrol(game: GameState, selectedFleetId: FleetId | null, pick: GameStore['patrolPick']): void {
     const fleet = selectedFleetId ? game.fleets[selectedFleetId] : undefined
-    const ends = pick ? (pick.first ? [pick.first] : []) : fleet?.owner === game.playerId && fleet.patrol ? fleet.patrol.systems : []
+    const ends = pick ? (pick.first ? [pick.first] : []) : fleet?.owner !== game.playerId ? [] : fleet.patrol ? fleet.patrol.systems : fleet.guard ? [fleet.guard.post] : []
     if (ends.length === 0) return
     const g = this.selection
     const scale = this.bodyScale
