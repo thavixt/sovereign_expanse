@@ -23,7 +23,7 @@ import {
 const OUTCOMES = ['victory', 'defeat', 'draw'] as const
 
 /** Bump whenever GameState's shape changes; saves with another version are ignored. */
-export const SAVE_VERSION = 20 // 20: espionage (Empire.networks); 19: trade agreements and gifts (Relation.trade, tradeCancelled, gifts; trade proposals); 18: 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
+export const SAVE_VERSION = 21 // 21: espionage stage 2 (Empire.counterIntel / alertUntil, SpyNetwork.warnedAt, Colony.agitatedUntil, Relation.incidents); 20: espionage (Empire.networks); 19: trade agreements and gifts (Relation.trade, tradeCancelled, gifts; trade proposals); 18: 18: diplomacy stage 2 (Relation history, Empire.temperament, GameState.proposals); 17: 17: GameState.relations, GameOptions.diplomacy; 16: GameState.rememberedOrders; 15: pirates (Empire.pirate, GameState.pirates); 14: GameState.offers; 13: Colony.unrest; 12: Colony.rallyPoint; 11: Empire.researchQueue; 10: pendingInvasions; 9: superweapons (Planet.ruin, Empire.superweaponsBuilt / atomicBombs); 8: laneBattles; 7: Colony.repeatShip; 2: combat; 3: Empire.eliminatedAt, GameState.outcome; 4: research; 5: AI memory; 6: pendingBattles
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state })
@@ -110,7 +110,8 @@ function isGameState(s: unknown): s is GameState {
       isArrayOf(c.shipQueue, (o) => isObject(o) && isOneOf(SHIP_TYPES)(o.ship) && isCount(o.daysLeft) && o.daysLeft > 0) &&
       (c.repeatShip === null || isOneOf(SHIP_TYPES)(c.repeatShip)) &&
       (c.rallyPoint === null || isPlanetId(c.rallyPoint)) &&
-      isCount(c.unrest)
+      isCount(c.unrest) &&
+      (c.agitatedUntil === null || isCount(c.agitatedUntil))
     )
   }
 
@@ -151,8 +152,11 @@ function isGameState(s: unknown): s is GameState {
         n.strength >= 0 &&
         n.strength <= 100 &&
         isCount(n.reached) &&
-        n.reached <= INTEL_LEVELS.length,
-    )
+        n.reached <= INTEL_LEVELS.length &&
+        (n.warnedAt === null || isCount(n.warnedAt)),
+    ) &&
+    isOneOf(SPY_FUNDINGS)(e.counterIntel) &&
+    (e.alertUntil === null || isCount(e.alertUntil))
 
   const validFleet = (f: Obj) =>
     isEmpireId(f.owner) &&
@@ -281,7 +285,8 @@ function isGameState(s: unknown): s is GameState {
         (r.lastProposal === null || isCount(r.lastProposal)) &&
         typeof r.trade === 'boolean' &&
         (r.tradeCancelled === null || (isObject(r.tradeCancelled) && (r.tradeCancelled.by === a || r.tradeCancelled.by === b) && isCount(r.tradeCancelled.tick))) &&
-        isArrayOf(r.gifts, (g) => isObject(g) && (g.from === a || g.from === b) && isCount(g.credits) && isCount(g.tick))
+        isArrayOf(r.gifts, (g) => isObject(g) && (g.from === a || g.from === b) && isCount(g.credits) && isCount(g.tick)) &&
+        isArrayOf(r.incidents, (x) => isObject(x) && (x.by === a || x.by === b) && isCount(x.tick))
       )
     }) &&
     isArrayOf(

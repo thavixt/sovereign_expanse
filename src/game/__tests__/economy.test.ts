@@ -257,6 +257,7 @@ describe('colonising', () => {
       rallyPoint: null,
       defense: BASE_DEFENSE,
       unrest: 0,
+      agitatedUntil: null,
     })
     expect(after.fleets[fleet.id].ships.map((x) => x.type)).toEqual(['scout'])
     expect(after.log.at(-1)!.message.key).toBe('log.colonyFounded')
@@ -464,7 +465,7 @@ describe('morale', () => {
     // Every colony over the free number lowers morale everywhere.
     const sprawl = edit(base, (d) => {
       const free = Object.values(d.planets).filter((p) => !p.colony && p.surface.length > 0).slice(0, ADMINISTRATION.freeColonies + 2)
-      for (const p of free) p.colony = { owner: d.playerId, population: 1, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: 10, unrest: 0 }
+      for (const p of free) p.colony = { owner: d.playerId, population: 1, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: 10, unrest: 0, agitatedUntil: null }
     })
     expect(morale(sprawl).moraleFactors).toContainEqual({ reason: 'sprawl', points: (ADMINISTRATION.freeColonies + 3 - ADMINISTRATION.freeColonies) * MORALE.sprawlPerColony })
   })

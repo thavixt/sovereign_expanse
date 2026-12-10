@@ -1,7 +1,7 @@
 // The game's data model. Plain data only: everything here must survive JSON round-trips,
 // because the whole GameState is the save file.
 
-import type { SpyFunding } from './data/espionage'
+import type { SpyFunding, SpyMission } from './data/espionage'
 
 declare const brand: unique symbol
 type Brand<T, B extends string> = T & { readonly [brand]: B }
@@ -138,6 +138,8 @@ export interface Colony {
   defense: number
   /** Days of unrest (see unrest.ts): rises while morale is low, falls otherwise. Long unrest can end in secession. */
   unrest: number
+  /** Foreign agents keep its morale down until this tick, or null. */
+  agitatedUntil: number | null
 }
 
 export interface Planet {
@@ -236,6 +238,10 @@ export interface Empire {
   knowledge: Record<SystemId, Knowledge>
   /** Its spy networks, by the empire they spy on (see espionage/). */
   networks: Partial<Record<EmpireId, SpyNetwork>>
+  /** Spending on counter-intelligence, against every foreign network. */
+  counterIntel: SpyFunding
+  /** Until this tick no mission can be run against it (one was lately), or null. */
+  alertUntil: number | null
 }
 
 /** A spy network on another empire. */
@@ -245,6 +251,8 @@ export interface SpyNetwork {
   strength: number
   /** The highest intel level it has reached (each is announced once). */
   reached: number
+  /** Tick its target was last warned of it, or null. */
+  warnedAt: number | null
 }
 
 export interface GameOptions {
@@ -434,6 +442,8 @@ export interface Relation {
   tradeCancelled: { by: EmpireId; tick: number } | null
   /** Credits given between them: by whom, how many, when. */
   gifts: { from: EmpireId; credits: number; tick: number }[]
+  /** Spies caught: whose, when (it sours the other side for a while). */
+  incidents: { by: EmpireId; tick: number }[]
 }
 
 export type ProposalKind = 'peace' | 'trade'
@@ -547,6 +557,10 @@ export type Command =
   | { type: 'giveCredits'; empireId: EmpireId; target: EmpireId; credits: number }
   /** Sets the daily spending on a spy network on an empire it has met. */
   | { type: 'fundNetwork'; empireId: EmpireId; target: EmpireId; funding: SpyFunding }
+  /** Sets the daily spending on counter-intelligence. */
+  | { type: 'fundCounterIntel'; empireId: EmpireId; funding: SpyFunding }
+  /** Runs a spy mission with the network on `target` (`planetId`: the colony to strike, except to steal research). */
+  | { type: 'spyMission'; empireId: EmpireId; target: EmpireId; mission: SpyMission; planetId?: PlanetId }
   /** The player's answer to a computer rival's offer. */
   | { type: 'answerProposal'; empireId: EmpireId; proposalId: number; accept: boolean }
 

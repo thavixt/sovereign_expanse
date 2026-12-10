@@ -121,7 +121,16 @@ Wars and captures should stay within about a third of what they were.
 **Before going on:** play a game with stage 1. If the intel isn't interesting by itself, fix
 that first.
 
-## Stage 2: Missions and counter-intelligence
+## Stage 2: Missions and counter-intelligence (built)
+
+Built as planned, with these changes from tuning in AI games (at first 70% of missions failed,
+and unrest was never incited):
+- Success starts at 60%, and counter-intelligence's defense is 10% (low) and 20% (high).
+- An AI at war with a high-funded network skips sabotage, saving up to incite unrest.
+
+Over 32 games of 1,500 days, empires run about 4–5 missions each, about half of them failing,
+and spend 9% of their earnings on espionage. Both are a little below the goals under Balance
+check. Wars, captures and secessions are unchanged.
 
 A strong network can act, and empires can defend themselves.
 
@@ -164,7 +173,7 @@ expensive late in a game. Both costs are paid whether or not the mission works.
 
 **Chances,** where *defense* is the target's counter-intelligence (below):
 
-- **Success:** 50% + 0.5% per point of strength above what the mission needs − defense, kept
+- **Success:** 60% + 0.5% per point of strength above what the mission needs − defense, kept
   between 10% and 90%.
 - **Getting caught:** 20% + defense, and 20% more if the mission failed. A mission can succeed
   and still be caught.
@@ -186,8 +195,8 @@ foreign network at once:
 | Funding | Credits a day | Enemy networks grow | Defense | Chance a day to uncover each network |
 | --- | --- | --- | --- | --- |
 | None | 0 | ×1 | 0% | 0 |
-| Low | 1 + 0.5 × own colonies | ×0.75 | 15% | 0.25% |
-| High | 3 × low | ×0.5 | 30% | 0.5% |
+| Low | 1 + 0.5 × own colonies | ×0.75 | 10% | 0.25% |
+| High | 3 × low | ×0.5 | 20% | 0.5% |
 
 An uncovered network counts as caught: its owner is named, it loses 20 strength, and it's an
 incident. The cost is part of the same `espionage` line, and bankruptcy stops it too.

@@ -26,6 +26,7 @@ const firstRelation = (tick: number): Relation => ({
   trade: false,
   tradeCancelled: null,
   gifts: [],
+  incidents: [],
 })
 
 const withRelation = (state: GameState, a: EmpireId, b: EmpireId, change: Partial<Relation>): GameState => {

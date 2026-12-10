@@ -9,7 +9,10 @@ import { relationOf } from '../game/diplomacy/relations'
 import type { EmpireId } from '../game/types'
 import { cssColor, empireName, formatRate } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
+import { SPY_FUNDINGS } from '../game/data/espionage'
+import { counterIntelCost } from '../game/espionage/networks'
 import IntelSection from './IntelSection'
+import FundingButtons from './ui/FundingButtons'
 
 /**
  * Relations with every empire the player has met: war, peace or truce, since when, its
@@ -45,6 +48,13 @@ export default function DiplomacyPanel() {
               <span aria-hidden="true">🤝</span> {t('diplomacy.title')}
             </h2>
             <p className="text-sm text-slate-400">{t('diplomacy.subtitle')}</p>
+            <FundingButtons
+              label={t('espionage.counterIntel')}
+              value={game.empires[playerId].counterIntel}
+              costs={SPY_FUNDINGS.map((f) => counterIntelCost(game, playerId, f))}
+              onChange={(funding) => issue({ type: 'fundCounterIntel', empireId: playerId, funding })}
+            />
+            <p className="mt-1 text-xs text-slate-400">{t('espionage.counterIntelHint')}</p>
           </div>
           <button type="button" onClick={close} aria-label={t('system.close')} className="text-slate-500 hover:text-white">
             ✕

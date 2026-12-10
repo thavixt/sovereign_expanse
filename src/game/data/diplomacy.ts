@@ -78,5 +78,7 @@ export const TRADE_ATTITUDE = { accept: 10, offer: 25 } as const
 export const GIFTS = { creditsPerPoint: 20, max: 30, days: 200 } as const
 export const TRADE_ATTITUDE_BONUS = 15
 export const TRADE_CANCELLED = { points: -10, days: 200 } as const
+/** Spies of theirs it caught: points each, down to `min`, fading over `days`. */
+export const ESPIONAGE_ATTITUDE = { points: -15, min: -45, days: 200 } as const
 /** Gifts the diplomacy panel offers. */
 export const GIFT_AMOUNTS = [100, 500] as const

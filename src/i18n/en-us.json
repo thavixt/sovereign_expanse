@@ -63,7 +63,8 @@
     "defended": "Protected by Defense Batteries",
     "enemyFleet": "Enemy warships in orbit",
     "besieged": "Under siege",
-    "sprawl": "Empire too large to govern well"
+    "sprawl": "Empire too large to govern well",
+    "agitators": "Foreign agents are stirring up the people"
   },
   "credits": {
     "title": "Credits per day",
@@ -354,7 +355,25 @@
       "1": "Our spies have seen the books of {{empire}}: its finances and research are on the Diplomacy screen.",
       "2": "Our spies have mapped {{empire}}: we now see its colonies.",
       "3": "Our spies have infiltrated the navy of {{empire}}: we now see its fleets."
-    }
+    },
+    "mission": {
+      "stealResearch": "Our spies stole research from {{empire}}: {{tech}}.",
+      "sabotageBuilding": "Our agents destroyed a {{building}} on {{planet}}.",
+      "sabotageShip": "Our agents wrecked a {{ship}} being built at {{planet}}: work on it starts over.",
+      "inciteUnrest": "Our agents are stirring up the people of {{planet}}.",
+      "failed": "Our mission against {{empire}} failed."
+    },
+    "agentsStruck": {
+      "stealResearch": "Unknown agents stole our {{tech}} research.",
+      "sabotageBuilding": "Unknown agents destroyed a {{building}} on {{planet}}.",
+      "sabotageShip": "Unknown agents wrecked a {{ship}} being built at {{planet}}: work on it starts over.",
+      "inciteUnrest": "Unknown agents are stirring up the people of {{planet}}. Morale is falling.",
+      "failed": "We foiled a plot by unknown agents."
+    },
+    "spiesCaught": "We caught spies of {{empire}}!",
+    "ourSpiesCaught": "{{empire}} caught our spies. Our network there is weakened.",
+    "agentsSuspected": "We suspect foreign agents in our empire. Counter-intelligence would make their work harder.",
+    "agentsSuspectedFrom": "Our counter-intelligence suspects agents of {{empire}} in our empire."
   },
   "error": {
     "notFound": "That no longer exists.",
@@ -418,7 +437,14 @@
     "truce_one": "The truce has {{count}} more day to run.",
     "truce_other": "The truce has {{count}} more days to run.",
     "nothingToRush": "Nothing to rush: the queue is empty or done by tomorrow anyway.",
-    "rallyHere": "New ships are already built in that system."
+    "rallyHere": "New ships are already built in that system.",
+    "networkTooWeak": "Our network there needs a strength of {{strength}}.",
+    "onAlert_one": "They are on alert for {{count}} more day.",
+    "onAlert_other": "They are on alert for {{count}} more days.",
+    "nothingToSteal": "They know nothing we could use now.",
+    "notTheirColony": "That is not a colony of theirs.",
+    "colonyNotSeen": "We cannot see that colony now.",
+    "nothingToSabotage": "There is nothing there to sabotage."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -593,7 +619,8 @@
       "tradeTitle": "Trade and gifts",
       "trade": "At peace, offer a trade agreement: each side earns {{base}} credits a day plus {{perColony}} for every colony of its partner, for as long as it lasts. A rival agrees once its attitude is at least {{accept}}, and offers one itself from {{offer}}. War ends it, and ending it yourself sours the other side for a while. You can also give credits to any empire you have met: every {{perPoint}} credits warm its attitude by a point (up to {{max}}), fading over {{days}} days.",
       "espionageTitle": "Espionage",
-      "espionage": "Fund a spy network on any empire you have met, on the Diplomacy screen. Low funding costs {{base}} credits a day plus {{perColony}} for each of that empire’s colonies, and builds a network of up to {{lowMax}} strength; high funding costs three times as much, and works twice as fast, up to 100. From {{finances}} strength you know its finances and research, from {{colonies}} you see its colonies, and from {{fleets}} its fleets. An unpaid network withers, and spies go unpaid when your treasury is empty."
+      "espionage": "Fund a spy network on any empire you have met, on the Diplomacy screen. Low funding costs {{base}} credits a day plus {{perColony}} for each of that empire’s colonies, and builds a network of up to {{lowMax}} strength; high funding costs three times as much, and works twice as fast, up to 100. From {{finances}} strength you know its finances and research, from {{colonies}} you see its colonies, and from {{fleets}} its fleets. An unpaid network withers, and spies go unpaid when your treasury is empty.",
+      "missions": "A strong network can also run missions, each for credits and some of its strength, whether or not it works: steal research (from {{steal}} strength), sabotage a colony (from {{sabotage}}), or incite unrest on one (from {{incite}}). Agents may be caught: the network is weakened and that empire holds it against you, but it isn’t an act of war. After a mission, its victim is on alert and can’t be struck again by anyone for {{alert}} days. Others may do the same to you: counter-intelligence slows their networks, foils their missions and catches their spies."
     },
     "combat": {
       "battlesTitle": "Battles",
@@ -730,7 +757,8 @@
       "techResearched": "Research is complete",
       "randomEvent": "A random event happens (and show it)",
       "warDeclared": "A rival declares war on you",
-      "proposal": "A rival offers peace or trade (and show the offer)"
+      "proposal": "A rival offers peace or trade (and show the offer)",
+      "agentsStruck": "Foreign agents strike, or are caught"
     },
     "simulatedGroundBattlesHint": "On: invasions are decided at once by troop numbers. Off: when you invade, or a rival invades one of your colonies, the game pauses and you command the battle on the planet’s surface in 2D: tanks against militia."
   },
@@ -797,7 +825,8 @@
     "weaker": "Our fleets look weak to them",
     "trade": "Our trade agreement",
     "tradeCancelled": "We cancelled our trade agreement",
-    "gifts": "Our gifts"
+    "gifts": "Our gifts",
+    "espionage": "They caught us spying"
   },
   "temperament": {
     "aggressive": "Aggressive",
@@ -926,7 +955,7 @@
       "2": "Their colonies at {{strength}}.",
       "3": "Their fleets at {{strength}}."
     },
-    "finances": "{{credits}} credits ({{rate}} a day), {{alloys}} alloys, {{techs}} technologies.",
+    "finances": "{{credits}} credits ({{rate}} a day), {{alloys}} alloys, technologies: {{techs}}.",
     "researching": "Researching {{tech}}.",
     "noResearch": "Researching nothing.",
     "funding": "Funding",
@@ -935,6 +964,24 @@
       "low": "Low",
       "high": "High"
     },
-    "perDay": "{{value}} a day"
+    "perDay": "{{value}} a day",
+    "counterIntel": "Counter-intelligence",
+    "counterIntelHint": "Slows every spy network on us, foils missions and catches spies.",
+    "missions": "Missions",
+    "mission": {
+      "stealResearch": "Steal research",
+      "sabotage": "Sabotage",
+      "inciteUnrest": "Incite unrest"
+    },
+    "missionHint": {
+      "stealResearch": "A head start on a technology they have and we lack.",
+      "sabotage": "Destroys a building on a colony, or sets back the ship being built there.",
+      "inciteUnrest": "Lowers a colony’s morale for {{days}} days."
+    },
+    "missionCost": "{{strength}} strength and {{credits}} credits",
+    "missionOdds": "{{success}}% success, {{caught}}% risk of being caught",
+    "chooseColony": "Which colony?",
+    "noColonies": "We see none of their colonies now.",
+    "confirm": "Click again to confirm"
   }
 }

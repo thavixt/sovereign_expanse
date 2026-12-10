@@ -25,7 +25,7 @@ const diplomatic = () => edit(newGame({ diplomacy: true }), (d) => void (d.fleet
 
 /** The two empires have met, with this status (and no truce). */
 const meet = (s: GameState, a: EmpireId, b: EmpireId, status: RelationStatus, since = s.tick) =>
-  edit(s, (d) => void (d.relations[pairKey(a, b)] = { status, since, truceUntil: null, lastBattle: null, captured: {}, treaty: false, declaredBy: null, warEndedAt: null, broken: [], lastProposal: null, trade: false, tradeCancelled: null, gifts: [] }))
+  edit(s, (d) => void (d.relations[pairKey(a, b)] = { status, since, truceUntil: null, lastBattle: null, captured: {}, treaty: false, declaredBy: null, warEndedAt: null, broken: [], lastProposal: null, trade: false, tradeCancelled: null, gifts: [], incidents: [] }))
 
 function place(s: GameState, owner: EmpireId, systemId: SystemId, types: ShipType[], id: string): GameState {
   return edit(s, (d) => {

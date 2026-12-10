@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ATTITUDE, GIFTS, TRADE_ATTITUDE, TRADE_CREDITS, TRADE_PER_COLONY, CONTENT_WAR_DAYS, EXHAUSTED_WAR_DAYS, MIN_WAR_DAYS, PROPOSAL_DAYS, TRUCE_DAYS, WAR_ATTITUDE } from '../../game/data/diplomacy'
-import { INTEL_LEVELS, NETWORK_COST, NETWORK_GROWTH } from '../../game/data/espionage'
+import { ALERT_DAYS, INTEL_LEVELS, MISSIONS, NETWORK_COST, NETWORK_GROWTH } from '../../game/data/espionage'
 import RulesSection from './RulesSection'
 
 export default function DiplomacyRules() {
@@ -55,6 +55,14 @@ export default function DiplomacyRules() {
             finances: INTEL_LEVELS[0],
             colonies: INTEL_LEVELS[1],
             fleets: INTEL_LEVELS[2],
+          })}
+        </p>
+        <p className="mt-2">
+          {t('rules.diplomacy.missions', {
+            steal: MISSIONS.stealResearch.needs,
+            sabotage: MISSIONS.sabotage.needs,
+            incite: MISSIONS.inciteUnrest.needs,
+            alert: ALERT_DAYS,
           })}
         </p>
       </RulesSection>

@@ -20,7 +20,7 @@ function sprawling(): { s: GameState; colony: PlanetId } {
     const home = d.empires[d.playerId].homeSystemId
     const free = Object.values(d.planets).filter((p) => !p.colony && p.surface.length > 0 && !p.ruin && p.systemId !== home)
     for (const p of free.slice(0, 15)) {
-      p.colony = { owner: d.playerId, population: 0, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: 10, unrest: 0 }
+      p.colony = { owner: d.playerId, population: 0, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: 10, unrest: 0, agitatedUntil: null }
       p.colony.population = Math.max(2, housingOf(p, d.empires[d.playerId]))
     }
   })

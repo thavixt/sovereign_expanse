@@ -34,7 +34,7 @@ text from any published game.
   sharp graphics, simulated or 2D battles), auto-pause, 2D fleet battles and 2D ground
   battles you command yourself, touch controls, and the screen kept on on tablets.
 - **Espionage** (part of diplomacy): spy networks that reveal other empires' finances, colonies and
-  fleets.
+  fleets, missions (stealing research, sabotage, inciting unrest) and counter-intelligence.
 - **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
   system panel, fleet panel, fleet list, planet view, research panel, diplomacy panel, event log, battle report, atomic
   bomb targeting, random event dialog, notices for rejected orders, options and the end
@@ -106,7 +106,7 @@ what they can spend.
 - **Morale** (`moraleOf` in `economy.ts`, numbers in `data/morale.ts`): each colony has a
   morale of 0–100 worked out from its conditions every time (no state): base 50, capital
   +10, room to grow (population ≤ 80% of the cap) +5 or crowded (at the cap) −15, 2+ idle
-  workers −10, a staffed Defense Battery +5, an armed enemy fleet in orbit −10 or besieged
+  workers −10, a staffed Defense Battery +5, foreign agitators −15 (see Espionage), an armed enemy fleet in orbit −10 or besieged
   −25, and −2 per colony beyond the 5 free ones (down to −20). Building output (not
   defense, not tax) is multiplied by `moraleOutput`: 1 + (morale − 50) × 0.005, so ×0.75
   to ×1.25. `ColonyReport.morale` / `moraleFactors`; the planet view lists the reasons.
@@ -433,10 +433,10 @@ screen; absent means off, as in older saves and in rule tests, `OPTIONS` in
 
 ### Espionage
 
-Stage 1 of `docs/ESPIONAGE.md` (networks and intel). Part of diplomacy: none with it off. Rules in
+Both stages of `docs/ESPIONAGE.md`. Part of diplomacy: none with it off. Rules in
 `espionage/`, numbers in `data/espionage.ts`.
 
-- **Networks** (`Empire.networks`, by the empire spied on: `funding`, `strength` 0–100, `reached`):
+- **Networks** (`Empire.networks`, by the empire spied on: `funding`, `strength` 0–100, `reached`, `warnedAt`):
   `fundNetwork` sets the funding (none, low or high) of a network on any living empire met. Low
   costs `NETWORK_COST` (2 + 0.5 × the target's colonies) credits a day and grows 0.25 a day up to
   50; high costs three times that and grows 0.5 a day up to 100. Over its maximum (or unpaid), a
@@ -454,7 +454,40 @@ Stage 1 of `docs/ESPIONAGE.md` (networks and intel). Part of diplomacy: none wit
   is at war with, else the one it likes least; never a trade partner. It keeps its target while
   that still fits. Low from 400 credits, high from 1,600 (`AI_SPY_CREDITS`), and on until a
   quarter of that, as long as its income stays above `AI_MIN_INCOME`.
-- **UI:** `IntelSection` in each empire's card of the Diplomacy panel.
+- **Missions** (`missions.ts`, `MISSIONS`; the `spyMission` command, carried out at once): each needs
+  some network strength, and uses up strength and credits (days of the empire's own
+  `dailyIncome`, with a minimum) whether or not it works:
+  - Steal research (needs 40, uses 30; 3 days, at least 100): 40% of the cost of a tech the target
+    has and the empire could research now (its project if it can, never a superweapon), stopping
+    a point short.
+  - Sabotage (50, 30; 2 days, at least 80): at a colony in sight, destroys a building (never a
+    Shipyard) or starts the ship being built over.
+  - Incite unrest (60, 40; 4 days, at least 120): `Colony.agitatedUntil`, the `agitators` morale
+    factor (−15) for 40 days; cleared when the colony changes hands.
+  - **Chances** (`missionOdds`): success 60% + 0.5% per point of strength above the need − the
+    target's defense (10%–90%); caught 20% + defense, 20% more if it failed.
+  - Both sides get a log entry (`log.mission.*`, `log.agentsStruck.*`); the victim isn't told who.
+- **Caught** (`caughtSpying`): the network loses 20 strength, the victim learns who
+  (`log.spiesCaught`), and `Relation.incidents` gives the `espionage` attitude factor (−15 each,
+  down to −45, fading over 200 days). It is no act of war and breaks no treaty.
+- **Counter-intelligence** (`Empire.counterIntel`, `fundCounterIntel`; `COUNTER_INTEL`): low costs
+  1 + 0.5 × own colonies, high three times that. Against every foreign network: growth ×0.75 /
+  ×0.5, defense 10% / 20%, and 0.25% / 0.5% a day to uncover it (it counts as caught).
+- **Fairness:** a network reaching 40 strength warns its target (`log.agentsSuspected`, or
+  `log.agentsSuspectedFrom` naming the empire with high counter-intelligence; once per 100 days
+  per network). After any mission its victim is on alert for 30 days (`Empire.alertUntil`,
+  `error.onAlert`): nobody can strike it. Auto-pause: "Foreign agents strike, or are caught"
+  (`agentsStruck`).
+- **AI missions:** from its `firstAttackDay`, against empires at war with it or at or below its
+  `WAR_ATTITUDE`, keeping `AI_RUSH_RESERVE`: inciting unrest in a war, else stealing research,
+  else sabotage (not with a high-funded network in a war, which saves up for unrest).
+  Counter-intelligence low from 400 credits, high for 100 days after being struck.
+- **Tuning:** in 1,500-day AI games, about 13 missions a game, half of them failing, 1–2 spies
+  caught per 100 days, and 9% of all earnings spent on espionage. Wars, captures and
+  secessions are as without missions.
+- **UI:** `IntelSection` (with `SpyMissions`) in each empire's card of the Diplomacy panel, and
+  counter-intelligence at its top. The odds shown take the target's counter-intelligence into
+  account, so they give it away.
 
 ### Research
 
@@ -646,7 +679,8 @@ the defaults. Defaults are the same on every device.
   (`AUTO_PAUSE_OPTIONS`, and the log entries behind each in `AUTO_PAUSE_EVENTS`): an enemy
   fleet reaches a colony (`log.enemyFleetArrived`), a battle starts (`log.battleStarted`,
   `log.laneBattleStarted`), a colony is besieged, a colony is lost, research is complete,
-  a rival declares war (`log.warDeclared`), a rival offers peace or trade (`log.peaceProposed`,
+  a rival declares war (`log.warDeclared`), foreign agents strike or are caught (`log.agentsStruck.*`,
+  `log.spiesCaught`), a rival offers peace or trade (`log.peaceProposed`,
   `log.tradeProposed`, which also open its dialog), a random event happens (`log.event.*`, which also opens its dialog: see Random events).
   The store's `shouldAutoPause` pauses when the player gets one of them.
 
@@ -1108,7 +1142,8 @@ src/
       unrest.ts            // unrest and secession: dailyUnrest, canSecede, secessionTarget, secede
     espionage/
       networks.ts          // pure lookups: costs, intelLevel, growth (used by the economy and sight)
-      espionage.ts         // fundNetwork, stopFunding, dailyEspionage
+      espionage.ts         // fundNetwork, fundCounterIntel, stopFunding, caughtSpying, dailyEspionage
+      missions.ts          // spyMission, missionOdds, missionCost, missionBlocker
     ai/                    // computer rivals: index.ts (runAi, aiTurn), memory.ts (observe), context.ts, diplomacy.ts, espionage.ts,
                            // economy.ts (research, buildings, ships, rushing), fleets.ts (scouts, colonists,
                            // military), strength.ts (combat strength estimates)
@@ -1122,7 +1157,7 @@ src/
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,
                            // FleetList, Notice, OptionsDialog, AtomicBombDialog, RandomEventDialog, FpsCounter, StartScreen,
                            // ContinueCard, StarfieldBackground, PatrolPickBanner, MerchantOfferCard, icons.ts, ui/, rules/ (How to play),
-                           // DiplomacyPanel (IntelSection: spies), ProposalDialog, RelationBadge, research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
+                           // DiplomacyPanel (IntelSection, SpyMissions: spies), ProposalDialog, RelationBadge, research/ (ResearchPanel, TechCard), battle/ (TacticalBattleView,
                            // GroundBattleView)
   i18n/                    // index.ts, message.ts, en-us.json, __tests__/
   persistence.ts           // localStorage: saved game, options; autosave timing, saveWhenLeaving
@@ -1153,8 +1188,7 @@ Commented out lines are reserved for later consideration, skip for now.
    (through `modifiersOf`); rivals get one each.
 2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires (in progress:
 `docs/DIPLOMACY.md`; all three stages are built; alliances and more are
-later ideas there). Espionage (`docs/ESPIONAGE.md`): stage 1 is built, stage 2 (missions and
-counter-intelligence) is next.
+later ideas there). Espionage (`docs/ESPIONAGE.md`) is built.
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
 3. **Ground combat with unit types** instead of one tank per transport.
    <!-- 6. **Heroes/officers** who lead fleets and govern colonies. -->

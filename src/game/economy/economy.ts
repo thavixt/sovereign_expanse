@@ -45,7 +45,7 @@ export interface MoraleFactor {
   reason: MoraleReason
   points: number
 }
-export type MoraleReason = 'capital' | 'roomy' | 'crowded' | 'unemployment' | 'defended' | 'enemyFleet' | 'besieged' | 'sprawl'
+export type MoraleReason = 'capital' | 'roomy' | 'crowded' | 'unemployment' | 'defended' | 'enemyFleet' | 'besieged' | 'agitators' | 'sprawl'
 
 export interface EmpireReport {
   population: number
@@ -58,7 +58,7 @@ export interface EmpireReport {
   administration: number
   /** From trade agreements (diplomacy). */
   trade: number
-  /** Spent on spy networks. */
+  /** Spent on spy networks and counter-intelligence. */
   espionage: number
   /** Net daily change. */
   credits: number
@@ -118,6 +118,8 @@ function moraleOf(
   if (people.defended) add('defended', MORALE.defended)
   if (isBesieged(state, planet)) add('besieged', MORALE.besieged)
   else if (hostileArmedFleetAt(state, planet.systemId, owner)) add('enemyFleet', MORALE.enemyFleet)
+  const { agitatedUntil } = planet.colony!
+  if (agitatedUntil !== null && state.tick < agitatedUntil) add('agitators', MORALE.agitators)
   const excess = coloniesOf(state, owner).length - ADMINISTRATION.freeColonies
   if (excess > 0) add('sprawl', Math.max(MORALE.sprawlMin, MORALE.sprawlPerColony * excess))
   const morale = Math.max(0, Math.min(100, BASE_MORALE + factors.reduce((sum, f) => sum + f.points, 0)))

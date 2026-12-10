@@ -19,9 +19,10 @@ import {
   validateProposePeace,
   validateProposeTrade,
 } from './diplomacy/diplomacy'
-import { fundNetwork } from './espionage/espionage'
+import { fundCounterIntel, fundNetwork } from './espionage/espionage'
+import { spyMission, validateSpyMission } from './espionage/missions'
 import { acceptOffer, declineOffer, offerCost } from './events/merchants'
-import { atWar } from './diplomacy/relations'
+import { atWar, diplomacyOn } from './diplomacy/relations'
 import { modifiersOf } from './economy/modifiers'
 import { queueResearch, researchBlocker, setResearch, unqueueResearch } from './economy/research'
 import { COLONISABLE } from './data/planets'
@@ -283,6 +284,10 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       return validateGiveCredits(state, cmd.empireId, cmd.target, cmd.credits)
     case 'fundNetwork':
       return diplomaticTarget(state, cmd.empireId, cmd.target)
+    case 'fundCounterIntel':
+      return diplomacyOn(state) ? null : err('noDiplomacy')
+    case 'spyMission':
+      return validateSpyMission(state, cmd.empireId, cmd.target, cmd.mission, cmd.planetId)
   }
 }
 
@@ -371,6 +376,7 @@ function apply(state: GameState, cmd: Command): GameState {
         rallyPoint: null,
         defense: BASE_DEFENSE,
         unrest: 0,
+        agitatedUntil: null,
       }
       s = withPlanet(s, { ...planet, colony })
       return logEvent(s, cmd.empireId, { key: 'log.colonyFounded', params: { planet: planet.id } }, planet.systemId)
@@ -420,6 +426,10 @@ function apply(state: GameState, cmd: Command): GameState {
       return giveCredits(state, cmd.empireId, cmd.target, cmd.credits)
     case 'fundNetwork':
       return fundNetwork(state, cmd.empireId, cmd.target, cmd.funding)
+    case 'fundCounterIntel':
+      return fundCounterIntel(state, cmd.empireId, cmd.funding)
+    case 'spyMission':
+      return spyMission(state, cmd.empireId, cmd.target, cmd.mission, cmd.planetId)
   }
 }
 

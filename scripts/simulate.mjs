@@ -169,14 +169,23 @@ async function playGame({ bundle, options, days }) {
   // The computer plays the player's empire too, so it gets the difficulty's production like the rest.
   const seat = s.empires[s.playerId]
   s = { ...s, empires: { ...s.empires, [seat.id]: { ...seat, isPlayer: false } } }
-  const counts = { battles: 0, pirateBattles: 0, captures: 0, secessions: 0, wars: 0, treaties: 0, trades: 0, raids: 0, brokeDays: 0 }
+  const counts = { battles: 0, pirateBattles: 0, captures: 0, secessions: 0, wars: 0, treaties: 0, trades: 0, raids: 0, brokeDays: 0, thefts: 0, sabotages: 0, incitements: 0, failedMissions: 0, spiesCaught: 0 }
   // Log entries written once, for one empire, whenever the thing happens.
   const LOGGED = {
     'log.colonyCaptured': 'captures',
     'log.colonySeceded': 'secessions',
     'log.event.pirateRaid': 'raids',
+    'log.mission.stealResearch': 'thefts',
+    'log.mission.sabotageBuilding': 'sabotages',
+    'log.mission.sabotageShip': 'sabotages',
+    'log.mission.inciteUnrest': 'incitements',
+    'log.mission.failed': 'failedMissions',
+    'log.spiesCaught': 'spiesCaught',
   }
   let firstCapture = null
+  // Credits spent on spies and missions, as a share of all credits earned.
+  let earned = 0
+  let spent = 0
   // Planets shooting at passing scouts are no battle: two sides need guns.
   const isArmed = (side) => side.planetIds.length > 0 || Object.keys(side.ships).some((type) => game.SHIPS[type].attack > 0)
   const countBattle = ({ sides }) => {
@@ -191,11 +200,18 @@ async function playGame({ bundle, options, days }) {
     for (const entry of s.log) {
       const count = LOGGED[entry.message.key]
       if (entry.id < before.nextId || !count) continue
+      if (entry.message.key.startsWith('log.mission.')) spent += entry.message.params.cost
       counts[count]++
       if (count === 'captures') firstCapture ??= day
     }
     // Days broke, over all empires: one struggling empire goes broke and recovers again and again.
     counts.brokeDays += living(s).filter((id) => s.empires[id].bankrupt).length
+    for (const id of living(s)) {
+      const report = game.empireReport(s, id)
+      earned += report.tax + report.production.credits + (report.trade ?? 0)
+      // Older rules have no espionage.
+      spent += report.espionage ?? 0
+    }
     s.battleReports.filter((r) => r.id >= before.nextId).forEach(countBattle)
     for (const [pair, now] of Object.entries(s.relations ?? {})) {
       const was = before.relations[pair]
@@ -215,6 +231,7 @@ async function playGame({ bundle, options, days }) {
     winner: s.outcome ? (living(s)[0] ?? null) : null,
     firstCapture,
     ...counts,
+    espionagePercent: earned > 0 ? (spent * 100) / earned : 0,
     empires: s.empireOrder.map((id) => {
       const { credits, alloys, techs, eliminatedAt, temperament } = s.empires[id]
       const eliminatedDay = eliminatedAt === null ? null : Math.floor(eliminatedAt / game.TICKS_PER_DAY)
@@ -237,7 +254,7 @@ function keepPlaying(s) {
 
 function printResults(results, source, days) {
   const alive = (r) => r.empires.filter((e) => e.eliminatedDay === null)
-  const COUNTS = ['battles', 'pirateBattles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'brokeDays']
+  const COUNTS = ['battles', 'pirateBattles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'brokeDays', 'thefts', 'sabotages', 'incitements', 'failedMissions', 'spiesCaught']
   console.log(`${results.length} AI-vs-AI games of up to ${days} days, rules from: ${source}\n`)
   const games = results.map((r) => {
     const { seed, galaxySize, rivals, difficulty } = r.options
@@ -256,6 +273,7 @@ function printResults(results, source, days) {
   // Games differ in length once one is decided early, so counts are compared per 100 days,
   // and treasuries and the like only between games that ran to the end.
   printStats('Per 100 days', COUNTS.map((c) => [c, results.map((r) => (r[c] * 100) / r.endDay)]))
+  printStats('Per game', [['espionage, % of earnings', results.map((r) => r.espionagePercent)]])
   const survivors = results.filter((r) => !r.decided).flatMap(alive)
   if (survivors.length > 0) {
     const KEYS = ['credits', 'netCredits', 'alloys', 'colonies', 'population', 'ships', 'shipsBuilt', 'techs']

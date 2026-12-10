@@ -25,12 +25,12 @@ const meet = (s: GameState, i: number, status: RelationStatus = 'peace', a: Empi
 function relate(s: GameState, a: EmpireId, b: EmpireId, status: RelationStatus): GameState {
   const key = a < b ? `${a}|${b}` : `${b}|${a}`
   return edit(s, (d) => {
-    d.relations[key] = { status, since: s.tick, truceUntil: null, lastBattle: null, captured: {}, treaty: false, declaredBy: null, warEndedAt: null, broken: [], lastProposal: null, trade: false, tradeCancelled: null, gifts: [] }
+    d.relations[key] = { status, since: s.tick, truceUntil: null, lastBattle: null, captured: {}, treaty: false, declaredBy: null, warEndedAt: null, broken: [], lastProposal: null, trade: false, tradeCancelled: null, gifts: [], incidents: [] }
   })
 }
 
 const network = (s: GameState, strength: number, funding: SpyFunding = 'low', target = s.empireOrder[1], owner = s.playerId) =>
-  edit(s, (d) => void (d.empires[owner].networks[target] = { funding, strength, reached: 0 }))
+  edit(s, (d) => void (d.empires[owner].networks[target] = { funding, strength, reached: 0, warnedAt: null }))
 
 const strengthOf = (s: GameState) => s.empires[s.playerId].networks[s.empireOrder[1]]?.strength
 

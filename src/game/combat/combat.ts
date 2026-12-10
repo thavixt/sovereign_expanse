@@ -703,6 +703,7 @@ function settleInvasion(state: GameState, fleetId: FleetId, planetId: PlanetId, 
       rallyPoint: null,
       defense: 0,
       unrest: 0,
+      agitatedUntil: null,
     }
     s = noteCapture(withPlanet(rememberOrders(s, planet), { ...planet, colony: captured }), attacker, defender)
     s = logEvent(s, attacker, { key: 'log.colonyCaptured', params }, planet.systemId)

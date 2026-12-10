@@ -3,6 +3,7 @@ import { BAD_EVENTS } from '../game/data/events'
 import { dayOf } from '../game/step'
 import type { LogEntry } from '../game/types'
 import { formatMessage } from '../i18n/message'
+import { AGENTS_STRUCK } from '../settings'
 import { useGameStore } from '../store/gameStore'
 
 /** How many of the player's latest log entries the open log shows. */
@@ -19,6 +20,11 @@ const WARNING_KEYS = new Set([
   'log.colonyUnrest',
   'log.colonySeceded',
   'log.piratesPlunder',
+  'log.spiesCaught',
+  'log.ourSpiesCaught',
+  'log.agentsSuspected',
+  'log.agentsSuspectedFrom',
+  ...AGENTS_STRUCK.map((outcome) => `log.agentsStruck.${outcome}`),
   ...BAD_EVENTS.map((e) => `log.event.${e}`),
 ])
 

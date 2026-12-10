@@ -24,6 +24,8 @@ export const MORALE = {
   enemyFleet: -10,
   /** Besieged (production stops anyway). */
   besieged: -25,
+  /** Foreign agents stirring up the people (espionage). */
+  agitators: -15,
   /** Every colony of the empire beyond ADMINISTRATION.freeColonies, down to `sprawlMin`. */
   sprawlPerColony: -2,
   sprawlMin: -20,

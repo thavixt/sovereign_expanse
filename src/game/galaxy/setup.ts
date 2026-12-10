@@ -143,6 +143,8 @@ export function createGame(rawOptions: GameOptions): GameState {
       eliminatedAt: null,
       knowledge: {},
       networks: {},
+      counterIntel: 'none',
+      alertUntil: null,
     }
     empireOrder.push(id)
 
@@ -154,7 +156,7 @@ export function createGame(rawOptions: GameOptions): GameState {
       type: 'terran',
       size: 'medium',
       surface: homeworldSurface(rng),
-      colony: { owner: id, population: HOMEWORLD_POPULATION, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: BASE_DEFENSE, unrest: 0 },
+      colony: { owner: id, population: HOMEWORLD_POPULATION, construction: [], shipQueue: [], repeatShip: null, rallyPoint: null, defense: BASE_DEFENSE, unrest: 0, agitatedUntil: null },
     }
     planets[pid] = homeworld
   })
