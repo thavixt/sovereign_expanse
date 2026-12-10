@@ -66,7 +66,7 @@ npm install
 npm run dev
 ```
 
-The dev server runs at **https://localhost:8240**, using a local certificate from
+The dev server runs at **https://localhost:8345**, using a local certificate from
 vite-plugin-mkcert.
 
 | Command           | Purpose                                           |

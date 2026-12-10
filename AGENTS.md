@@ -684,14 +684,14 @@ Same base as the sibling project `../birdhouse`, plus PixiJS for the map:
 - **@dnd-kit/core**: drag and drop for placing buildings
 - **i18next + react-i18next**: English (`en-us`) only for now
 - **vite-plugin-pwa**: installable, offline-capable PWA
-- **vite-plugin-mkcert**: local HTTPS for `dev` and `preview` (`https://localhost:8240`)
+- **vite-plugin-mkcert**: local HTTPS for `dev` (`https://localhost:8345`) and `preview` (`https://localhost:4173`)
 - **vitest** for tests, **oxlint** for linting
 
 ### Commands
 
 | Command             | Purpose                                                      |
 | ------------------- | ------------------------------------------------------------ |
-| `npm run dev`       | Dev server (HTTPS, `https://localhost:8240`)                 |
+| `npm run dev`       | Dev server (HTTPS, `https://localhost:8345`)                 |
 | `npm run build`     | Type-check (`tsc -b`) + build                                |
 | `npm run lint`      | oxlint                                                       |
 | `npm run preview`   | Serve the production build (HTTPS)                           |
