@@ -22,6 +22,8 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
   const { selectFleet, issue, startPatrolPick } = useGameStore.getState()
   /** How many ships of each type to split off. */
   const [splitCounts, setSplitCounts] = useState<ShipCounts>({})
+  /** The Disband button was clicked once (a second click confirms). */
+  const [disbanding, setDisbanding] = useState(false)
   /** The planet a Planet Cracker is about to fire at (a second click confirms). */
   const [laserTarget, setLaserTarget] = useState<PlanetId | null>(null)
   const fleet = game?.fleets[fleetId]
@@ -245,6 +247,23 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
                   {splitIds.length > 0 ? t('fleet.splitN', { count: splitIds.length }) : t('fleet.split')}
                 </button>
               )}
+              <button
+                type="button"
+                className={`${action} ${disbanding ? 'border-red-400 bg-red-900/60 text-red-100' : ''}`}
+                title={t('fleet.disbandHint')}
+                onBlur={() => setDisbanding(false)}
+                onClick={() => {
+                  if (!disbanding) {
+                    setDisbanding(true)
+                    return
+                  }
+                  setDisbanding(false)
+                  const shipIds = splitIds.length > 0 ? splitIds : fleet.ships.map((s) => s.id)
+                  if (issue({ type: 'disbandShips', empireId, fleetId, shipIds })) setSplitCounts({})
+                }}
+              >
+                {disbanding ? t('fleet.disbandConfirm', { count: splitIds.length || fleet.ships.length }) : t('fleet.disband')}
+              </button>
             </div>
           </>
         )}

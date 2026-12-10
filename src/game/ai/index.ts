@@ -6,7 +6,7 @@ import { TICKS_PER_DAY } from '../data/time'
 import type { Empire, EmpireId, GameState } from '../types'
 import { funds } from '../economy/money'
 import { contextFor } from './context'
-import { planConstruction, planOffers, planResearch, planRush, planShipyards } from './economy'
+import { planConstruction, planDisband, planOffers, planResearch, planRush, planShipyards } from './economy'
 import { planDiplomacy } from './diplomacy'
 import { planMegaproject } from './megaprojects'
 import { planEspionage } from './espionage'
@@ -14,7 +14,7 @@ import { planColonyShips, planMilitary, planScouts } from './fleets'
 import { observe } from './memory'
 import { offerOf } from '../events/merchants'
 
-const PLANS = [planResearch, planMegaproject, planConstruction, planShipyards, planRush, planScouts, planColonyShips, planEspionage, planDiplomacy, planMilitary]
+const PLANS = [planDisband, planResearch, planMegaproject, planConstruction, planShipyards, planRush, planScouts, planColonyShips, planEspionage, planDiplomacy, planMilitary]
 
 /** One AI empire's decisions, in order (each sees the result of the previous one). */
 export function aiTurn(state: GameState, empireId: EmpireId, groundEmpire: EmpireId | null = null): GameState {

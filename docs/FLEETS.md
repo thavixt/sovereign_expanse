@@ -14,7 +14,7 @@ each, the simplest first:
 Everything new kept on fleets or in the game state is optional, as patrols are, so saves from
 before still load.
 
-## Step 1: Disband ships
+## Step 1: Disband ships (built)
 
 Command: `disbandShips { empireId, fleetId, shipIds }`. The ships are gone, with no refund.
 

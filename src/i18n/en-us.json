@@ -478,7 +478,8 @@
     "noWarships": "That fleet has no warships.",
     "aegisProtected": "The Aegis protects that colony from our lances.",
     "notBombarding": "That fleet isn’t bombarding anything.",
-    "treasuryFrozen": "Our credits are frozen: we have no use for them."
+    "treasuryFrozen": "Our credits are frozen: we have no use for them.",
+    "invalidDisband": "Those ships are not in that fleet."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -501,7 +502,7 @@
     "invade": "Invade {{planet}}",
     "invadeOdds": "{{troops}} troops vs {{defenders}} defenders",
     "shipCount": "{{ship}} ×{{count}}",
-    "splitCount": "How many {{ship}} ships to split off (the most damaged go first)",
+    "splitCount": "How many {{ship}} ships to split off or disband (the most damaged go first)",
     "splitLess": "One {{ship}} fewer to split off",
     "splitMore": "One more {{ship}} to split off",
     "splitN_one": "Split off {{count}} ship",
@@ -519,7 +520,11 @@
     "stopBombard": "Stop bombarding {{planet}}",
     "bombardHint": "Kills the colony’s people from orbit until it surrenders. You get its buildings, but hardly any people.",
     "surrender_one": "surrenders in {{count}} day",
-    "surrender_other": "surrenders in {{count}} days"
+    "surrender_other": "surrenders in {{count}} days",
+    "disband": "Disband",
+    "disbandHint": "Get rid of the ships chosen with − and + (or the whole fleet), for good. They no longer cost upkeep.",
+    "disbandConfirm_one": "Click again to disband {{count}} ship",
+    "disbandConfirm_other": "Click again to disband {{count}} ships"
   },
   "notice": {
     "dismiss": "Dismiss"

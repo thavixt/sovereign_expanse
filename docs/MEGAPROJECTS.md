@@ -210,7 +210,7 @@ Built as planned, with these differences:
   projects are started and 4.4 finished per game of 1,500 days (4 and 3 before), and idle
   credits fell by more than half.
 
-Known problem: an empire that builds a huge fleet on alloys and then loses the machine may be
+A problem since solved by disbanding ships (`docs/FLEETS.md`): an empire that builds a huge fleet on alloys and then loses the machine may be
 unable to pay the fleet's upkeep in credits, and sinks into debt with no way to disband ships
 (seen once in 16 AI games of 3,000 days).
 

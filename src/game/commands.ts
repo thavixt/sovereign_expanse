@@ -253,6 +253,15 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (moving === 0 || moving !== ids.size || moving === fleet.ships.length) return err('invalidSplit')
       return null
     }
+    case 'disbandShips': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      const fighting = isDocked(fleet) ? state.battles[fleet.systemId] : state.laneBattles.some((b) => b.lane.fleetIds.includes(fleet.id))
+      if (fighting) return err('fleetInBattle')
+      const ids = new Set(cmd.shipIds)
+      if (ids.size === 0 || fleet.ships.filter((s) => ids.has(s.id)).length !== ids.size) return err('invalidDisband')
+      return null
+    }
     case 'mergeFleets': {
       const fleet = ownFleet(state, cmd)
       if (isMessage(fleet)) return fleet
@@ -412,6 +421,12 @@ function apply(state: GameState, cmd: Command): GameState {
       const ids = new Set(cmd.shipIds)
       const s = withFleet(state, { ...fleet, ships: fleet.ships.filter((sh) => !ids.has(sh.id)) })
       return addFleet(s, fleet.owner, fleet.systemId, fleet.ships.filter((sh) => ids.has(sh.id)))[1]
+    }
+    case 'disbandShips': {
+      const fleet = state.fleets[cmd.fleetId]
+      const ids = new Set(cmd.shipIds)
+      const ships = fleet.ships.filter((sh) => !ids.has(sh.id))
+      return ships.length > 0 ? withFleet(state, { ...fleet, ships }) : withoutFleet(state, fleet.id)
     }
     case 'mergeFleets': {
       const fleet = state.fleets[cmd.fleetId]

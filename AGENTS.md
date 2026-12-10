@@ -218,6 +218,10 @@ what they can spend.
   faster: `HoldButton`) and takes the most damaged ships of each
   type first, so damaged ships can be sent home for repairs. Fleets of one type are named
   the same way ("Troop Transport ×3").
+- **Disbanding** (`disbandShips`): ships are gone with no refund, and not counted as losses; not
+  during a battle. The fleet panel's Disband button (two clicks) takes the ships chosen with the
+  split counters, or the whole fleet. A bankrupt AI disbands the ships with the least attack for
+  their upkeep until it can pay off its debt in `AI_DEBT_DAYS` (60; `planDisband`).
 - **Patrols** (`patrol.ts`; `setPatrol`): `Fleet.patrol` (optional; absent or null means none,
   so saves from before it still load) holds two systems and the one it heads for. Every tick
   before movement, a stopped patrolling fleet sets off for that end, or turns back to the
@@ -580,8 +584,8 @@ the start screen; absent means off, as in rule tests). Rules in `megaprojects/`,
   the system panel and planet view. Auto-pause: started, nearly done or finished
   (`megaproject`).
 - **Tuning:** in 1,500-day AI games, about 4 projects are finished, the first around day 420, with
-  about one colony a game surrendering to the lances. A known trap: an empire that loses
-  Cryptocurrency with a huge fleet may never be able to pay its upkeep in credits.
+  about one colony a game surrendering to the lances. An empire that loses
+  Cryptocurrency with a huge fleet may have to disband ships to pay its upkeep in credits.
 
 ### Superweapons
 
@@ -633,8 +637,8 @@ A fifth research branch; rules in `superweapons.ts`, limits in `data/ships.ts`.
 
 - **Timing:** `step` calls `runAi` at the end of each daily update. Every AI empire
   `observe`s every day; every `AI_TURN_DAYS` (5) days, each on its own day of the cycle,
-  it runs `aiTurn`. That makes ten decisions in order, each seeing the result of the one
-  before: research, megaprojects, construction, shipyards, rushing, scouts, colony ships, espionage, diplomacy, military. On
+  it runs `aiTurn`. That makes eleven decisions in order, each seeing the result of the one
+  before: disbanding (when bankrupt), research, megaprojects, construction, shipyards, rushing, scouts, colony ships, espionage, diplomacy, military. On
   the days between, it only picks a new research project if it has none and rushes if
   rich. It acts only through `applyCommand`.
 - **No cheating:** what it knows of other empires is its memory (`GameState.ai`):

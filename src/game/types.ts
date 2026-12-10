@@ -573,6 +573,8 @@ export type Command =
   | { type: 'resolveBattle'; empireId: EmpireId; systemId: SystemId; hulls: Record<ShipId, number> }
   | { type: 'splitFleet'; empireId: EmpireId; fleetId: FleetId; shipIds: ShipId[] }
   | { type: 'mergeFleets'; empireId: EmpireId; fleetId: FleetId; otherFleetId: FleetId }
+  /** Gets rid of ships of a fleet, for nothing (they no longer cost upkeep). */
+  | { type: 'disbandShips'; empireId: EmpireId; fleetId: FleetId; shipIds: ShipId[] }
   /** Takes a merchant's deal (pays and gets what it offers). */
   | { type: 'acceptOffer'; empireId: EmpireId; offerId: number }
   /** Sends a merchant away. */

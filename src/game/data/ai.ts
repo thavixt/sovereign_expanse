@@ -67,6 +67,9 @@ export const AI_CREDITS_PER_EXTRA_WARSHIP = 750
 export const AI_RUSH_CREDITS = 800
 export const AI_RUSH_RESERVE = 400
 
+/** Bankrupt, it disbands ships until it makes enough to pay off its debt in this many days. */
+export const AI_DEBT_DAYS = 60
+
 /** Merchants: it buys alloys below this many, sells them above `high`; ships only keeping AI_RUSH_RESERVE. */
 export const AI_MERCHANT_ALLOYS = { low: 100, high: 600 } as const
 

@@ -6,6 +6,7 @@ import {
   AI_ALLOYS_PER_CREDIT,
   AI_BATTERIES_WHEN_THREATENED,
   AI_CREDIT_RESERVE,
+  AI_DEBT_DAYS,
   AI_MERCHANT_ALLOYS,
   AI_MAX_COLONIES,
   AI_MIN_INCOME,
@@ -24,7 +25,7 @@ import { TROOPS_PER_TRANSPORT, DEFENDERS_PER_POP } from '../data/combat'
 import { SHIPS } from '../data/ships'
 import { colonyReport, empireReport, neighbourTiles, rushCost } from '../economy/economy'
 import { offerOf } from '../events/merchants'
-import { funds, fundsChange, paysInAlloys, priceFor } from '../economy/money'
+import { dailyCost, funds, fundsChange, paysInAlloys, priceFor } from '../economy/money'
 import { hasTech, shipUpkeep } from '../economy/modifiers'
 import { siteAt } from '../megaprojects/sites'
 import { researchBlocker } from '../economy/research'
@@ -208,6 +209,28 @@ export function planOffers(ctx: AiContext): GameState {
         ? alloys < AI_MERCHANT_ALLOYS.low && credits - offer.credits >= AI_CREDIT_RESERVE
         : alloys - offer.alloys >= AI_MERCHANT_ALLOYS.high
   return take ? act(ctx.state, { type: 'acceptOffer', empireId: ctx.empire.id, offerId: offer.id }) : ctx.state
+}
+
+/** A bankrupt AI disbands ships, those with the least attack for their upkeep first, until it earns enough to get out of debt. */
+export function planDisband(ctx: AiContext): GameState {
+  let s = ctx.state
+  const empire = s.empires[ctx.empire.id]
+  const debt = -funds(empire)
+  if (debt <= 0) return s
+  const upkeep = (type: ShipType) => fundsChange(empire, { credits: shipUpkeep(type, empire), alloys: dailyCost(empire, shipUpkeep(type, empire)) })
+  let short = debt / AI_DEBT_DAYS - fundsChange(empire, empireReport(s, empire.id))
+  const ships = Object.values(s.fleets)
+    .filter((f) => f.owner === empire.id)
+    .flatMap((f) => f.ships.map((ship) => ({ ship, fleetId: f.id })))
+    .sort((a, b) => SHIPS[a.ship.type].attack / SHIPS[a.ship.type].upkeep - SHIPS[b.ship.type].attack / SHIPS[b.ship.type].upkeep || a.ship.id.localeCompare(b.ship.id))
+  for (const { ship, fleetId } of ships) {
+    if (short <= 0) break
+    const next = act(s, { type: 'disbandShips', empireId: empire.id, fleetId, shipIds: [ship.id] })
+    if (next === s) continue
+    s = next
+    short -= upkeep(ship.type)
+  }
+  return s
 }
 
 /** A rich AI rushes its shipyards' ships, then its construction, keeping AI_RUSH_RESERVE (every day, not just on its turns). */
