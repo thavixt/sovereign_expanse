@@ -6,7 +6,7 @@ import { TICKS_PER_DAY } from './game/data/time'
 import { gameLog } from './game/logger'
 import { deserializeGame, SAVE_VERSION, serializeGame } from './game/save'
 import { dayOf } from './game/step'
-import type { GameState } from './game/types'
+import { DIFFICULTIES, type Difficulty, type GameState } from './game/types'
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings'
 
 const KEY = 'sovereign-expanse.savedGame'
@@ -89,6 +89,27 @@ export function saveEmpireColor(color: number): void {
     localStorage.setItem(EMPIRE_COLOR_KEY, String(color))
   } catch (e) {
     gameLog('warn', 'Could not save empire colour (storage unavailable or full)', e)
+  }
+}
+
+const DIFFICULTY_KEY = 'sovereign-expanse.difficulty'
+const DEFAULT_DIFFICULTY: Difficulty = 'normal'
+
+/** The difficulty last picked on the start screen; the default if none is stored or it is invalid. */
+export function loadDifficulty(): Difficulty {
+  try {
+    const stored = localStorage.getItem(DIFFICULTY_KEY)
+    return DIFFICULTIES.find((d) => d === stored) ?? DEFAULT_DIFFICULTY
+  } catch {
+    return DEFAULT_DIFFICULTY
+  }
+}
+
+export function saveDifficulty(difficulty: Difficulty): void {
+  try {
+    localStorage.setItem(DIFFICULTY_KEY, difficulty)
+  } catch (e) {
+    gameLog('warn', 'Could not save difficulty (storage unavailable or full)', e)
   }
 }
 

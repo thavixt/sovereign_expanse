@@ -239,40 +239,53 @@ function printResults(results, source, days) {
   const alive = (r) => r.empires.filter((e) => e.eliminatedDay === null)
   const COUNTS = ['battles', 'pirateBattles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'brokeDays']
   console.log(`${results.length} AI-vs-AI games of up to ${days} days, rules from: ${source}\n`)
-  console.log('| Game | Setup | End day | Winner | Alive | 1st capture | ' + COUNTS.join(' | ') + ' |')
-  console.log('|' + ' --- |'.repeat(6 + COUNTS.length))
-  for (const r of results) {
+  const games = results.map((r) => {
     const { seed, galaxySize, rivals, difficulty } = r.options
-    const cells = [
+    return [
       seed,
-      `${galaxySize}, ${rivals} rivals, ${difficulty}`,
+      `${galaxySize}, ${rivals} ${rivals === 1 ? 'rival' : 'rivals'}, ${difficulty}`,
       r.endDay,
       r.decided ? (r.winner ?? 'nobody') : '-',
       `${alive(r).length}/${r.empires.length}`,
       r.firstCapture ?? '-',
       ...COUNTS.map((c) => r[c]),
     ]
-    console.log(`| ${cells.join(' | ')} |`)
-  }
+  })
+  printTable(['Game', 'Setup', 'End day', 'Winner', 'Alive', '1st capture', ...COUNTS], games, ['Game', 'Setup', 'Winner'])
 
   // Games differ in length once one is decided early, so counts are compared per 100 days,
   // and treasuries and the like only between games that ran to the end.
+  printStats('Per 100 days', COUNTS.map((c) => [c, results.map((r) => (r[c] * 100) / r.endDay)]))
   const survivors = results.filter((r) => !r.decided).flatMap(alive)
-  console.log('\n| Per 100 days | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
-  for (const c of COUNTS) printRow(c, results.map((r) => (r[c] * 100) / r.endDay))
-  if (survivors.length > 0) console.log('\n| Per surviving empire, at the end of undecided games | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
-  for (const k of ['credits', 'netCredits', 'alloys', 'colonies', 'population', 'ships', 'shipsBuilt', 'techs']) {
-    printRow(k, survivors.map((e) => e[k]))
+  if (survivors.length > 0) {
+    const KEYS = ['credits', 'netCredits', 'alloys', 'colonies', 'population', 'ships', 'shipsBuilt', 'techs']
+    printStats('Per surviving empire, at the end of undecided games', KEYS.map((k) => [k, survivors.map((e) => e[k])]))
   }
   const decided = results.filter((r) => r.decided).length
-  console.log(`\nDecided (one empire left): ${decided}/${results.length}.`)
+  console.log(`
+Decided (one empire left): ${decided}/${results.length}.`)
 }
 
-function printRow(name, values) {
-  const v = [...values].sort((a, b) => a - b)
-  if (v.length === 0) return
-  const mid = v.length / 2
-  const median = v.length % 2 ? v[Math.floor(mid)] : (v[mid - 1] + v[mid]) / 2
-  const mean = v.reduce((a, b) => a + b, 0) / v.length
-  console.log(`| ${[name, v[0], median, mean, v.at(-1)].map((x) => (typeof x === 'number' ? +x.toFixed(2) : x)).join(' | ')} |`)
+/** A table of the spread of each named list of values. */
+function printStats(title, lists) {
+  const rows = lists.map(([name, values]) => {
+    const v = [...values].sort((a, b) => a - b)
+    const mid = v.length / 2
+    const median = v.length % 2 ? v[Math.floor(mid)] : (v[mid - 1] + v[mid]) / 2
+    const mean = v.reduce((a, b) => a + b, 0) / v.length
+    // Always two decimals, so the decimal points line up.
+    return [name, ...[v[0], median, mean, v.at(-1)].map((x) => x.toFixed(2))]
+  })
+  console.log()
+  printTable([title, 'min', 'median', 'mean', 'max'], rows, [title])
+}
+
+/** A Markdown table padded to line up as plain text too. Columns are right-aligned, except those in `left`. */
+function printTable(header, rows, left) {
+  const isLeft = header.map((name) => left.includes(name))
+  const widths = header.map((name, i) => Math.max(3, ...[name, ...rows.map((row) => row[i])].map((cell) => String(cell).length)))
+  const line = (cells) => `| ${cells.map((cell, i) => (isLeft[i] ? String(cell).padEnd(widths[i]) : String(cell).padStart(widths[i]))).join(' | ')} |`
+  console.log(line(header))
+  console.log(line(widths.map((w, i) => (isLeft[i] ? '-'.repeat(w) : `${'-'.repeat(w - 1)}:`))))
+  for (const row of rows) console.log(line(row))
 }

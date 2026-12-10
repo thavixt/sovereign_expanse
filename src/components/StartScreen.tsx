@@ -4,7 +4,7 @@ import { SYSTEM_COUNT } from '../game/data/galaxy'
 import { DEFAULT_RIVALS_BY_SIZE, EMPIRE_COLORS, MAX_RIVALS, MAX_RIVALS_BY_SIZE, MIN_RIVALS } from '../game/data/empires'
 import { DIFFICULTIES, GALAXY_SIZES, type Difficulty, type GalaxySize } from '../game/types'
 import { cssColor } from '../i18n/message'
-import { loadEmpireColor, loadSavedGame, saveEmpireColor } from '../persistence'
+import { loadDifficulty, loadEmpireColor, loadSavedGame, saveDifficulty, saveEmpireColor } from '../persistence'
 import { useGameStore } from '../store/gameStore'
 import ContinueCard from './ContinueCard'
 import FullscreenButton from './FullscreenButton'
@@ -33,7 +33,12 @@ export default function StartScreen() {
   }
   const [galaxySize, setGalaxySize] = useState<GalaxySize>('medium')
   const [rivals, setRivals] = useState(DEFAULT_RIVALS_BY_SIZE.medium)
-  const [difficulty, setDifficulty] = useState<Difficulty>('normal')
+  // Remembered between visits too.
+  const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty)
+  const pickDifficulty = (picked: Difficulty) => {
+    setDifficulty(picked)
+    saveDifficulty(picked)
+  }
   const [seed, setSeed] = useState(randomSeed)
   const [randomEvents, setRandomEvents] = useState(true)
   const [diplomacy, setDiplomacy] = useState(true)
@@ -148,7 +153,7 @@ export default function StartScreen() {
             <SegmentedControl
               value={difficulty}
               options={DIFFICULTIES.map((d) => ({ value: d, label: t(`difficulty.${d}`) }))}
-              onChange={setDifficulty}
+              onChange={pickDifficulty}
             />
           </div>
         </div>

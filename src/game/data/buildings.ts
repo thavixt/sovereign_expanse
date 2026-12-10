@@ -22,8 +22,8 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 /** Daily output of one staffed building (before research bonuses). */
 export const BUILDING_OUTPUT = {
   habitatDomeHousing: 3,
-  mineAlloys: 2,
-  mineAlloysOnOre: 3,
+  mineAlloys: 1.5,
+  mineAlloysOnOre: 2.25,
   tradeHubCredits: 3,
   researchLabResearch: 2,
   defenseBatteryDefense: 20,
@@ -38,7 +38,7 @@ export const BUILDING_UPKEEP = 0.5
  * defense, by building). Once per building, however many such neighbours it has.
  */
 export const ADJACENCY: Record<BuildingType, { next: BuildingType; bonus: number } | null> = {
-  mine: { next: 'mine', bonus: 1 },
+  mine: { next: 'mine', bonus: 0.5 },
   tradeHub: { next: 'habitatDome', bonus: 1 },
   researchLab: { next: 'researchLab', bonus: 1 },
   defenseBattery: { next: 'defenseBattery', bonus: 10 },

@@ -7,9 +7,11 @@ import { DEFAULT_EMPIRE_COLOR, EMPIRE_COLORS } from '../game/data/empires'
 import {
   clearSavedGame,
   isAutosaveDue,
+  loadDifficulty,
   loadEmpireColor,
   loadSavedGame,
   loadSettings,
+  saveDifficulty,
   saveEmpireColor,
   saveGame,
   saveSettings,
@@ -244,5 +246,16 @@ describe('empire colour', () => {
     vi.stubGlobal('localStorage', broken)
     expect(loadEmpireColor()).toBe(DEFAULT_EMPIRE_COLOR)
     expect(() => saveEmpireColor(other)).not.toThrow()
+  })
+
+  it('remembers the difficulty last picked', () => {
+    expect(loadDifficulty()).toBe('normal')
+    saveDifficulty('hard')
+    expect(loadDifficulty()).toBe('hard')
+    localStorage.setItem('sovereign-expanse.difficulty', 'impossible')
+    expect(loadDifficulty()).toBe('normal')
+    vi.stubGlobal('localStorage', broken)
+    expect(loadDifficulty()).toBe('normal')
+    expect(() => saveDifficulty('hard')).not.toThrow()
   })
 })

@@ -641,7 +641,7 @@
     "superweapons": "Superweapons"
   },
   "techEffect": {
-    "efficientMining": "Mines produce +{{value}} alloy a day.",
+    "efficientMining": "Mines produce +{{value}} alloys a day.",
     "orbitalTrade": "Trade Hubs produce +{{value}} credit a day.",
     "arcologyDesign": "Habitat Domes house {{value}} million more people.",
     "automatedLabs": "Research Labs need no workers.",

@@ -96,7 +96,7 @@ what they can spend.
   credits open a breakdown of the day's credits (`CreditsBreakdown`).
 - **Adjacency bonuses** (`ADJACENCY` in `data/buildings.ts`, `hasAdjacencyBonus` /
   `neighbourTiles` in `economy.ts`): a working building with at least one finished building
-  of the right type sharing a side gets its bonus once: Mine +1 alloy next to a Mine, Trade
+  of the right type sharing a side gets its bonus once: Mine +0.5 alloys next to a Mine, Trade
   Hub +1 credit next to a Habitat Dome, Research Lab +1 next to a Research Lab, Defense
   Battery +10 defense next to a Defense Battery. The surface marks such tiles ✦, the tile
   line names the neighbour, and the build palette lists the rule. The AI places buildings
@@ -813,7 +813,7 @@ inline in logic.
   | Building        | Cost (cr / al) | Days | Effect per day (when staffed)       |
   | --------------- | -------------- | ---- | ----------------------------------- |
   | Habitat Dome    | 40 / 20        | 10   | +3 population cap, needs no workers |
-  | Mine            | 30 / 10        | 8    | +2 alloys (+3 on `ore`)             |
+  | Mine            | 30 / 10        | 8    | +1.5 alloys (+2.25 on `ore`)        |
   | Trade Hub       | 40 / 15        | 8    | +3 credits                          |
   | Research Lab    | 50 / 20        | 12   | +2 research                         |
   | Shipyard        | 80 / 40        | 20   | Builds ships; max 1 per colony      |
@@ -881,7 +881,7 @@ inline in logic.
   accumulate on the project per day.
 - 19 techs in four branches, each tier requiring the previous one in that branch
   (plus the Superweapons branch):
-  - **Economy:** Efficient Mining (mines +1 alloy), Orbital Trade (trade hubs +1 credit),
+  - **Economy:** Efficient Mining (mines +0.5 alloys), Orbital Trade (trade hubs +1 credit),
     Arcology Design (Habitat Domes +2 cap), Automated Labs (labs need no workers).
   - **Military:** Hardened Hulls (+20% hull), Targeting Computers (+20% attack),
     Planetary Shields (+50% planetary defense), Composite Armor (+25% hull more), Plasma
@@ -918,8 +918,9 @@ inline in logic.
   parallax layers whose drift direction wanders, still with reduced motion): the version
   at the top, a fullscreen button top right (browser tabs only: hidden in the installed app,
   which opens full screen anyway; `fullscreen.ts`, `FullscreenButton`), new game (empire name, colour, galaxy size, number of rivals, difficulty,
-  seed: random or typed, random events on or off, diplomacy on or off; the colour last picked is remembered in localStorage,
-  `sovereign-expanse.empireColor`, via `loadEmpireColor` / `saveEmpireColor`), Options, continue the saved game, and "How to play": a tabbed
+  seed: random or typed, random events on or off, diplomacy on or off; the colour and difficulty last picked are remembered in localStorage,
+  `sovereign-expanse.empireColor` and `.difficulty`, via `loadEmpireColor` / `saveEmpireColor` and
+  `loadDifficulty` / `saveDifficulty`), Options, continue the saved game, and "How to play": a tabbed
   rules dialog (`components/rules/`) covering the goal and flow of a game, resources and
   research, colonies, fleets, combat and controls. Its numbers and the building and ship
   tables come from `src/game/data/`, so it stays in step with the rules: when a rule

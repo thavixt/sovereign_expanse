@@ -26,7 +26,7 @@ New features and changes not yet committed. Details are in AGENTS.md.
 
 ## Colonies (roadmap #5)
 
-- **Adjacency bonuses:** Mine next to a Mine +1 alloy, Trade Hub next to a Habitat Dome +1
+- **Adjacency bonuses:** Mine next to a Mine +0.5 alloys, Trade Hub next to a Habitat Dome +1
   credit, Research Lab next to a Research Lab +1 research, Defense Battery next to a Defense
   Battery +10 defense. Each building gets its bonus once. The surface marks these buildings
   ✦, and the build palette lists the rules. The AI places its buildings to get them.

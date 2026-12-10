@@ -54,7 +54,7 @@ export const TECHS = Object.fromEntries(
 /** What each tech does (see research.ts → modifiersOf). */
 export const TECH_EFFECTS = {
   /** efficientMining: extra alloys per staffed Mine. */
-  mineBonus: 1,
+  mineBonus: 0.5,
   /** orbitalTrade: extra credits per staffed Trade Hub. */
   tradeBonus: 1,
   /** arcologyDesign: extra population cap per Habitat Dome. */
