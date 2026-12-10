@@ -218,8 +218,9 @@ async function playGame({ bundle, options, days }) {
     empires: s.empireOrder.map((id) => {
       const { credits, alloys, techs, eliminatedAt, temperament } = s.empires[id]
       const eliminatedDay = eliminatedAt === null ? null : Math.floor(eliminatedAt / game.TICKS_PER_DAY)
-      const income = game.empireReport(s, id).credits
-      return { id, temperament, credits, alloys, income, techs: techs.length, eliminatedDay, ...game.empireSummary(s, id) }
+      // The day's change, after costs (the game's own dailyIncome is before them).
+      const netCredits = game.empireReport(s, id).credits
+      return { id, temperament, credits, alloys, netCredits, techs: techs.length, eliminatedDay, ...game.empireSummary(s, id) }
     }),
   }
 }
@@ -260,7 +261,7 @@ function printResults(results, source, days) {
   console.log('\n| Per 100 days | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
   for (const c of COUNTS) printRow(c, results.map((r) => (r[c] * 100) / r.endDay))
   if (survivors.length > 0) console.log('\n| Per surviving empire, at the end of undecided games | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
-  for (const k of ['credits', 'income', 'alloys', 'colonies', 'population', 'ships', 'shipsBuilt', 'techs']) {
+  for (const k of ['credits', 'netCredits', 'alloys', 'colonies', 'population', 'ships', 'shipsBuilt', 'techs']) {
     printRow(k, survivors.map((e) => e[k]))
   }
   const decided = results.filter((r) => r.decided).length
