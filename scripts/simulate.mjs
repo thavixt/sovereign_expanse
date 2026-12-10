@@ -41,6 +41,8 @@ async function main() {
       'no-diplomacy': { type: 'boolean', default: false },
     },
   })
+  // E.g. from an unset shell variable.
+  if (values.ref === '') throw new Error('--ref needs a commit.')
   const games = positiveInt('games', values.games)
   const days = positiveInt('days', values.days)
   const code = await bundleGame(values.ref)
