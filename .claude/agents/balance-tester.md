@@ -26,7 +26,7 @@ Give long runs a generous timeout (up to 600000 ms). If the script doesn't measu
 
 ## Judging the numbers
 
-`AGENTS.md` records earlier results ("Tuning", "Tuning results", and the secession numbers under "Unrest and secession"): Grep for them and compare. They come from different versions and sample sizes, so treat them as rough guides. Warning signs: no fighting at all, wars that never end, empires falling before the AI's first attack day, frequent secessions or bankruptcies, or treasuries that only pile up.
+`AGENTS.md` records earlier results ("Tuning", "Tuning results", and the secession numbers under "Unrest and secession"): Grep for them and compare. They come from different versions and sample sizes, so treat them as rough guides. Warning signs: no fighting at all, wars that never end, empires falling before the AI's first attack day, frequent secessions, many days spent bankrupt (`brokeDays`, added up over all empires), or treasuries that only pile up.
 
 Know the limits. Only AI players are simulated, with simulated battles, so this says little about what a human would do, about 2D battles, or about superweapons, which the AI doesn't use. A game ends early once one empire is left. Such games are left out of the end-of-game table, so a change in how many are decided also changes which games that table covers.
 

@@ -136,13 +136,12 @@ async function playGame({ code, options, days }) {
   // The computer plays the player's empire too, so it gets the difficulty's production like the rest.
   const seat = s.empires[s.playerId]
   s = { ...s, empires: { ...s.empires, [seat.id]: { ...seat, isPlayer: false } } }
-  const counts = { battles: 0, captures: 0, secessions: 0, wars: 0, treaties: 0, trades: 0, raids: 0, bankruptcies: 0 }
+  const counts = { battles: 0, captures: 0, secessions: 0, wars: 0, treaties: 0, trades: 0, raids: 0, brokeDays: 0 }
   // Log entries written once, for one empire, whenever the thing happens.
   const LOGGED = {
     'log.colonyCaptured': 'captures',
     'log.colonySeceded': 'secessions',
     'log.event.pirateRaid': 'raids',
-    'log.bankrupt': 'bankruptcies',
   }
   let firstCapture = null
 
@@ -156,6 +155,8 @@ async function playGame({ code, options, days }) {
       counts[count]++
       if (count === 'captures') firstCapture ??= day
     }
+    // Days broke, over all empires: one struggling empire goes broke and recovers again and again.
+    counts.brokeDays += living(s).filter((id) => s.empires[id].bankrupt).length
     counts.battles += s.battleReports.filter((r) => r.id >= before.nextId).length
     for (const [pair, now] of Object.entries(s.relations)) {
       const was = before.relations[pair]
@@ -192,7 +193,7 @@ function keepPlaying(s) {
 
 function printResults(results, source, days) {
   const alive = (r) => r.empires.filter((e) => e.eliminatedAt === null)
-  const COUNTS = ['battles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'bankruptcies']
+  const COUNTS = ['battles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'brokeDays']
   console.log(`${results.length} AI-vs-AI games of up to ${days} days, rules from: ${source}\n`)
   console.log('| Game | Setup | End day | Winner | Alive | 1st capture | ' + COUNTS.join(' | ') + ' |')
   console.log('|' + ' --- |'.repeat(6 + COUNTS.length))
