@@ -145,7 +145,7 @@ async function playGame({ code, options, days }) {
 
   for (let day = 1; day <= days && !s.outcome; day++) {
     const before = s
-    for (let t = 0; t < game.TICKS_PER_DAY && !s.outcome; t++) s = game.step(s, () => true)
+    for (let t = 0; t < game.TICKS_PER_DAY && !s.outcome; t++) s = keepPlaying(game.step(s, () => true))
     // The log and the reports keep only the latest entries, so they are counted every day. Ids only rise.
     for (const entry of s.log) {
       const count = LOGGED[entry.message.key]
@@ -165,7 +165,8 @@ async function playGame({ code, options, days }) {
   return {
     options,
     endDay: Math.floor(s.tick / game.TICKS_PER_DAY),
-    outcome: s.outcome?.result ?? null,
+    decided: s.outcome !== null,
+    winner: s.outcome ? (living(s)[0] ?? null) : null,
     firstCapture,
     ...counts,
     empires: s.empireOrder.map((id) => {
@@ -176,11 +177,21 @@ async function playGame({ code, options, days }) {
   }
 }
 
+function living(s) {
+  return s.empireOrder.filter((id) => s.empires[id].eliminatedAt === null)
+}
+
+/** The game ends when the player's empire is out. With several rivals left, one of them takes its seat and the game goes on. */
+function keepPlaying(s) {
+  const left = living(s)
+  return s.outcome && left.length > 1 ? { ...s, playerId: left[0], outcome: null } : s
+}
+
 function printResults(results, source, days) {
   const alive = (r) => r.empires.filter((e) => e.eliminatedAt === null)
   const COUNTS = ['battles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'bankruptcies']
   console.log(`${results.length} AI-vs-AI games of up to ${days} days, rules from: ${source}\n`)
-  console.log('| Game | Setup | End day | Outcome | Alive | 1st capture | ' + COUNTS.join(' | ') + ' |')
+  console.log('| Game | Setup | End day | Winner | Alive | 1st capture | ' + COUNTS.join(' | ') + ' |')
   console.log('|' + ' --- |'.repeat(6 + COUNTS.length))
   for (const r of results) {
     const { seed, galaxySize, rivals, difficulty } = r.options
@@ -188,7 +199,7 @@ function printResults(results, source, days) {
       seed,
       `${galaxySize}, ${rivals} rivals, ${difficulty}`,
       r.endDay,
-      r.outcome ?? 'undecided',
+      r.decided ? (r.winner ?? 'nobody') : '-',
       `${alive(r).length}/${r.empires.length}`,
       r.firstCapture ?? '-',
       ...COUNTS.map((c) => r[c]),
@@ -196,16 +207,17 @@ function printResults(results, source, days) {
     console.log(`| ${cells.join(' | ')} |`)
   }
 
-  const survivors = results.flatMap(alive)
-  console.log('\n| Per game | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
-  for (const c of COUNTS) printRow(c, results.map((r) => r[c]))
-  console.log('\n| Per surviving empire, at the end | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
+  // Games differ in length once one is decided early, so counts are compared per 100 days,
+  // and treasuries and the like only between games that ran to the end.
+  const survivors = results.filter((r) => !r.decided).flatMap(alive)
+  console.log('\n| Per 100 days | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
+  for (const c of COUNTS) printRow(c, results.map((r) => (r[c] * 100) / r.endDay))
+  if (survivors.length > 0) console.log('\n| Per surviving empire, at the end of undecided games | min | median | mean | max |\n| --- | --- | --- | --- | --- |')
   for (const k of ['credits', 'income', 'alloys', 'colonies', 'population', 'ships', 'shipsBuilt', 'techs']) {
     printRow(k, survivors.map((e) => e[k]))
   }
-  const ended = results.filter((r) => r.outcome).length
-  console.log(`\nEnded early: ${ended}/${results.length}. The game ends once empire e0 (the player's seat) is out, even`)
-  console.log('with several rivals left, so "defeat" does not always mean that one empire won.')
+  const decided = results.filter((r) => r.decided).length
+  console.log(`\nDecided (one empire left): ${decided}/${results.length}.`)
 }
 
 function printRow(name, values) {
@@ -214,5 +226,5 @@ function printRow(name, values) {
   const mid = v.length / 2
   const median = v.length % 2 ? v[Math.floor(mid)] : (v[mid - 1] + v[mid]) / 2
   const mean = v.reduce((a, b) => a + b, 0) / v.length
-  console.log(`| ${[name, v[0], median, mean, v.at(-1)].map((x) => (typeof x === 'number' ? +x.toFixed(1) : x)).join(' | ')} |`)
+  console.log(`| ${[name, v[0], median, mean, v.at(-1)].map((x) => (typeof x === 'number' ? +x.toFixed(2) : x)).join(' | ')} |`)
 }
