@@ -1,5 +1,5 @@
 // Map input: drag to pan, wheel or pinch to zoom, click to select, right-click (or a long press
-// on a touch screen) to order the selected fleet, and WASD (held) to move the camera.
+// on a touch screen) to order the selected fleets, Shift to select several, and WASD (held) to move the camera.
 import type { FleetId, SystemId } from '../game/types'
 import type { GalaxyRenderer, PanDirection } from './galaxyRenderer'
 
@@ -13,9 +13,20 @@ const CLICK_SLOP = 5
 /** Holding a finger still on a system this long (ms) orders the selected fleet there. */
 const LONG_PRESS_MS = 450
 
+export interface ScreenBox {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
 export interface MapInputHandlers {
-  /** Left click or tap: a fleet marker if one is under the pointer, else a system or empty space. */
-  onSelect: (target: { fleetId: FleetId } | { systemId: SystemId | null }, touch: boolean) => void
+  /** Left click or tap: a fleet marker if one is under the pointer, else a system or empty space. `add`: with Shift held. */
+  onSelect: (target: { fleetId: FleetId } | { systemId: SystemId | null }, touch: boolean, add: boolean) => void
+  /** A selection box is being dragged with Shift (screen px; null: no longer). */
+  onBox: (box: ScreenBox | null) => void
+  /** The fleets in a finished selection box. */
+  onBoxSelect: (fleetIds: FleetId[]) => void
   /** Right click or long press on a system. */
   onCommand: (systemId: SystemId) => void
   /** The system under a mouse pointer changed (null: none, or the pointer left the map). */
@@ -28,6 +39,8 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
   let dragged = false
   let pressStart = { x: 0, y: 0 }
   let pinchDistance = 0
+  /** Dragging a selection box (Shift held when the mouse button went down) rather than the map. */
+  let boxing = false
   let longPress: ReturnType<typeof setTimeout> | undefined
   /** The long press already gave its order: the release does nothing. */
   let ordered = false
@@ -42,6 +55,13 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
     return { distance: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
   }
 
+  const boxTo = (p: { x: number; y: number }): ScreenBox => ({
+    left: Math.min(p.x, pressStart.x),
+    top: Math.min(p.y, pressStart.y),
+    width: Math.abs(p.x - pressStart.x),
+    height: Math.abs(p.y - pressStart.y),
+  })
+
   const onPointerDown = (e: PointerEvent) => {
     canvas.setPointerCapture(e.pointerId)
     const p = local(e)
@@ -50,6 +70,7 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
       dragged = false
       ordered = false
       pressStart = p
+      boxing = e.pointerType === 'mouse' && e.button === 0 && e.shiftKey
       if (e.pointerType !== 'mouse') {
         longPress = setTimeout(() => {
           const systemId = renderer.systemAt(p.x, p.y, true)
@@ -88,7 +109,9 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
       dragged = true
       cancelLongPress()
     }
-    if (dragged) {
+    if (dragged && boxing) {
+      handlers.onBox(boxTo(p))
+    } else if (dragged) {
       canvas.style.cursor = 'grabbing'
       renderer.camera.panBy(p.x - prev.x, p.y - prev.y)
     }
@@ -99,12 +122,17 @@ export function attachMapInput(canvas: HTMLCanvasElement, renderer: GalaxyRender
     if (pointers.size > 0) return
     cancelLongPress()
     canvas.style.cursor = 'default'
-    if (dragged || ordered || e.type === 'pointercancel') return
     const p = local(e)
+    if (boxing && dragged) {
+      handlers.onBox(null)
+      if (e.type !== 'pointercancel') handlers.onBoxSelect(renderer.fleetsIn(boxTo(p)))
+      return
+    }
+    if (dragged || ordered || e.type === 'pointercancel') return
     const touch = e.pointerType !== 'mouse'
     if (e.button === 0) {
       const fleetId = renderer.fleetAt(p.x, p.y, touch)
-      handlers.onSelect(fleetId ? { fleetId } : { systemId: renderer.systemAt(p.x, p.y, touch) }, touch)
+      handlers.onSelect(fleetId ? { fleetId } : { systemId: renderer.systemAt(p.x, p.y, touch) }, touch, e.shiftKey)
     } else if (e.button === 2) {
       const systemId = renderer.systemAt(p.x, p.y)
       if (systemId) handlers.onCommand(systemId)

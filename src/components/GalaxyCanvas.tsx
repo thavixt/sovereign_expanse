@@ -11,6 +11,7 @@ import { useGameStore } from '../store/gameStore'
  */
 export default function GalaxyCanvas() {
   const hostRef = useRef<HTMLDivElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const host = hostRef.current!
@@ -34,7 +35,7 @@ export default function GalaxyCanvas() {
         // Pixi renders every frame by default; here a frame is rendered only when the map changed.
         app.ticker.remove(app.render, app)
         const detach = attachMapInput(app.canvas, renderer, {
-          onSelect: (target, touch) => {
+          onSelect: (target, touch, add) => {
             const store = useGameStore.getState()
             // Picking a patrol: a click picks the system (or the system of a stopped fleet clicked).
             if (store.patrolPick && store.game) {
@@ -43,17 +44,27 @@ export default function GalaxyCanvas() {
               if (systemId) store.pickPatrolSystem(systemId)
               return
             }
+            // With Shift: more of your fleets (a stray click keeps those you have).
+            if (add) {
+              if ('fleetId' in target) store.toggleFleet(target.fleetId)
+              return
+            }
             if ('fleetId' in target) store.selectFleet(target.fleetId)
             // On a touch screen, tapping a system keeps your selected fleet, so the system panel
             // can offer to send it there (there is no right-click).
             else store.selectSystem(target.systemId, touch && target.systemId !== null)
           },
           onCommand: (systemId) => {
-            const { game, selectedFleetId, issue } = useGameStore.getState()
-            const fleet = game && selectedFleetId ? game.fleets[selectedFleetId] : null
-            if (game && fleet?.owner === game.playerId) {
-              issue({ type: 'moveFleet', empireId: game.playerId, fleetId: fleet.id, to: systemId })
-            }
+            useGameStore.getState().sendFleets(systemId)
+          },
+          onBox: (box) => {
+            const div = boxRef.current
+            if (!div) return
+            div.hidden = box === null
+            if (box) for (const side of ['left', 'top', 'width', 'height'] as const) div.style[side] = `${box[side]}px`
+          },
+          onBoxSelect: (ids) => {
+            if (!useGameStore.getState().patrolPick) useGameStore.getState().addFleets(ids)
           },
           onHover: (systemId) => useGameStore.getState().setHoveredSystem(systemId),
         })
@@ -81,5 +92,11 @@ export default function GalaxyCanvas() {
     }
   }, [])
 
-  return <div ref={hostRef} className="absolute inset-0 overflow-hidden" />
+  return (
+    <>
+      <div ref={hostRef} className="absolute inset-0 overflow-hidden" />
+      {/* The box selecting fleets (Shift and drag). */}
+      <div ref={boxRef} hidden className="pointer-events-none absolute border border-sky-300/80 bg-sky-400/10" />
+    </>
+  )
 }

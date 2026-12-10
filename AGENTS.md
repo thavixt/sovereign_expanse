@@ -222,6 +222,13 @@ what they can spend.
   during a battle. The fleet panel's Disband button (two clicks) takes the ships chosen with the
   split counters, or the whole fleet. A bankrupt AI disbands the ships with the least attack for
   their upkeep until it can pay off its debt in `AI_DEBT_DAYS` (60; `planDisband`).
+- **Several fleets at once** (`store/selection.ts`): `fleetGroup` in the store holds two or more of the
+  player's fleets (else it is empty and `selectedFleetId` is the only one). Shift-click on the map,
+  the fleet list or the system panel adds or removes one (`toggleFleet`), Shift-drag on the map
+  boxes them (`addFleets`), and the fleet list has checkboxes, for touch. Sending fleets (right-click,
+  long press, F, "Send … here") sends all selected (`sendFleets`, `issueAll`: valid orders are
+  applied, and a notice shows only if none was). `FleetGroupPanel` replaces the fleet panel.
+  `refreshSelection` follows merges and drops lost fleets.
 - **Patrols** (`patrol.ts`; `setPatrol`): `Fleet.patrol` (optional; absent or null means none,
   so saves from before it still load) holds two systems and the one it heads for. Every tick
   before movement, a stopped patrolling fleet sets off for that end, or turns back to the
@@ -1164,6 +1171,7 @@ src/
   loop.ts                  // fixed-timestep game loop (rAF), speed, tickFraction() for the renderer
   store/gameStore.ts       // zustand: game, speed, options, UI selection, issue(command), notice,
                            // auto-pause, autosave scheduling
+  store/selection.ts       // which fleets are selected: one, or a group
   game/                    // PURE LOGIC: no React, no Pixi, no DOM. The core at the top, domains in folders
     types.ts               // ids, GameState, Empire, StarSystem, Planet, Fleet, Ship, Command, GameMessage
     state.ts               // immutable-update helpers: withPlanet/withFleet, logEvent, ids, fleetsAt
@@ -1220,7 +1228,7 @@ src/
   render/                  // Pixi: galaxyRenderer.ts (layers, render-on-change), camera.ts (pan/zoom),
                            // input.ts (mouse, touch, keys), resolution.ts (Sharp graphics)
   tactical/                // 2D battles: engine.ts + draw.ts + shipShapes.ts (ships), ground.ts + groundDraw.ts (invasions)
-  components/              // React UI: GameScreen, GalaxyCanvas, TopBar, SystemPanel, FleetPanel,
+  components/              // React UI: GameScreen, GalaxyCanvas, TopBar, SystemPanel, FleetPanel, FleetGroupPanel,
                            // PlanetView (SurfaceGrid + SurfaceTile, BuildPalette + DraggableTool, ShipyardPanel,
                            // ShipQueue, RallyPointPicker; CompactQueue for both queues, under the grid;
                            // rush.ts: rush buttons), CreditsBreakdown (top bar), EventLog, BattleReportView, EndScreen,

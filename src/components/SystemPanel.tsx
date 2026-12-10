@@ -9,6 +9,7 @@ import { cssColor, empireName, fleetLabel, planetName } from '../i18n/message'
 import MegaprojectLabel from './MegaprojectLabel'
 import RelationBadge from './RelationBadge'
 import { useGameStore } from '../store/gameStore'
+import { ownSelected, selectedIds } from '../store/selection'
 
 const PLANET_DOT_SIZE = { small: 'size-3', medium: 'size-4', large: 'size-5' } as const
 
@@ -17,7 +18,8 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
   const game = useGameStore((s) => s.game)
   const revealMap = useGameStore((s) => s.revealMap)
   const selectedFleetId = useGameStore((s) => s.selectedFleetId)
-  const { selectSystem, selectFleet, openPlanet, issue } = useGameStore.getState()
+  const fleetGroup = useGameStore((s) => s.fleetGroup)
+  const { selectSystem, selectFleet, toggleFleet, openPlanet, sendFleets } = useGameStore.getState()
   if (!game) return null
 
   const system = game.systems[systemId]
@@ -26,9 +28,9 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
   const known = knowledge !== 'unknown'
   // Other empires' fleets only while the system is in sensor range.
   const fleets = fleetsAt(game, systemId).filter((f) => f.owner === game.playerId || knowledge === 'visible')
-  // The player's selected fleet, if it isn't already here or on its way.
-  const selected = selectedFleetId ? game.fleets[selectedFleetId] : undefined
-  const sendable = selected?.owner === game.playerId && (selected.path.at(-1) ?? selected.systemId) !== systemId ? selected : null
+  const selected = new Set(selectedIds({ selectedFleetId, fleetGroup }))
+  // The player's selected fleets that aren't already here or on their way.
+  const sendable = ownSelected(game, { selectedFleetId, fleetGroup }).filter((f) => (f.path.at(-1) ?? f.systemId) !== systemId)
 
   return (
     <aside className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700/70 bg-slate-900/85 text-slate-200 shadow-xl">
@@ -54,15 +56,15 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
         <p className="border-b border-red-500/30 bg-red-500/10 px-4 py-1.5 text-sm font-semibold text-red-300">⚔ {t('system.battle')}</p>
       )}
 
-      {sendable && (
+      {sendable.length > 0 && (
         <div className="border-b border-slate-700/70 p-2">
           <button
             type="button"
-            onClick={() => issue({ type: 'moveFleet', empireId: game.playerId, fleetId: sendable.id, to: systemId })}
+            onClick={() => sendFleets(systemId)}
             title={t('system.sendFleetHint')}
             className="w-full rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-500"
           >
-            {t('system.sendFleet', { fleet: fleetLabel(t, sendable) })}
+            {sendable.length === 1 ? t('system.sendFleet', { fleet: fleetLabel(t, sendable[0]) }) : t('system.sendFleets', { count: sendable.length })}
           </button>
         </div>
       )}
@@ -126,9 +128,9 @@ export default function SystemPanel({ systemId }: { systemId: SystemId }) {
                   <li key={fleet.id}>
                     <button
                       type="button"
-                      onClick={() => selectFleet(fleet.id)}
-                      aria-pressed={fleet.id === selectedFleetId}
-                      className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-800 ${fleet.id === selectedFleetId ? 'bg-slate-800' : ''}`}
+                      onClick={(e) => (e.shiftKey ? toggleFleet(fleet.id) : selectFleet(fleet.id))}
+                      aria-pressed={selected.has(fleet.id)}
+                      className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-800 ${selected.has(fleet.id) ? 'bg-slate-800' : ''}`}
                     >
                       <span className="ml-1.5 size-2.5 rotate-45 rounded-sm" style={{ backgroundColor: cssColor(game.empires[fleet.owner].color) }} />
                       <span className="flex-1">{fleetLabel(t, fleet)}</span>

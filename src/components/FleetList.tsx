@@ -4,12 +4,13 @@ import { fleetSpeed } from '../game/fleets/movement'
 import { SHIP_TYPES, type Fleet } from '../game/types'
 import { fleetLabel } from '../i18n/message'
 import { useGameStore } from '../store/gameStore'
+import { selectedIds } from '../store/selection'
 import { SHIP_ICON } from './icons'
 
 /**
  * The player's fleets in one list: where each is and what it is doing, its ships by type
  * (icons, with names on hover) and its hull when damaged. Clicking one selects it and
- * centres the map on it.
+ * centres the map on it; its checkbox (or Shift-click) selects several.
  */
 export default function FleetList() {
   const { t } = useTranslation()
@@ -18,11 +19,14 @@ export default function FleetList() {
   const battles = useGameStore((s) => s.game?.battles)
   const player = useGameStore((s) => (s.game ? s.game.empires[s.game.playerId] : undefined))
   const selectedFleetId = useGameStore((s) => s.selectedFleetId)
-  const { selectFleet, focusSystem, setFleetListOpen } = useGameStore.getState()
+  const fleetGroup = useGameStore((s) => s.fleetGroup)
+  const { selectFleet, toggleFleet, focusSystem, setFleetListOpen } = useGameStore.getState()
   if (!fleets || !systems || !player) return null
 
   // Object order: the order the fleets were created, so the list stays put as they move.
   const own = Object.values(fleets).filter((f) => f.owner === player.id)
+
+  const selected = new Set(selectedIds({ selectedFleetId, fleetGroup }))
 
   const status = (fleet: Fleet): string => {
     if (fleet.path.length === 0) {
@@ -61,12 +65,22 @@ export default function FleetList() {
             const hullPercent = Math.floor((hull / fullHull) * 100)
             const patrol = fleet.patrol
             return (
-              <li key={fleet.id}>
+              <li key={fleet.id} className={`flex items-center rounded-md hover:bg-slate-800/70 ${selected.has(fleet.id) ? 'bg-sky-900/40 ring-1 ring-sky-500/50' : ''}`}>
+                {/* Selects several fleets (the only way on a touch screen, which has no Shift). */}
+                <label className="flex cursor-pointer items-center self-stretch pr-1 pl-2" title={t('fleetList.select')}>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(fleet.id)}
+                    onChange={() => toggleFleet(fleet.id)}
+                    aria-label={t('fleetList.selectFleet', { fleet: fleetLabel(t, fleet) })}
+                    className="size-4 accent-sky-500"
+                  />
+                </label>
                 <button
                   type="button"
-                  onClick={() => focus(fleet)}
-                  aria-current={fleet.id === selectedFleetId}
-                  className={`w-full rounded-md px-2 py-1.5 text-left hover:bg-slate-800/70 ${fleet.id === selectedFleetId ? 'bg-sky-900/40 ring-1 ring-sky-500/50' : ''}`}
+                  onClick={(e) => (e.shiftKey ? toggleFleet(fleet.id) : focus(fleet))}
+                  aria-current={selected.has(fleet.id)}
+                  className="min-w-0 flex-1 px-1.5 py-1.5 text-left"
                 >
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-medium">{fleetLabel(t, fleet)}</span>

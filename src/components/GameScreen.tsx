@@ -9,6 +9,7 @@ import EndScreen from './EndScreen'
 import DiplomacyPanel from './DiplomacyPanel'
 import ResearchPanel from './research/ResearchPanel'
 import EventLog from './EventLog'
+import FleetGroupPanel from './FleetGroupPanel'
 import FleetList from './FleetList'
 import FleetPanel from './FleetPanel'
 import GalaxyCanvas from './GalaxyCanvas'
@@ -42,6 +43,7 @@ export default function GameScreen() {
   const selectedSystemId = useGameStore((s) => s.selectedSystemId)
   const selectedPlanetId = useGameStore((s) => s.selectedPlanetId)
   const selectedFleetId = useGameStore((s) => s.selectedFleetId)
+  const groupSelected = useGameStore((s) => s.fleetGroup.length > 0)
   const openReportId = useGameStore((s) => s.openReportId)
   const endScreenOpen = useGameStore((s) => s.endScreenOpen)
   const researchOpen = useGameStore((s) => s.researchOpen)
@@ -129,7 +131,7 @@ export default function GameScreen() {
             </div>
           )}
           <div className="absolute top-3 right-3 bottom-16 flex flex-col items-end gap-3 overflow-y-auto sm:top-4 sm:right-4 sm:bottom-4">
-            {selectedFleetId && <FleetPanel key={selectedFleetId} fleetId={selectedFleetId} />}
+            {groupSelected ? <FleetGroupPanel /> : selectedFleetId && <FleetPanel key={selectedFleetId} fleetId={selectedFleetId} />}
             {selectedSystemId && <SystemPanel key={selectedSystemId} systemId={selectedSystemId} />}
           </div>
           {/* Left: the fleet list at the top, the event log at the bottom; the list shrinks to leave the log room. */}

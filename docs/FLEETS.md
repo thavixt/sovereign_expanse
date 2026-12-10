@@ -30,7 +30,7 @@ Command: `disbandShips { empireId, fleetId, shipIds }`. The ships are gone, with
 **Tests:** the command and its refusals; the AI recovers from debt and leaves a healthy fleet
 alone.
 
-## Step 2: Several fleets at once
+## Step 2: Several fleets at once (built)
 
 **Selecting**, your own fleets only:
 

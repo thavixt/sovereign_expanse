@@ -132,7 +132,9 @@
     "openPlanetHint": "Open the planet (P)",
     "battle": "Battle in progress",
     "defense": "Defense {{value}}/{{max}}",
-    "besieged": "Besieged"
+    "besieged": "Besieged",
+    "sendFleets_one": "Send {{count}} fleet here",
+    "sendFleets_other": "Send {{count}} fleets here"
   },
   "planetType": {
     "terran": "Terran",
@@ -689,7 +691,7 @@
       "panHow": "Drag or hold W A S D to move, mouse wheel to zoom (pinch on touch screens)",
       "select": "Select a system or fleet",
       "selectHow": "Click or tap it",
-      "move": "Send the selected fleet",
+      "move": "Send the selected fleets",
       "moveHow": "Right-click the destination, or point at it and press F. On a touch screen, long-press it, or tap it and press “Send … here” in its panel",
       "planet": "Open a planet",
       "planetHow": "Click it in the system panel, or press P with its system (or a fleet there) selected",
@@ -704,7 +706,9 @@
       "speed": "Set the speed",
       "speedHow": "0 pause, 1 / 2 / 4 for 1×, 2× or 4× (or the buttons in the top bar)",
       "research": "Research panel",
-      "researchHow": "R, or the research counter in the top bar"
+      "researchHow": "R, or the research counter in the top bar",
+      "selectSeveral": "Select several fleets",
+      "selectSeveralHow": "Shift-click them, or drag a box around them with Shift held. On a touch screen, tick them in the fleet list (L). Orders to move then go to all of them"
     },
     "research": {
       "intro": "Open the Research panel from the research counter in the top bar and pick one technology to work on. Your labs’ daily points go into it until it is done; then pick the next one. Economy and Expansion have four tiers each and Military six, and a tier can only be researched after the one before it. You can also queue techs: when the current one is done, the next in the queue starts on its own, and queueing a tech that needs others queues those first. Points already put into a tech are kept if you switch to another, but points made while no project is selected are lost. The game pauses when a project is done.",
@@ -818,7 +822,9 @@
     "close": "Close the fleet list",
     "none": "You have no fleets.",
     "inBattle": "In battle at {{system}}",
-    "hullPercent": "Hull {{percent}}%"
+    "hullPercent": "Hull {{percent}}%",
+    "select": "Select several fleets",
+    "selectFleet": "Select {{fleet}}"
   },
   "diplomacy": {
     "title": "Diplomacy",
@@ -1063,5 +1069,13 @@
     "workOnTechs": "Turn labs to technologies",
     "workOnSite": "Turn labs to the megaproject",
     "techWaits": "after that: {{tech}}"
+  },
+  "fleetGroup": {
+    "title_one": "{{count}} fleet",
+    "title_other": "{{count}} fleets",
+    "remove": "Take {{fleet}} out",
+    "moveHint": "Right-click a system on the map to send them all there.",
+    "merge": "Merge",
+    "mergeHint": "Those stopped in the same system become one fleet"
   }
 }

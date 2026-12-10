@@ -12,7 +12,9 @@ import { siteOwner, siteShare } from '../game/megaprojects/sites'
 import { knowledgeOf, type SystemKnowledge } from '../game/galaxy/visibility'
 import type { GameStore } from '../store/gameStore'
 import { tickFraction } from '../loop'
+import { selectedIds } from '../store/selection'
 import { Camera } from './camera'
+import type { ScreenBox } from './input'
 
 const LANE_COLOR = 0x64748b
 const UNKNOWN_STAR_COLOR = 0x475569
@@ -112,6 +114,7 @@ export class GalaxyRenderer {
     game: null as GameState | null,
     selectedSystemId: null as SystemId | null,
     selectedFleetId: null as FleetId | null,
+    fleetGroup: null as GameStore['fleetGroup'] | null,
     hoveredSystemId: null as SystemId | null,
     revealMap: false,
     patrolPick: null as GameStore['patrolPick'],
@@ -189,6 +192,7 @@ export class GalaxyRenderer {
       d.game !== game ||
       d.selectedSystemId !== store.selectedSystemId ||
       d.selectedFleetId !== store.selectedFleetId ||
+      d.fleetGroup !== store.fleetGroup ||
       d.hoveredSystemId !== this.hoveredSystemId ||
       d.revealMap !== store.revealMap ||
       d.patrolPick !== store.patrolPick
@@ -205,6 +209,7 @@ export class GalaxyRenderer {
       game,
       selectedSystemId: store.selectedSystemId,
       selectedFleetId: store.selectedFleetId,
+      fleetGroup: store.fleetGroup,
       hoveredSystemId: this.hoveredSystemId,
       revealMap: store.revealMap,
       patrolPick: store.patrolPick,
@@ -212,7 +217,7 @@ export class GalaxyRenderer {
     this.sinceDrawn = 0
     this.drawSelection(game, store.selectedSystemId)
     this.drawPatrol(game, store.selectedFleetId, store.patrolPick)
-    this.drawFleets(game, store.selectedFleetId, store.speed > 0 ? tickFraction() : 0)
+    this.drawFleets(game, new Set(selectedIds(store)), store.speed > 0 ? tickFraction() : 0)
     return true
   }
 
@@ -258,6 +263,11 @@ export class GalaxyRenderer {
     return best
   }
 
+  /** The fleets whose markers are in a box on the screen. */
+  fleetsIn({ left, top, width, height }: ScreenBox): FleetId[] {
+    return this.fleetMarkers.filter((m) => m.x >= left && m.x <= left + width && m.y >= top && m.y <= top + height).map((m) => m.id)
+  }
+
   /** Fleets the player can see: their own, and others in or next to a visible system. */
   private fleetVisible(game: GameState, fleet: Fleet): boolean {
     if (fleet.owner === game.playerId) return true
@@ -269,7 +279,7 @@ export class GalaxyRenderer {
    * Fleet markers (chevrons in the owner's colour) and the routes of the player's moving
    * fleets. Redrawn every frame: fleets move, and positions are interpolated between ticks.
    */
-  private drawFleets(game: GameState, selectedId: FleetId | null, fraction: number): void {
+  private drawFleets(game: GameState, selected: ReadonlySet<FleetId>, fraction: number): void {
     const paths = this.fleetPaths.clear()
     const g = this.fleetLayer.clear()
     const scale = this.bodyScale
@@ -306,7 +316,7 @@ export class GalaxyRenderer {
           let [px, py] = [x, y]
           for (const id of fleet.path) {
             const s = game.systems[id]
-            this.dashedLine(paths, px, py, s.x, s.y, fleet.id === selectedId ? 0.85 : 0.35, game.empires[fleet.owner].color)
+            this.dashedLine(paths, px, py, s.x, s.y, selected.has(fleet.id) ? 0.85 : 0.35, game.empires[fleet.owner].color)
               ;[px, py] = [s.x, s.y]
           }
         }
@@ -320,7 +330,7 @@ export class GalaxyRenderer {
       g.poly([...point(0, size), ...point(2.5, size * 0.85), ...point(Math.PI, size * 0.25), ...point(-2.5, size * 0.85)])
         .fill({ color, alpha })
         .stroke({ width: 1.2 / zoom, color: 0x020617, alpha: 0.9 * alpha })
-      if (fleet.id === selectedId) {
+      if (selected.has(fleet.id)) {
         const pulse = 0.7 + 0.3 * Math.sin(this.time / 250)
         g.circle(x, y, size * 1.7).stroke({ width: 1.6 / zoom, color: 0xffffff, alpha: pulse })
       }

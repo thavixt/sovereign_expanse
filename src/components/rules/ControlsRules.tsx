@@ -5,6 +5,7 @@ export default function ControlsRules() {
   const rows: [string, string][] = [
     [t('rules.controls.pan'), t('rules.controls.panHow')],
     [t('rules.controls.select'), t('rules.controls.selectHow')],
+    [t('rules.controls.selectSeveral'), t('rules.controls.selectSeveralHow')],
     [t('rules.controls.move'), t('rules.controls.moveHow')],
     [t('rules.controls.planet'), t('rules.controls.planetHow')],
     [t('rules.controls.pause'), t('rules.controls.pauseHow')],

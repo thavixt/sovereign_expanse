@@ -10,17 +10,17 @@ import { autoInvasions } from '../game/fleets/autoInvade'
 import { arrivalMerges, newShipMerges } from '../game/fleets/autoMerge'
 import { hopDistances } from '../game/galaxy/graph'
 import { coloniesOf, fleetsAt } from '../game/state'
+import { ownSelected, refreshSelection, selectionOf, type FleetSelection } from './selection'
 import { knowledgeOf } from '../game/galaxy/visibility'
 import { AUTO_PAUSE_EVENTS, AUTO_PAUSE_OPTIONS, type Settings } from '../settings'
 import type { Command, FleetId, GameMessage, GameOptions, GameSpeed, GameState, PlanetId, ShipId, SystemId } from '../game/types'
 
-export interface GameStore {
+export interface GameStore extends FleetSelection {
   game: GameState | null
   speed: GameSpeed
   /** The speed Space resumes to. */
   resumeSpeed: Exclude<GameSpeed, 0>
   selectedSystemId: SystemId | null
-  selectedFleetId: FleetId | null
   /** The planet whose surface view is open. */
   selectedPlanetId: PlanetId | null
   /** The system under the mouse pointer on the map (the F key sends the selected fleet there). */
@@ -73,12 +73,20 @@ export interface GameStore {
    * at a tick boundary. Returns false (and shows the reason) if it was rejected.
    */
   issue: (command: Command) => boolean
+  /** The same for several commands: those that are valid are applied. False (with the reason) if none was. */
+  issueAll: (commands: readonly Command[]) => boolean
   /** `keepFleet`: keep the player's selected fleet selected (taps on touch screens). */
   selectSystem: (id: SystemId | null, keepFleet?: boolean) => void
   selectFleet: (id: FleetId | null) => void
+  /** Adds one of the player's fleets to those selected, or takes it out. */
+  toggleFleet: (id: FleetId) => void
+  /** Adds the player's fleets among these to those selected. */
+  addFleets: (ids: readonly FleetId[]) => void
+  /** Sends the player's selected fleets to a system. */
+  sendFleets: (to: SystemId) => void
   setHoveredSystem: (id: SystemId | null) => void
   /**
-   * The F key: sends the player's selected fleet to the system under the pointer, or else to
+   * The F key: sends the player's selected fleets to the system under the pointer, or else to
    * the system whose panel is open. Does nothing without such a fleet or destination.
    */
   sendSelectedFleet: () => void
@@ -185,6 +193,7 @@ function openGame(game: GameState): Partial<GameStore> {
     speed: 0,
     selectedSystemId: home,
     selectedFleetId: null,
+    fleetGroup: [],
     selectedPlanetId: null,
     focusRequest: { systemId: home, nonce: Date.now() },
     notice: null,
@@ -207,6 +216,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   resumeSpeed: 1,
   selectedSystemId: null,
   selectedFleetId: null,
+  fleetGroup: [],
   selectedPlanetId: null,
   hoveredSystemId: null,
   revealMap: false,
@@ -247,6 +257,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       speed: 0,
       selectedSystemId: null,
       selectedFleetId: null,
+      fleetGroup: [],
       selectedPlanetId: null,
       focusRequest: null,
       notice: null,
@@ -271,7 +282,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   advance: (ticks) => {
     const { game, settings, patrolPick } = get()
-    let { selectedFleetId } = get()
     // Time stands still while a 2D battle waits for the player.
     if (!game || ticks <= 0 || isWaiting(game)) return
     let next = stepMany(
@@ -287,9 +297,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       ...newShipMerges(game, next, next.playerId),
       ...(settings.autoMergeFleets ? arrivalMerges(game, next, next.playerId) : []),
     ]
+    const merged = new Map<FleetId, FleetId>()
     for (const merge of merges) {
       next = applyCommand(next, merge)
-      if (merge.type === 'mergeFleets' && selectedFleetId === merge.otherFleetId) selectedFleetId = merge.fleetId
+      if (merge.type === 'mergeFleets') merged.set(merge.otherFleetId, merge.fleetId)
     }
     // (An option) fleets at a besieged enemy colony with troops enough land them, as if clicked.
     if (settings.autoInvade) {
@@ -303,7 +314,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const randomEvent = settings.autoPause.randomEvent ? newRandomEvent(game, next) : null
     // (An option) a rival's offer pauses the game and opens its dialog.
     const proposal = settings.autoPause.proposal ? next.proposals.find((p) => p.to === next.playerId && !game.proposals.some((q) => q.id === p.id)) : undefined
-    // A selected fleet can disappear (colony ship used up, destroyed in battle).
+    // Selected fleets can disappear (colony ship used up, destroyed in battle).
     set({
       game: next,
       ...(pause || isWaiting(next) ? { speed: 0 } : {}),
@@ -311,37 +322,69 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       ...(randomEvent !== null ? { randomEventId: randomEvent } : {}),
       ...(proposal ? { proposalId: proposal.id } : {}),
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
-      selectedFleetId: selectedFleetId && next.fleets[selectedFleetId] ? selectedFleetId : null,
+      ...refreshSelection(get(), next, merged),
       // So can the fleet a patrol is being picked for (or it is merged away).
       ...(patrolPick && !next.fleets[patrolPick.fleetId] ? { patrolPick: null } : {}),
     })
   },
 
-  issue: (command) => {
-    const { game, selectedFleetId } = get()
+  issue: (command) => get().issueAll([command]),
+
+  issueAll: (commands) => {
+    const { game } = get()
     if (!game) return false
-    const error = validateCommand(game, command)
-    if (error) {
-      gameLog('debug', `Rejected ${command.type}: ${describeMessage(error)}`, command)
-      set({ notice: { message: error, nonce: (get().notice?.nonce ?? 0) + 1 } })
-      return false
+    let next = game
+    let refused: GameMessage | null = null
+    const merged = new Map<FleetId, FleetId>()
+    for (const command of commands) {
+      const error = validateCommand(next, command)
+      if (error) {
+        gameLog('debug', `Rejected ${command.type}: ${describeMessage(error)}`, command)
+        refused ??= error
+        continue
+      }
+      next = applyCommand(next, command)
+      if (command.type === 'mergeFleets') merged.set(command.otherFleetId, command.fleetId)
     }
-    const next = applyCommand(game, command)
+    if (next === game) {
+      if (refused) set({ notice: { message: refused, nonce: (get().notice?.nonce ?? 0) + 1 } })
+      return refused === null
+    }
     set({
       game: next,
       ...(gameJustEnded(game, next) ? endGame(next) : {}),
-      ...(selectedFleetId && !next.fleets[selectedFleetId] ? { selectedFleetId: null } : {}),
+      ...refreshSelection(get(), next, merged),
     })
     return true
   },
 
   selectSystem: (id, keepFleet = false) => {
-    const { game, selectedFleetId } = get()
-    const keep = keepFleet && game && selectedFleetId && game.fleets[selectedFleetId]?.owner === game.playerId
-    set({ selectedSystemId: id, selectedFleetId: keep ? selectedFleetId : null, selectedPlanetId: null })
+    const { game } = get()
+    const keep = keepFleet && game && ownSelected(game, get()).length > 0
+    set({ selectedSystemId: id, selectedPlanetId: null, ...(keep ? {} : selectionOf([])) })
   },
 
-  selectFleet: (id) => set({ selectedFleetId: id }),
+  selectFleet: (id) => set(selectionOf(id ? [id] : [])),
+
+  toggleFleet: (id) => {
+    const { game } = get()
+    if (game?.fleets[id]?.owner !== game?.playerId || !game) return
+    const ids = ownSelected(game, get()).map((f) => f.id)
+    set(selectionOf(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
+  },
+
+  addFleets: (ids) => {
+    const { game } = get()
+    if (!game) return
+    const own = ids.filter((id) => game.fleets[id]?.owner === game.playerId)
+    if (own.length > 0) set(selectionOf([...ownSelected(game, get()).map((f) => f.id), ...own]))
+  },
+
+  sendFleets: (to) => {
+    const { game, issueAll } = get()
+    if (!game) return
+    issueAll(ownSelected(game, get()).map((f) => ({ type: 'moveFleet', empireId: game.playerId, fleetId: f.id, to })))
+  },
 
   openPlanet: (id) => set({ selectedPlanetId: id }),
 
@@ -350,13 +393,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   sendSelectedFleet: () => {
-    const { game, selectedFleetId, hoveredSystemId, selectedSystemId, issue } = get()
-    const fleet = game && selectedFleetId ? game.fleets[selectedFleetId] : undefined
+    const { game, hoveredSystemId, selectedSystemId, issueAll } = get()
     const to = hoveredSystemId ?? selectedSystemId
-    if (!game || fleet?.owner !== game.playerId || !to) return
-    // Already there or on its way: nothing to do.
-    if ((fleet.path.at(-1) ?? fleet.systemId) === to) return
-    issue({ type: 'moveFleet', empireId: game.playerId, fleetId: fleet.id, to })
+    if (!game || !to) return
+    // Those already there or on their way have nothing to do.
+    const fleets = ownSelected(game, get()).filter((f) => (f.path.at(-1) ?? f.systemId) !== to)
+    issueAll(fleets.map((f) => ({ type: 'moveFleet', empireId: game.playerId, fleetId: f.id, to })))
   },
 
   togglePlanet: () => {
@@ -424,7 +466,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   startPatrolPick: (fleetId) =>
-    set({ patrolPick: { fleetId, first: null }, selectedFleetId: fleetId, selectedPlanetId: null, openReportId: null, researchOpen: false, diplomacyOpen: false }),
+    set({ patrolPick: { fleetId, first: null }, ...selectionOf([fleetId]), selectedPlanetId: null, openReportId: null, researchOpen: false, diplomacyOpen: false }),
 
   pickPatrolSystem: (systemId) => {
     const { game, patrolPick, issue } = get()
