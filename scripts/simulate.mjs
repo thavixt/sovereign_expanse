@@ -105,6 +105,7 @@ async function bundleGame(ref) {
                  export { step } from '${game}/step.ts'
                  export { empireReport } from '${game}/economy/economy.ts'
                  export { empireSummary } from '${game}/victory.ts'
+                 export { SHIPS } from '${game}/data/ships.ts'
                  export { TICKS_PER_DAY } from '${game}/data/time.ts'`
               : null,
         },
@@ -136,7 +137,7 @@ async function playGame({ code, options, days }) {
   // The computer plays the player's empire too, so it gets the difficulty's production like the rest.
   const seat = s.empires[s.playerId]
   s = { ...s, empires: { ...s.empires, [seat.id]: { ...seat, isPlayer: false } } }
-  const counts = { battles: 0, captures: 0, secessions: 0, wars: 0, treaties: 0, trades: 0, raids: 0, brokeDays: 0 }
+  const counts = { battles: 0, pirateBattles: 0, captures: 0, secessions: 0, wars: 0, treaties: 0, trades: 0, raids: 0, brokeDays: 0 }
   // Log entries written once, for one empire, whenever the thing happens.
   const LOGGED = {
     'log.colonyCaptured': 'captures',
@@ -144,6 +145,12 @@ async function playGame({ code, options, days }) {
     'log.event.pirateRaid': 'raids',
   }
   let firstCapture = null
+  // Planets shooting at passing scouts are no battle: two sides need guns.
+  const isArmed = (side) => side.planetIds.length > 0 || Object.keys(side.ships).some((type) => game.SHIPS[type].attack > 0)
+  const countBattle = ({ sides }) => {
+    if (sides.some((side) => s.empires[side.empireId].pirate)) counts.pirateBattles++
+    else if (sides.filter(isArmed).length >= 2) counts.battles++
+  }
 
   for (let day = 1; day <= days && !s.outcome; day++) {
     const before = s
@@ -157,7 +164,7 @@ async function playGame({ code, options, days }) {
     }
     // Days broke, over all empires: one struggling empire goes broke and recovers again and again.
     counts.brokeDays += living(s).filter((id) => s.empires[id].bankrupt).length
-    counts.battles += s.battleReports.filter((r) => r.id >= before.nextId).length
+    s.battleReports.filter((r) => r.id >= before.nextId).forEach(countBattle)
     for (const [pair, now] of Object.entries(s.relations)) {
       const was = before.relations[pair]
       if (now.status === 'war' && was?.status !== 'war') counts.wars++
@@ -165,6 +172,9 @@ async function playGame({ code, options, days }) {
       if (now.trade && !was?.trade) counts.trades++
     }
   }
+
+  // Battles still being fought have no report yet.
+  ;[...Object.values(s.battles), ...s.laneBattles].forEach(countBattle)
 
   return {
     options,
@@ -193,7 +203,7 @@ function keepPlaying(s) {
 
 function printResults(results, source, days) {
   const alive = (r) => r.empires.filter((e) => e.eliminatedAt === null)
-  const COUNTS = ['battles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'brokeDays']
+  const COUNTS = ['battles', 'pirateBattles', 'captures', 'secessions', 'wars', 'treaties', 'trades', 'raids', 'brokeDays']
   console.log(`${results.length} AI-vs-AI games of up to ${days} days, rules from: ${source}\n`)
   console.log('| Game | Setup | End day | Winner | Alive | 1st capture | ' + COUNTS.join(' | ') + ' |')
   console.log('|' + ' --- |'.repeat(6 + COUNTS.length))
