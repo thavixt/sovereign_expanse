@@ -35,5 +35,6 @@ export const TECH_EFFECT_PARAMS: Record<TechId, Record<string, number>> = {
 export const MEGAPROJECT_EFFECT_PARAMS: Record<MegaprojectId, Record<string, number>> = {
   aegis: { value: MEGAPROJECT_EFFECTS.defenseMultiplier },
   deepSpaceArray: {},
+  orbitalLances: {},
   lightspeed: { value: MEGAPROJECT_EFFECTS.travelMultiplier },
 }

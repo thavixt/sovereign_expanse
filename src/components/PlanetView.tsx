@@ -5,6 +5,7 @@ import { BUILDINGS } from '../game/data/buildings'
 import { PLANET_COLORS } from '../game/data/planets'
 import { maxDefense } from '../game/combat/combat'
 import { validateCommand } from '../game/commands'
+import { daysToSurrender, firingOn } from '../game/combat/bombard'
 import MegaprojectLabel from './MegaprojectLabel'
 import { BASE_MORALE } from '../game/data/morale'
 import { SECESSION_DAYS, UNREST_MORALE } from '../game/data/unrest'
@@ -72,6 +73,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
     if (dropped && tile !== undefined) applyTool(dropped, tile)
   }
 
+  const surrender = daysToSurrender(game, planet, firingOn(game, planet))
   const stat = 'flex justify-between gap-3 text-sm'
 
   return (
@@ -99,6 +101,7 @@ export default function PlanetView({ planetId }: { planetId: PlanetId }) {
               {planet.type !== 'gas' && ` · ${t('planet.buildableTiles', { count: buildable })}`}
             </p>
             <MegaprojectLabel game={game} planetId={planetId} />
+            {surrender !== null && <p className="mt-0.5 text-sm font-semibold text-red-300">{t('planet.bombarded', { count: surrender })}</p>}
             {planet.ruin && <p className="mt-0.5 text-sm text-fuchsia-300">{t(`ruin.${planet.ruin}Hint`)}</p>}
             {owner && (
               <p className="mt-0.5 text-sm" style={{ color: cssColor(owner.color) }}>

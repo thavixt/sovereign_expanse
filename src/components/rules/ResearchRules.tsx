@@ -41,7 +41,7 @@ export default function ResearchRules() {
       <section>
         <h3 className="mb-2 text-sm font-semibold text-amber-300">{t('megaprojects.title')}</h3>
         <p>{t('rules.research.megaprojects')}</p>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {MEGAPROJECT_IDS.map((project) => (
             <li key={project} className="rounded-md bg-slate-800/60 px-2.5 py-1.5">
               <span className="block font-medium text-slate-100">{t(`megaproject.${project}`)}</span>

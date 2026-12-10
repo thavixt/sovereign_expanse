@@ -36,7 +36,7 @@ text from any published game.
 - **Espionage** (part of diplomacy): spy networks that reveal other empires' finances, colonies and
   fleets, missions (stealing research, sabotage, inciting unrest) and counter-intelligence.
 - **Megaprojects:** game-changing projects, each worked on at a planet every empire sees and can
-  capture: the Aegis, the Deep-Space Array and Lightspeed Travel so far.
+  capture: the Aegis, the Deep-Space Array, Lightspeed Travel and Orbital Lances so far.
 - **Screens:** start screen (with Continue, How to play, version), galaxy map, top bar,
   system panel, fleet panel, fleet list, planet view, research panel, diplomacy panel, event log, battle report, atomic
   bomb targeting, random event dialog, notices for rejected orders, options and the end
@@ -527,14 +527,24 @@ Both stages of `docs/ESPIONAGE.md`. Part of diplomacy: none with it off. Rules i
 
 ### Megaprojects
 
-Stage 1 of `docs/MEGAPROJECTS.md`. A new-game option, `GameOptions.megaprojects` (on by default on
+Stages 1 and 2 of `docs/MEGAPROJECTS.md`. A new-game option, `GameOptions.megaprojects` (on by default on
 the start screen; absent means off, as in rule tests). Rules in `megaprojects/`, numbers in
 `data/megaprojects.ts`.
 
 - **Projects** (`MEGAPROJECTS`: tech needed, research, credits / alloys): Aegis (Planetary Shields;
   1,500; 500 / 500: all its colonies ×3 defense), Deep-Space Array (Long-Range Sensors; 2,000;
   1,000 / 1,000: sees every system), Lightspeed Travel (Xenoterraforming; 3,000;
-  2,000 / 2,000: fleets ×3 speed on the map, not in 2D battles: `battleSpeed`).
+  2,000 / 2,000: fleets ×3 speed on the map, not in 2D battles: `battleSpeed`), Orbital Lances
+  (Plasma Weapons; 3,000; 2,000 / 2,000: bombardment, below).
+- **Bombardment** (`combat/bombard.ts`, `LANCES`; the `bombard` command, with a null planet to stop):
+  a docked armed fleet of the lances' holder at a besieged colony it is at war with
+  (`bombardBlocker`). `Fleet.bombarding` (optional, as `patrol`) keeps the order. Daily, after the
+  battles (`dailyBombardment`), the colony loses 0.01 population per point of the fleets' attack,
+  at most 2; below 1 it surrenders to whoever hits hardest (`captureColony`: 1 population,
+  buildings kept; `log.colonySurrendered`, and `log.colonyLost` for the loser). It waits while an
+  armed enemy of the bombarder is in the system (`firingOn`), and ends with another order or
+  when no longer possible. Colonies of the Aegis's holder can't be bombarded. The AI attacks
+  and bombards without troops (`canBombardTarget`).
 - **Starting** (`startMegaproject`): paid at once, at a colony with a Research Lab, not besieged and
   without another project. One unfinished site per empire; several empires may race for the same
   project. Not one already finished, or whose machine was destroyed (`lostMegaprojects`).
@@ -560,7 +570,8 @@ the start screen; absent means off, as in rule tests). Rules in `megaprojects/`,
   unfinished, its ring filling up), the list under the top bar (`MegaprojectList`), and a line in
   the system panel and planet view. Auto-pause: started, nearly done or finished
   (`megaproject`).
-- **Tuning:** in 1,500-day AI games, 2–3 projects are finished, the first around day 420.
+- **Tuning:** in 1,500-day AI games, about 3 projects are finished, the first around day 420, with
+  about one colony a game surrendering to the lances.
 
 ### Superweapons
 
@@ -717,7 +728,7 @@ the defaults. Defaults are the same on every device.
 - **Pause the game when** (all on by default): one toggle per event in `settings.autoPause`
   (`AUTO_PAUSE_OPTIONS`, and the log entries behind each in `AUTO_PAUSE_EVENTS`): an enemy
   fleet reaches a colony (`log.enemyFleetArrived`), a battle starts (`log.battleStarted`,
-  `log.laneBattleStarted`), a colony is besieged, a colony is lost, research is complete,
+  `log.laneBattleStarted`), a colony is besieged or bombarded, a colony is lost, research is complete,
   a rival declares war (`log.warDeclared`), foreign agents strike or are caught (`log.agentsStruck.*`,
   `log.spiesCaught`), a rival offers peace or trade (`log.peaceProposed`,
   `log.tradeProposed`, which also open its dialog), a random event happens (`log.event.*`, which also opens its dialog: see Random events).
@@ -1168,6 +1179,7 @@ src/
       autoInvade.ts        // autoInvasions: invade orders for the player's fleets (an option)
     combat/
       combat.ts            // dailyCombat (battles, lane battles, reports, defense regen, repairs), invade
+      bombard.ts           // Orbital Lances: bombardBlocker, dailyBombardment, captureColony
       superweapons.ts      // ship limits, Planet Cracker, atomic bombs (the bomber is in combat.ts)
     diplomacy/
       relations.ts         // atWar, pairKey, relationOf (who fights whom), noteBattle, noteCapture
@@ -1231,7 +1243,7 @@ Commented out lines are reserved for later consideration, skip for now.
 2. **Diplomacy:** peace, war, trade agreements, alliances with AI empires (in progress:
 `docs/DIPLOMACY.md`; all three stages are built; alliances and more are
 later ideas there). Espionage (`docs/ESPIONAGE.md`) is built.
-   **Megaprojects** (`docs/MEGAPROJECTS.md`, in progress): stage 1 is built; next, Orbital Lances and
+   **Megaprojects** (`docs/MEGAPROJECTS.md`, in progress): stages 1 and 2 are built; next,
    Cryptocurrency.
 <!-- 5. **Ship designer:** hulls with weapon / shield / engine slots, unlocked by research. -->
 3. **Ground combat with unit types** instead of one tank per transport.

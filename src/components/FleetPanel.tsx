@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { COLONISABLE } from '../game/data/planets'
 import { maxHull } from '../game/economy/modifiers'
 import { fleetSpeed } from '../game/fleets/movement'
+import { bombardBlocker, bombardersOf, daysToSurrender } from '../game/combat/bombard'
 import { defendingTroops, invasionTroops } from '../game/combat/combat'
 import { fleetsAt, isBesieged, isDocked } from '../game/state'
 import { SHIP_TYPES, type FleetId, type PlanetId, type ShipCounts, type ShipType } from '../game/types'
@@ -61,6 +62,9 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
     mine && docked && troops > 0
       ? game.systems[fleet.systemId].planetIds.map((id) => game.planets[id]).filter((p) => p.colony && p.colony.owner !== empireId && isBesieged(game, p))
       : []
+
+  // Orbital Lances: colonies this fleet bombards, or could.
+  const bombardTargets = mine ? game.systems[fleet.systemId].planetIds.map((id) => game.planets[id]).filter((p) => bombardBlocker(game, fleet, p) === null) : []
 
   const laserTargets =
     mine && docked && fleet.ships.some((s) => s.type === 'planetCracker')
@@ -195,6 +199,24 @@ export default function FleetPanel({ fleetId }: { fleetId: FleetId }) {
                     <span className={`block text-xs ${troops > defendingTroops(planet) ? 'text-emerald-300' : 'text-red-300'}`}>
                       {t('fleet.invadeOdds', { troops, defenders })}
                     </span>
+                  </button>
+                )
+              })}
+              {bombardTargets.map((planet) => {
+                const on = fleet.bombarding === planet.id
+                // With it, or as it is if it already does.
+                const days = daysToSurrender(game, planet, [...bombardersOf(game, planet).filter((f) => f.id !== fleet.id), fleet])
+                return (
+                  <button
+                    key={planet.id}
+                    type="button"
+                    aria-pressed={on}
+                    className={`${action} border-orange-600/70 text-orange-200 hover:border-orange-400 ${on ? 'bg-orange-900/60' : ''}`}
+                    title={t('fleet.bombardHint')}
+                    onClick={() => issue({ type: 'bombard', empireId, fleetId, planetId: on ? null : planet.id })}
+                  >
+                    {t(on ? 'fleet.stopBombard' : 'fleet.bombard', { planet: planetName(game, planet) })}
+                    {days !== null && <span className="block text-xs text-orange-300">{t('fleet.surrender', { count: days })}</span>}
                   </button>
                 )
               })}

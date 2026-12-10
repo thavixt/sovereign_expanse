@@ -2,7 +2,7 @@
 // on at one planet every empire can see. A new-game option (GameOptions.megaprojects).
 import type { TechId, Temperament } from '../types'
 
-export const MEGAPROJECT_IDS = ['aegis', 'deepSpaceArray', 'lightspeed'] as const
+export const MEGAPROJECT_IDS = ['aegis', 'deepSpaceArray', 'lightspeed', 'orbitalLances'] as const
 export type MegaprojectId = (typeof MEGAPROJECT_IDS)[number]
 
 export interface MegaprojectDef {
@@ -18,6 +18,7 @@ export const MEGAPROJECTS: Record<MegaprojectId, MegaprojectDef> = {
   aegis: { requires: 'planetaryShields', cost: 1500, credits: 500, alloys: 500 },
   deepSpaceArray: { requires: 'longRangeSensors', cost: 2000, credits: 1000, alloys: 1000 },
   lightspeed: { requires: 'xenoterraforming', cost: 3000, credits: 2000, alloys: 2000 },
+  orbitalLances: { requires: 'plasmaWeapons', cost: 3000, credits: 2000, alloys: 2000 },
 }
 
 /** What a finished machine does for whoever holds its planet. */
@@ -27,6 +28,12 @@ export const MEGAPROJECT_EFFECTS = {
   /** lightspeed: multiplies the travel speed of its fleets (not in 2D battles). */
   travelMultiplier: 3,
 } as const
+
+/**
+ * orbitalLances: a bombarded colony loses `perAttack` population per point of the fleets' attack a
+ * day, up to `maxPerDay`, and surrenders once it has less than `surrenderBelow`.
+ */
+export const LANCES = { perAttack: 0.01, maxPerDay: 2, surrenderBelow: 1 } as const
 
 /** A site takes at most this share of its project's cost a day: at least 100 days of work. */
 export const MAX_DAILY_SHARE = 0.01
@@ -46,7 +53,7 @@ export const AI_MEGAPROJECTS = { fromDay: 300, minResearch: 10, rivalShare: 0.5 
 export const AI_PRIZE_COST = 0.5
 /** Which it prefers. */
 export const AI_MEGAPROJECT_ORDER: Record<Temperament, readonly MegaprojectId[]> = {
-  aggressive: ['lightspeed', 'deepSpaceArray', 'aegis'],
-  balanced: ['deepSpaceArray', 'lightspeed', 'aegis'],
-  peaceful: ['aegis', 'deepSpaceArray', 'lightspeed'],
+  aggressive: ['orbitalLances', 'lightspeed', 'deepSpaceArray', 'aegis'],
+  balanced: ['deepSpaceArray', 'lightspeed', 'orbitalLances', 'aegis'],
+  peaceful: ['aegis', 'deepSpaceArray', 'lightspeed', 'orbitalLances'],
 }

@@ -28,7 +28,7 @@ import { hasTech, shipUpkeep } from '../economy/modifiers'
 import { siteAt } from '../megaprojects/sites'
 import { researchBlocker } from '../economy/research'
 import type { BuildingType, GameState, Planet, ShipType } from '../types'
-import { act, colonyTargets, contextFor, frontier, type AiContext } from './context'
+import { act, canBombardTarget, colonyTargets, contextFor, frontier, type AiContext } from './context'
 import { isWarship } from './strength'
 
 const canAfford = (ctx: AiContext, cost: { credits: number; alloys: number }) =>
@@ -116,7 +116,7 @@ export function planConstruction(ctx: AiContext): GameState {
 /** Troop Transports needed to take the target colony as last seen (with one to spare). */
 export function transportsNeeded(ctx: AiContext): number {
   const target = ctx.memory.target && ctx.memory.colonies[ctx.memory.target]
-  if (!target) return 0
+  if (!target || canBombardTarget(ctx)) return 0
   return Math.ceil((target.population * DEFENDERS_PER_POP + 1) / TROOPS_PER_TRANSPORT) + 1
 }
 

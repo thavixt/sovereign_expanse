@@ -166,7 +166,17 @@ Without this, AI empires at peace would just watch you finish.
 - **Switched off:** nothing changes.
 - **Persistence,** determinism and the bot simulations.
 
-## Stage 2: Orbital Lances
+## Stage 2: Orbital Lances (built)
+
+Built as planned, with these differences:
+- **Relief pauses it.** While an armed enemy of the bombarding fleet is in the system,
+  bombardment waits. It goes on once the relief is beaten.
+- **No new save version:** `Fleet.bombarding` is optional, so stage 1 saves still load.
+- **The Aegis** now has this second effect in its description.
+
+In 32 AI games of 1,500 days it makes little difference: about one surrender a game, as many
+captures as before, and still 4 of 32 games with a winner. The AI isn't held back by a lack of
+troops, so something else must end games (see Balance check).
 
 Warships bombard a besieged colony from orbit until it surrenders. It needs no Troop
 Transports, but you take a nearly empty planet, so troops remain the better way to take a

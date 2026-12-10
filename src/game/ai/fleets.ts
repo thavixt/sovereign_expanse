@@ -2,12 +2,13 @@
 import { AI_AGGRESSION, AI_BOLD_CREDITS, AI_MIN_ATTACK_RATIO, AI_RETREAT_RATIO, AI_SIEGE_BREAK_RATIO } from '../data/ai'
 import { AI_PRIZE_COST } from '../data/megaprojects'
 import { TICKS_PER_DAY } from '../data/time'
+import { bombardBlocker } from '../combat/bombard'
 import { defendingTroops, invasionTroops } from '../combat/combat'
 import { findPath } from '../fleets/movement'
 import { siteAt } from '../megaprojects/sites'
 import { isBesieged } from '../state'
 import type { AiMemory, Fleet, GameState, PlanetId, SystemId } from '../types'
-import { act, colonyTargets, contextFor, destinationOf, frontier, isIdle, type AiContext } from './context'
+import { act, canBombardTarget, colonyTargets, contextFor, destinationOf, frontier, isIdle, type AiContext } from './context'
 import { colonyStrength, fleetStrength, isWarship } from './strength'
 
 const hopsBetween = (state: GameState, a: SystemId, b: SystemId) => findPath(state.systems, a, b)?.length ?? Infinity
@@ -174,6 +175,11 @@ export function planMilitary(ctxIn: AiContext): GameState {
       }
     }
 
+    // Orbital Lances do without troops.
+    if (atTarget && current.bombarding !== target && bombardBlocker(s, current, s.planets[target]) === null) {
+      s = act(s, { type: 'bombard', empireId: ctx.empire.id, fleetId: current.id, planetId: target })
+    }
+
     // An enemy force in one of its own colony systems (a siege): go and break it if strong
     // enough, since a besieged Shipyard builds nothing. A fleet already there stays and fights.
     const siege = besiegedSystems(ctx).find((b) => strength >= AI_SIEGE_BREAK_RATIO * b.strength)
@@ -200,7 +206,7 @@ export function planMilitary(ctxIn: AiContext): GameState {
     // warships, troops and strength.
     if (seen && target && ownSystems.has(current.systemId)) {
       const warships = current.ships.filter((sh) => isWarship(sh.type)).length
-      const troopsOk = invasionTroops(current) > seen.population
+      const troopsOk = invasionTroops(current) > seen.population || canBombardTarget(ctx)
       const strongEnough = strength >= attackRatio(ctx) * targetStrength(ctx, target)
       if (warships >= aggression.minAttackShips && troopsOk && strongEnough) {
         s = move(s, current, seen.systemId)

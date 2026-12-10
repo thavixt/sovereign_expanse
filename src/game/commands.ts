@@ -1,6 +1,7 @@
 // Player and AI orders. validateCommand explains why an order can't be carried out;
 // applyCommand carries it out, or returns the state unchanged if it is invalid.
 import { defendingTroops, invade, invasionTroops, resolveInvasion, resolveShipBattle, startGroundBattle } from './combat/combat'
+import { bombardBlocker, orderBombard } from './combat/bombard'
 import { BUILDINGS } from './data/buildings'
 import { BASE_DEFENSE } from './data/combat'
 import { TECHS } from './data/techs'
@@ -226,6 +227,13 @@ export function validateCommand(state: GameState, cmd: Command): GameMessage | n
       if (!within(cmd.troopsLeft, invasionTroops(fleet)) || !within(cmd.defendersLeft, defendingTroops(planet))) return err('invalidBattleResult')
       return null
     }
+    case 'bombard': {
+      const fleet = ownFleet(state, cmd)
+      if (isMessage(fleet)) return fleet
+      if (cmd.planetId === null) return fleet.bombarding ? null : err('notBombarding')
+      const planet = state.planets[cmd.planetId]
+      return planet ? bombardBlocker(state, fleet, planet) : err('notFound')
+    }
     case 'firePlanetLaser': {
       const fleet = ownFleet(state, cmd)
       if (isMessage(fleet)) return fleet
@@ -353,8 +361,8 @@ function apply(state: GameState, cmd: Command): GameState {
     }
     case 'moveFleet': {
       const fleet = state.fleets[cmd.fleetId]
-      // A new destination ends any patrol.
-      return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)!, patrol: null })
+      // A new destination ends any patrol or bombardment.
+      return withFleet(state, { ...fleet, ...routeTo(state, fleet, cmd.to)!, patrol: null, bombarding: null })
     }
     case 'stopFleet': {
       // Finish the current lane, then stop (ending any patrol).
@@ -364,7 +372,7 @@ function apply(state: GameState, cmd: Command): GameState {
     case 'setPatrol': {
       const fleet = state.fleets[cmd.fleetId]
       // Ending a patrol: the fleet goes on to where it was heading and stops there.
-      return withFleet(state, cmd.systems ? startPatrol(state, fleet, cmd.systems)! : { ...fleet, patrol: null })
+      return withFleet(state, cmd.systems ? { ...startPatrol(state, fleet, cmd.systems)!, bombarding: null } : { ...fleet, patrol: null })
     }
     case 'colonise': {
       const fleet = state.fleets[cmd.fleetId]
@@ -390,6 +398,8 @@ function apply(state: GameState, cmd: Command): GameState {
       return cmd.tactical ? startGroundBattle(state, cmd.fleetId, cmd.planetId) : invade(state, cmd.fleetId, cmd.planetId)
     case 'resolveInvasion':
       return resolveInvasion(state, cmd.planetId, cmd.troopsLeft, cmd.defendersLeft)
+    case 'bombard':
+      return orderBombard(state, state.fleets[cmd.fleetId], cmd.planetId)
     case 'firePlanetLaser':
       return firePlanetLaser(state, cmd.fleetId, cmd.planetId)
     case 'dropAtomicBomb':
@@ -411,7 +421,7 @@ function apply(state: GameState, cmd: Command): GameState {
     case 'mergeFleets': {
       const fleet = state.fleets[cmd.fleetId]
       const other = state.fleets[cmd.otherFleetId]
-      return withoutFleet(withFleet(state, { ...fleet, ships: [...fleet.ships, ...other.ships] }), other.id)
+      return withoutFleet(withFleet(state, { ...fleet, ships: [...fleet.ships, ...other.ships], bombarding: fleet.bombarding ?? other.bombarding }), other.id)
     }
     case 'acceptOffer':
       return acceptOffer(state, cmd.offerId)

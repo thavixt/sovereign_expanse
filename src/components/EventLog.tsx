@@ -13,6 +13,7 @@ const WARNING_KEYS = new Set([
   'log.bankrupt',
   'log.battleLost',
   'log.colonyBesieged',
+  'log.colonyBombarded',
   'log.colonyLost',
   'log.battleStarted',
   'log.enemyFleetArrived',

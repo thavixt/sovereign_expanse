@@ -177,7 +177,9 @@ function isGameState(s: unknown): s is GameState {
       (isObject(f.patrol) &&
         isArrayOf(f.patrol.systems, isSystemId) &&
         f.patrol.systems.length === 2 &&
-        (f.patrol.heading === 0 || f.patrol.heading === 1)))
+        (f.patrol.heading === 0 || f.patrol.heading === 1))) &&
+    // Optional too.
+    (f.bombarding === undefined || f.bombarding === null || isPlanetId(f.bombarding))
 
   const isShipCounts = (v: unknown) => isObject(v) && Object.entries(v).every(([type, n]) => SHIP_TYPES.includes(type as never) && isCount(n))
   const validBattle = (b: Obj) =>

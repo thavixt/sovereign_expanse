@@ -220,7 +220,9 @@
     "buildContinuously": "Build {{ship}}s continuously (again to stop)",
     "repeating": "Building {{ship}} continuously",
     "stopRepeating": "Stop",
-    "shipsLeft": "({{count}} left)"
+    "shipsLeft": "({{count}} left)",
+    "bombarded_one": "Bombarded from orbit: surrenders in {{count}} day",
+    "bombarded_other": "Bombarded from orbit: surrenders in {{count}} days"
   },
   "dev": {
     "fps": "{{fps}} fps · slowest {{worst}} ms",
@@ -387,7 +389,9 @@
       "siteLost": "Work on {{project}} ended with the destruction of {{planet}}.",
       "destroyed": "{{project}} was destroyed with {{planet}}. It can never be built again.",
       "abandoned": "Someone else finished {{project}} first. We abandon it on {{planet}} and get back {{credits}} credits and {{alloys}} alloys."
-    }
+    },
+    "colonyBombarded": "{{empire}} is bombarding {{planet}} from orbit! If no help comes, it will surrender.",
+    "colonySurrendered": "{{planet}} has surrendered to our lances. {{empire}} has lost it."
   },
   "error": {
     "notFound": "That no longer exists.",
@@ -465,7 +469,11 @@
     "projectUnderway": "We already have a megaproject under way.",
     "siteTaken": "There is already a megaproject on that planet.",
     "noResearchLab": "That colony has no Research Lab.",
-    "siteBesieged": "That colony is besieged."
+    "siteBesieged": "That colony is besieged.",
+    "noLances": "We don’t hold the Orbital Lances.",
+    "noWarships": "That fleet has no warships.",
+    "aegisProtected": "The Aegis protects that colony from our lances.",
+    "notBombarding": "That fleet isn’t bombarding anything."
   },
   "fleet": {
     "single": "{{ship}}",
@@ -501,7 +509,12 @@
     "patrolling": "Patrolling {{a}} ⇄ {{b}}",
     "patrolPickFirst": "Patrol: pick the first system on the map",
     "patrolPickSecond": "Patrol: pick the second system (the first is {{system}})",
-    "patrolPickCancel": "Cancel"
+    "patrolPickCancel": "Cancel",
+    "bombard": "Bombard {{planet}}",
+    "stopBombard": "Stop bombarding {{planet}}",
+    "bombardHint": "Kills the colony’s people from orbit until it surrenders. You get its buildings, but hardly any people.",
+    "surrender_one": "surrenders in {{count}} day",
+    "surrender_other": "surrenders in {{count}} days"
   },
   "notice": {
     "dismiss": "Dismiss"
@@ -1011,12 +1024,14 @@
   "megaproject": {
     "aegis": "Aegis",
     "deepSpaceArray": "Deep-Space Array",
-    "lightspeed": "Lightspeed Travel"
+    "lightspeed": "Lightspeed Travel",
+    "orbitalLances": "Orbital Lances"
   },
   "megaprojectEffect": {
-    "aegis": "All your colonies have {{value}}× defense.",
+    "aegis": "All your colonies have {{value}}× defense, and Orbital Lances can’t harm them.",
     "deepSpaceArray": "You see the whole galaxy and every fleet in it.",
-    "lightspeed": "Your fleets travel {{value}}× as fast."
+    "lightspeed": "Your fleets travel {{value}}× as fast.",
+    "orbitalLances": "Your warships can bombard besieged colonies until they surrender, without landing troops. It doesn’t work on colonies of whoever holds the Aegis."
   },
   "megaprojects": {
     "title": "Megaprojects",

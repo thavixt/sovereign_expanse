@@ -5,6 +5,7 @@ import { TICKS_PER_DAY } from '../data/time'
 import { applyCommand } from '../commands'
 import { habitabilityFor } from '../economy/economy'
 import { hopDistances, systemsInRange } from '../galaxy/graph'
+import { modifiersOf } from '../economy/modifiers'
 import { atWar } from '../diplomacy/relations'
 import { coloniesOf, isDocked } from '../state'
 import type { AiMemory, Command, Empire, EmpireId, Fleet, GameState, Planet, PlanetId, SystemId } from '../types'
@@ -64,6 +65,12 @@ export function contextFor(state: GameState, empireId: EmpireId, groundEmpire: E
 
 /** Applies a command if it is valid (the AI only acts through commands, like the player). */
 export const act = (state: GameState, command: Command): GameState => applyCommand(state, command)
+
+/** It can take its target from orbit, with no troops (Orbital Lances, unless the Aegis shields it; who holds those is no secret). */
+export function canBombardTarget(ctx: AiContext): boolean {
+  const seen = ctx.memory.target && ctx.memory.colonies[ctx.memory.target]
+  return Boolean(seen) && modifiersOf(ctx.empire).lances && !modifiersOf(ctx.state.empires[(seen as { owner: EmpireId }).owner]).lanceProof
+}
 
 export const isIdle = (fleet: Fleet): boolean => isDocked(fleet)
 

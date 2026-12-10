@@ -47,7 +47,7 @@ export default function MegaprojectSection({ game }: { game: GameState }) {
           </button>
         )}
       </div>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {MEGAPROJECT_IDS.map((project) => {
           const def = MEGAPROJECTS[project]
           const machine = machineOf(game, project)

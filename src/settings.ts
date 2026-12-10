@@ -17,7 +17,7 @@ export type AutoPauseOption = (typeof AUTO_PAUSE_OPTIONS)[number]
 export const AUTO_PAUSE_EVENTS: Record<AutoPauseOption, readonly string[]> = {
   enemyFleetArrived: ['log.enemyFleetArrived'],
   battleStarted: ['log.battleStarted', 'log.laneBattleStarted'],
-  colonyBesieged: ['log.colonyBesieged'],
+  colonyBesieged: ['log.colonyBesieged', 'log.colonyBombarded'],
   colonyLost: ['log.colonyLost', 'log.colonySeceded'],
   techResearched: ['log.techResearched'],
   randomEvent: RANDOM_EVENTS.map((event) => `log.event.${event}`),

@@ -18,9 +18,10 @@ import {
 import { SHIPS, type DamageVs, type ShipSize } from '../data/ships'
 import { defenseMultiplier, maxHull, modifiersOf, shipAttack } from '../economy/modifiers'
 import { colonyReport } from '../economy/economy'
-import { atWar, noteBattle, noteCapture } from '../diplomacy/relations'
+import { atWar, noteBattle } from '../diplomacy/relations'
+import { captureColony, dailyBombardment } from './bombard'
 import { Rng } from '../rng'
-import { enemyFleetAt, fleetsAt, isDocked, logEvent, rememberOrders, withFleet, withoutFleet, withPlanet } from '../state'
+import { enemyFleetAt, fleetsAt, isDocked, logEvent, withFleet, withoutFleet, withPlanet } from '../state'
 import type {
   Battle,
   BattleOutcome,
@@ -575,6 +576,7 @@ export function dailyCombat(state: GameState, tacticalEmpire: EmpireId | null = 
       s = logEvent(s, empireId, { key: 'log.battleStarted', params: { system: systemId } }, systemId)
     }
   }
+  s = dailyBombardment(s)
   s = regenerateDefenses(s)
   s = repairShips(s)
   return { ...s, rng: rng.state, ...(pending.length > 0 ? { pendingBattles: [...s.pendingBattles, ...pending] } : {}) }
@@ -694,18 +696,7 @@ function settleInvasion(state: GameState, fleetId: FleetId, planetId: PlanetId, 
   const params = { planet: planetId, troops, defenders: Math.floor(defenders), survivors, transports: crews }
 
   if (won) {
-    const captured = {
-      owner: attacker,
-      population: colony.population * CAPTURED_POPULATION_SHARE,
-      construction: [],
-      shipQueue: [],
-      repeatShip: null,
-      rallyPoint: null,
-      defense: 0,
-      unrest: 0,
-      agitatedUntil: null,
-    }
-    s = noteCapture(withPlanet(rememberOrders(s, planet), { ...planet, colony: captured }), attacker, defender)
+    s = captureColony(s, planet, attacker, colony.population * CAPTURED_POPULATION_SHARE)
     s = logEvent(s, attacker, { key: 'log.colonyCaptured', params }, planet.systemId)
     return logEvent(s, defender, { key: 'log.colonyLost', params }, planet.systemId)
   }

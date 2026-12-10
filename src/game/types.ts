@@ -193,6 +193,8 @@ export interface Fleet {
   progress: number
   /** Standing order to sail back and forth between two systems (see patrol.ts); absent or null: none. */
   patrol?: Patrol | null
+  /** The colony it bombards (Orbital Lances, see bombard.ts); absent or null: none. */
+  bombarding?: PlanetId | null
 }
 
 /** A patrol: the two systems a fleet sails between, and the one it is heading for now (0 or 1). */
@@ -552,6 +554,8 @@ export type Command =
   | { type: 'invade'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId; tactical?: boolean }
   /** The result of a ground battle fought in 2D: the troops and defenders left (in troops). */
   | { type: 'resolveInvasion'; empireId: EmpireId; planetId: PlanetId; troopsLeft: number; defendersLeft: number }
+  /** Orbital Lances: the fleet bombards a besieged colony until it surrenders (null: it stops). */
+  | { type: 'bombard'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId | null }
   /** A Planet Cracker in the system shatters the planet (and is used up). */
   | { type: 'firePlanetLaser'; empireId: EmpireId; fleetId: FleetId; planetId: PlanetId }
   /** Drops one of the empire's atomic bombs on an enemy colony it knows of. */

@@ -25,6 +25,10 @@ export interface Modifiers {
   travelMultiplier: number
   /** Sees the whole galaxy. */
   seesAll: boolean
+  /** Its warships can bombard besieged colonies (combat/bombard.ts)… */
+  lances: boolean
+  /** …and its colonies can't be bombarded. */
+  lanceProof: boolean
   sensorBonus: number
   colonyStartPopulation: number
   growthRate: number
@@ -50,6 +54,8 @@ export function modifiersOf(empire: HasTechs): Modifiers {
     speedMultiplier: has('improvedDrives') ? e.speedMultiplier : 1,
     travelMultiplier: holds('lightspeed') ? MEGAPROJECT_EFFECTS.travelMultiplier : 1,
     seesAll: holds('deepSpaceArray'),
+    lances: holds('orbitalLances'),
+    lanceProof: holds('aegis'),
     sensorBonus: has('longRangeSensors') ? e.sensorBonus : 0,
     colonyStartPopulation: has('frontierMedicine') ? e.colonyStartPopulation : COLONY_START_POPULATION,
     growthRate: GROWTH_RATE + (has('frontierMedicine') ? e.growthBonus : 0),
