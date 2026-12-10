@@ -63,18 +63,26 @@ async function main() {
     },
   }))
   const results = new Array(games)
+  const failures = []
   let next = 0
   const runWorker = async () => {
     while (next < games) {
       const i = next++
-      results[i] = await playInWorker(jobs[i])
-      console.error(`game ${i + 1}/${games} done`)
+      try {
+        results[i] = await playInWorker(jobs[i])
+        console.error(`game ${i + 1}/${games} done`)
+      } catch (error) {
+        failures.push({ options: jobs[i].options, error: error.stack })
+        process.exitCode = 1
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(games, Math.max(1, availableParallelism() - 1)) }, runWorker))
 
-  printResults(results, values.ref ?? 'working tree', days)
-  if (values.json) writeFileSync(values.json, JSON.stringify({ ref: values.ref ?? null, days, results }, null, 2))
+  const finished = results.filter(Boolean)
+  if (finished.length > 0) printResults(finished, values.ref ?? 'working tree', days)
+  if (values.json) writeFileSync(values.json, JSON.stringify({ ref: values.ref ?? null, days, results: finished, failures }, null, 2))
+  for (const { options, error } of failures) console.error(`\nGame failed: ${JSON.stringify(options)}\n${error}`)
 }
 
 function positiveInt(name, text) {
