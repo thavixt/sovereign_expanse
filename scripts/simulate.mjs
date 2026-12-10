@@ -8,7 +8,7 @@
 //   --no-events, --no-diplomacy
 // Games run in parallel, one worker thread each.
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -101,7 +101,21 @@ async function bundleGame(ref) {
       execFileSync('git', ['archive', '--format=tar', '-o', join(temp, 'src.tar'), ref, 'src/game'], { cwd: root })
       execFileSync('tar', ['-xf', 'src.tar'], { cwd: temp })
     }
-    const game = join(temp ?? root, 'src/game').replaceAll('\\', '/')
+    // Commits from before src/game had folders keep these files at its top.
+    const source = (...paths) => {
+      const files = paths.map((path) => join(temp ?? root, 'src/game', path))
+      const found = files.find((file) => existsSync(file))
+      if (!found) throw new Error(`Can't simulate ${ref ?? 'the working tree'}: it has no src/game/${paths[0]}.`)
+      return found.replaceAll('\\', '/')
+    }
+    const files = {
+      setup: source('galaxy/setup.ts', 'setup.ts'),
+      step: source('step.ts'),
+      economy: source('economy/economy.ts', 'economy.ts'),
+      victory: source('victory.ts'),
+      ships: source('data/ships.ts'),
+      time: source('data/time.ts'),
+    }
     const entry = 'simulate-entry.js'
     const result = await build({
       root,
@@ -114,12 +128,12 @@ async function bundleGame(ref) {
           resolveId: (id) => (id.endsWith(entry) ? `\0${entry}` : null),
           load: (id) =>
             id === `\0${entry}`
-              ? `export { createGame } from '${game}/galaxy/setup.ts'
-                 export { step } from '${game}/step.ts'
-                 export { empireReport } from '${game}/economy/economy.ts'
-                 export { empireSummary } from '${game}/victory.ts'
-                 export { SHIPS } from '${game}/data/ships.ts'
-                 export { TICKS_PER_DAY } from '${game}/data/time.ts'`
+              ? `export { createGame } from '${files.setup}'
+                 export { step } from '${files.step}'
+                 export { empireReport } from '${files.economy}'
+                 export { empireSummary } from '${files.victory}'
+                 export { SHIPS } from '${files.ships}'
+                 export { TICKS_PER_DAY } from '${files.time}'`
               : null,
         },
       ],
@@ -178,7 +192,7 @@ async function playGame({ bundle, options, days }) {
     // Days broke, over all empires: one struggling empire goes broke and recovers again and again.
     counts.brokeDays += living(s).filter((id) => s.empires[id].bankrupt).length
     s.battleReports.filter((r) => r.id >= before.nextId).forEach(countBattle)
-    for (const [pair, now] of Object.entries(s.relations)) {
+    for (const [pair, now] of Object.entries(s.relations ?? {})) {
       const was = before.relations[pair]
       if (now.status === 'war' && was?.status !== 'war') counts.wars++
       if (now.status === 'peace' && was?.status === 'war') counts.treaties++
@@ -187,7 +201,7 @@ async function playGame({ bundle, options, days }) {
   }
 
   // Battles still being fought have no report yet.
-  ;[...Object.values(s.battles), ...s.laneBattles].forEach(countBattle)
+  ;[...Object.values(s.battles), ...(s.laneBattles ?? [])].forEach(countBattle)
 
   return {
     options,
