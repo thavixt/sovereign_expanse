@@ -12,7 +12,7 @@ interface Props {
 }
 
 /**
- * "💰 40 🔩 20 · 10 days", in red where the empire is short. In a narrow space it wraps only
+ * "🪙 40 🔩 20 · 10 days", in red where the empire is short. In a narrow space it wraps only
  * between the price and the build time, never inside either.
  */
 export default function Cost({ credits, alloys, days, have }: Props) {

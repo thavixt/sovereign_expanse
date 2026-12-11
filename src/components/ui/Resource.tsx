@@ -11,7 +11,7 @@ interface Props {
   rate: number
 }
 
-/** A stockpile with its daily change, e.g. "💰 214 +1.6/day". */
+/** A stockpile with its daily change, e.g. "🪙 214 +1.6/day". */
 export default function Resource({ icon, iconClass, name, value, rate }: Props) {
   const { t } = useTranslation()
   const rateClass = rate < 0 ? 'text-red-400' : rate > 0 ? 'text-emerald-400' : 'text-slate-500'
