@@ -29,7 +29,7 @@ function game(options: Partial<GameOptions> = {}): GameState {
   return edit(newGame({ megaprojects: true, ...options }), (d) => {
     d.fleets = {}
     for (const id of d.empireOrder) {
-      Object.assign(d.empires[id], { credits: 10_000, alloys: 10_000, techs: [...ALL_TECHS] })
+      Object.assign(d.empires[id], { credits: 100_000, alloys: 100_000, techs: [...ALL_TECHS] })
       const { surface } = d.planets[homeworld(d, id).id]
       surface.find((t) => t.terrain === 'plain' && !t.building)!.building = 'researchLab'
     }
@@ -59,7 +59,7 @@ describe('starting a megaproject', () => {
     const s = game()
     const after = start(s)
     expect(after.megaprojects).toMatchObject([{ project: 'aegis', planetId: home(s), progress: 0, finishedAt: null }])
-    expect(after.empires[s.playerId]).toMatchObject({ credits: 10_000 - MEGAPROJECTS.aegis.credits, alloys: 10_000 - MEGAPROJECTS.aegis.alloys })
+    expect(after.empires[s.playerId]).toMatchObject({ credits: 100_000 - MEGAPROJECTS.aegis.credits, alloys: 100_000 - MEGAPROJECTS.aegis.alloys })
     expect(logged(after, 'log.megaproject.started').sort()).toEqual([...s.empireOrder].sort())
   })
 
@@ -142,7 +142,7 @@ describe('working on it', () => {
     expect(after.megaprojects[0].finishedAt).toBe(s.tick)
     expect(after.empires[s.playerId].machines).toEqual(['aegis'])
     expect(after.empires[rival].machines).toEqual([])
-    expect(after.empires[rival].credits).toBe(10_000 - MEGAPROJECTS.aegis.credits * (1 - ABANDONED_REFUND))
+    expect(after.empires[rival].credits).toBe(100_000 - MEGAPROJECTS.aegis.credits * (1 - ABANDONED_REFUND))
     expect(logged(after, 'log.megaproject.abandoned')).toEqual([rival])
   })
 })

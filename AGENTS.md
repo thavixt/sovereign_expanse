@@ -557,11 +557,11 @@ the start screen; absent means off, as in rule tests). Rules in `megaprojects/`,
 `data/megaprojects.ts`.
 
 - **Projects** (`MEGAPROJECTS`: tech needed, research, credits / alloys): Aegis (Planetary Shields;
-  1,500; 500 / 500: all its colonies ×3 defense), Deep-Space Array (Long-Range Sensors; 2,000;
-  1,000 / 1,000: sees every system), Lightspeed Travel (Xenoterraforming; 3,000;
-  2,000 / 2,000: fleets ×3 speed on the map, not in 2D battles: `battleSpeed`), Orbital Lances
-  (Plasma Weapons; 3,000; 2,000 / 2,000: bombardment, below), Cryptocurrency (Automated Labs;
-  3,000; 2,000 / 2,000: below).
+  1,500; 5,000 / 5,000: all its colonies ×3 defense), Deep-Space Array (Long-Range Sensors; 2,000;
+  10,000 / 10,000: sees every system), Lightspeed Travel (Xenoterraforming; 3,000;
+  20,000 / 20,000: fleets ×3 speed on the map, not in 2D battles: `battleSpeed`), Orbital Lances
+  (Plasma Weapons; 3,000; 20,000 / 20,000: bombardment, below), Cryptocurrency (Automated Labs;
+  3,000; 20,000 / 20,000: below).
 - **Cryptocurrency** (`economy/money.ts`, which everything that charges, pays or checks credits
   goes through): its holder (`paysInAlloys`) pays only the alloys of what it builds, and alloys
   (`ALLOYS_PER_CREDIT`, 0.5 per credit) for all else: upkeep, administration, spies, rushing,
@@ -604,7 +604,7 @@ the start screen; absent means off, as in rule tests). Rules in `megaprojects/`,
   unfinished, its ring filling up), the list under the top bar (`MegaprojectList`), and a line in
   the system panel and planet view. Auto-pause: started, nearly done or finished
   (`megaproject`).
-- **Tuning:** in 1,500-day AI games, about 4 projects are finished, the first around day 420, with
+- **Tuning:** in 1,500-day AI games, about 4 projects are finished, the first around day 500, with
   about one colony a game surrendering to the lances. An empire that loses
   Cryptocurrency with a huge fleet may have to disband ships to pay its upkeep in credits.
 

@@ -86,7 +86,7 @@ describe('with Cryptocurrency', () => {
   })
 
   it('so do megaprojects', () => {
-    const s = edit(rich(0, 5000), (d) => {
+    const s = edit(rich(0, 50_000), (d) => {
       d.empires[d.playerId].techs = ['longRangeSensors']
       const other = Object.values(d.planets).find((p) => !p.colony && p.type !== 'gas')!
       other.colony = { ...structuredClone(d.planets[home(d)].colony!) }
@@ -95,7 +95,7 @@ describe('with Cryptocurrency', () => {
     const taken = s.megaprojects[0].planetId
     const planetId = Object.values(s.planets).find((p) => p.colony?.owner === s.playerId && p.id !== taken)!.id
     const after = run(s, { type: 'startMegaproject', empireId: s.playerId, project: 'deepSpaceArray', planetId })
-    expect(me(after).alloys).toBe(5000 - MEGAPROJECTS.deepSpaceArray.alloys)
+    expect(me(after).alloys).toBe(50_000 - MEGAPROJECTS.deepSpaceArray.alloys)
   })
 
   it('rushing costs alloys', () => {

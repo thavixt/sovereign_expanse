@@ -9,7 +9,7 @@ import { coloniesOf } from '../../game/state'
 import type { GameState, PlanetId } from '../../game/types'
 import { cssColor, empireName, formatMessage, planetName } from '../../i18n/message'
 import { useGameStore } from '../../store/gameStore'
-import { MEGAPROJECT_ICON } from '../icons'
+import { MEGAPROJECT_ICON, RESEARCH_ICON } from '../icons'
 import Cost from '../ui/Cost'
 import { MEGAPROJECT_EFFECT_PARAMS } from './techText'
 
@@ -90,8 +90,11 @@ export default function MegaprojectSection({ game }: { game: GameState }) {
                 !machine && (
                   <>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs text-slate-400">
-                        <Cost {...priceFor(empire, def)} have={empire} /> · {t('megaprojects.points', { points: def.cost })}
+                      <span className="text-xs text-slate-400 flex flex-col gap-1">
+                        <Cost {...priceFor(empire, def)} have={empire} />
+                        <span role="img" aria-label={t('topBar.research')}>
+                          {RESEARCH_ICON} {def.cost}
+                        </span>{' '}
                       </span>
                       <button type="button" disabled={blocker !== null} aria-expanded={open} onClick={() => pick(open ? null : project)} className={`${button} ${idle}`}>
                         {t('megaprojects.start')}
